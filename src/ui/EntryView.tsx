@@ -1,3 +1,4 @@
+import { cutLabel } from "../store/gameState";
 import { Lightbulb, Share2, Star } from "lucide-react";
 import type { Entry, WordRef } from "../atlas/types";
 import { MEDIA } from "../atlas/types";
@@ -5,6 +6,8 @@ import { useAtlas } from "../atlas/context";
 import { splitHighlight, splitPair } from "../lib/text";
 import { formatInterval, isMastered } from "../store/srs";
 import { toggleBookmark, useStore } from "../store/store";
+import { isCut, uncutWord, cutWord } from "../store/session";
+import { toast } from "./Toast";
 import { Illustration } from "./Illustration";
 import { Speak } from "./Speak";
 import { ExamHint } from "./ExamHint";
@@ -55,6 +58,7 @@ export function EntryView({ entry, mode = "detail", eager = true }: { entry: Ent
   const atlas = useAtlas();
   const ref = atlas.byId.get(entry.id);
   const card = useStore((s) => s.progress.cards[entry.id]);
+  const label = useStore((s) => cutLabel(s.progress.game.skin));
   const saved = useStore((s) => s.progress.bookmarks.includes(entry.id));
   const accent = useStore((s) => s.settings.accent);
   const topicIdx = atlas.topics.findIndex((t) => t[0] === entry.topic);
@@ -65,7 +69,7 @@ export function EntryView({ entry, mode = "detail", eager = true }: { entry: Ent
     const hit = atlas.words.find((x) => x.word.toLowerCase() === w);
     return { label: f, id: hit?.id };
   });
-  const status = card ? (isMastered(card) ? "已掌握" : "学习中") : null;
+  const status = isCut(card) ? "自认掌握" : card ? (isMastered(card) ? "已掌握" : "学习中") : null;
 
   return (
     <article className={`entry entry-${mode}`}>
@@ -79,15 +83,31 @@ export function EntryView({ entry, mode = "detail", eager = true }: { entry: Ent
             {topic && <span className="chip">{topic[1]}</span>}
             {status && <span className={`chip chip-status ${status === "已掌握" ? "is-done" : ""}`}>{status}</span>}
           </div>
-          {mode === "detail" && (
+          {(mode === "detail" || mode === "intro") && (
             <div className="entry-actions">
               <button className={`icon-btn ${saved ? "is-on" : ""}`} onClick={() => toggleBookmark(entry.id)} aria-pressed={saved} aria-label={saved ? "取消收藏" : "收藏"} title={saved ? "取消收藏" : "收藏"}>
                 {/* 收藏用五角星：收藏后变成实心金色 */}
                 <Star size={20} className="fav-star" fill={saved ? "currentColor" : "none"} />
               </button>
-              <button className="icon-btn" onClick={() => shareWord(atlas, entry)} aria-label="生成分享卡片" title="生成分享卡片">
-                <Share2 size={19} />
-              </button>
+              {mode === "detail" && (
+                <>
+                  {/* 早就会了：太熟了先记为自认掌握；标记后可以取消（回到没学过） */}
+                  {isCut(card) ? (
+                    <button className="icon-btn cut-btn is-on" onClick={() => { uncutWord(entry.id); toast(`「${entry.w}」已恢复为新词`); }} aria-label="取消标记" title="取消标记：回到没学过，以后作为新词再出现">
+                      取消标记
+                    </button>
+                  ) : (
+                    !isMastered(card) && (
+                      <button className="icon-btn cut-btn" onClick={() => { const undo = cutWord(entry.id); toast(`「${entry.w}」已标为熟词，7 天后抽查`, "ok", { label: "撤销", run: undo }); }} aria-label={label} title="自认掌握，7 天后抽查。立即计入宝箱和勋章。">
+                        {label}
+                      </button>
+                    )
+                  )}
+                  <button className="icon-btn" onClick={() => shareWord(atlas, entry)} aria-label="生成分享卡片" title="生成分享卡片">
+                    <Share2 size={19} />
+                  </button>
+                </>
+              )}
             </div>
           )}
         </header>
@@ -197,7 +217,9 @@ export function EntryView({ entry, mode = "detail", eager = true }: { entry: Ent
 
         {mode === "detail" && card && (
           <p className="memory-note">
-            {card.due <= Date.now() ? "现在可以复习" : `下次复习 ${formatInterval(card.due - Date.now())}后`} · 记忆稳定度 {card.s < 1 ? "<1" : Math.round(card.s)} 天 · 已复习 {card.reps} 次
+            {isCut(card) ? <>{card.due <= Date.now() ? "待抽查" : `${formatInterval(card.due - Date.now())}后抽查`} · 已计入宝箱和勋章</> :
+              card.cut === 2 ? "已通过熟词抽查" :
+              <>{card.due <= Date.now() ? "现在可以复习" : `下次复习 ${formatInterval(card.due - Date.now())}后`} · 记忆稳定度 {card.s < 1 ? "<1" : Math.round(card.s)} 天 · 已复习 {card.reps} 次</>}
           </p>
         )}
       </div>

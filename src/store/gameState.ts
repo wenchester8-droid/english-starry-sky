@@ -2,17 +2,24 @@
 import { FACTS } from "../lib/facts";
 import { AMBIENCE } from "../lib/ambience";
 
-/** 解锁一种插画主题要的碎片：天天打卡大约 35 天（老师定：比集齐音乐难，一个月出头一种） */
-export const SKIN_COST = 100;
+/** 解锁一种插画主题要的碎片：从 100 下调到 50，天天打卡大约两三周一种（老师定） */
+export const SKIN_COST = 50;
 /** 已收集的冷知识卡种数 */
 export const factKinds = (g: { facts: Record<string, number> }) => Object.keys(g.facts).length;
 export const SKINS = [
-  { id: "base", name: "默认主题", desc: "现在的插画" },
-  { id: "fantasy", name: "幻想冒险主题", desc: "明亮奇幻的冒险插画" },
-  { id: "agent", name: "特工任务风主题", desc: "侦察、探险的任务插画" },
-  { id: "delta", name: "三角洲主题", desc: "硬核战术行动风的插画" },
-  { id: "genshin", name: "原神主题", desc: "二次元奇幻冒险风的插画" },
+  { id: "base", cutLabel: "早就会了", continueLabel: "继续学习", name: "默认主题", desc: "英语星空经典插画" },
+  { id: "fantasy", cutLabel: "已征服", continueLabel: "继续冒险", name: "幻想冒险主题", desc: "跟随小龙，沿浮岛航线探索天空城" },
+  { id: "agent", cutLabel: "已破译", continueLabel: "继续任务", name: "特工任务主题", desc: "月夜追踪、单词档案与机密手提箱" },
+  { id: "delta", cutLabel: "已拿下", continueLabel: "继续行动", name: "三角洲主题", desc: "战术地图、物资箱与侦察界面" },
+  { id: "genshin", cutLabel: "已突破", continueLabel: "继续委托", name: "原神主题", desc: "蒙德风光、每日委托与冒险地图" },
+  { id: "pixel", cutLabel: "已通关", continueLabel: "继续探险", name: "像素世界", desc: "和小狐狸探索水晶山谷" },
+  { id: "cafe", cutLabel: "记牢了", continueLabel: "继续学习", name: "萌宠咖啡馆", desc: "和三花猫一起收集甜点礼盒" },
+  { id: "shanhai", cutLabel: "已参悟", continueLabel: "继续游历", name: "山海经 · 神兽录", desc: "青龙引路，沿山海长卷寻访神兽" },
+  { id: "sakura", cutLabel: "已记住", continueLabel: "继续学习", name: "樱花校园", desc: "在海边教室书写樱花手账" },
+  { id: "ocean", cutLabel: "已捕获", continueLabel: "继续下潜", name: "深海奇遇", desc: "跟随蓝鲸，探寻发光的海底遗迹" },
 ] as const;
+export const skinFor = (skin: string) => SKINS.find((k) => k.id === skin) ?? SKINS[0];
+export const cutLabel = (skin: string) => skinFor(skin).cutLabel;
 /** 环境音乐里免费的那一首，其余靠宝箱解锁。 */
 export const FREE_MUSIC = "stars";
 /** 宝箱能开出的环境音乐：除了免费的那首，其余都在 src/lib/ambience.ts 里，名字只在那里改 */

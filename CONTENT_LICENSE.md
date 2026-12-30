@@ -4,13 +4,13 @@
 
 ## 1. 源代码
 
-`src/`、`scripts/`、`pipeline/`、`cloud/` 等源代码采用 [MIT License](LICENSE)。界面和交互基于 [词光 Word Atlas](https://github.com/designfuchen/word-atlas)（MIT）改造。依赖包保留各自授权；Fraunces 字体为 SIL Open Font License 1.1。
+`src/`（含小学点读前端阅读器 `src/primary/`）、`worker/`、`scripts/`、`pipeline/` 等源代码采用 [MIT License](LICENSE)。界面和交互基于 [词光 Word Atlas](https://github.com/designfuchen/word-atlas)（MIT）改造。依赖包保留各自授权；Fraunces 与 Andika 字体保留各自开源字体授权。
 
 ## 2. 本项目自己做的内容：CC BY-NC 4.0
 
 以下内容以 [知识共享 署名-非商业性使用 4.0 国际许可协议（CC BY-NC 4.0）](https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hans) 提供：
 
-- 老师制作的插画（`public/atlas/**/img/`、`thumb/` 中不来自词光的部分）、首页和关于页插画、徽章图案；
+- 老师制作的插画（`public/atlas/**/img/`、`thumb/` 中不来自词光的部分）、首页和关于页插画、主题皮肤配图（`public/brand/skins/` 与主题封面图）、徽章图案；
 - 用代码画的补位图、册数封面以外的图标和标志（`public/brand/mark.svg`）；
 - 例句的挑选、改编和自己写的「拓展」句，以及所有中文翻译（`scripts/examples*.json`、课文点读译文）；
 - 考点讲解和练习题（`public/data/*-points.json`、`pipeline/points/`）；
@@ -27,9 +27,11 @@
 
 ## 4. 人教版教材内容：版权归人民教育出版社
 
-单词表（单词、音标、词性、释义、页码）、课本单词录音、课文和对话录音、课文原文、课本封面，均来自人民教育出版社《义务教育教科书·英语》（2022 年版课程标准修订版）七年级上册至九年级，**版权归人民教育出版社所有**。
+初中单词表（单词、音标、释义、页码）、课本单词录音、课文和对话录音、课文原文、课本封面，均来自人民教育出版社《义务教育教科书·英语》（2022 年版课程标准修订版）七年级上册至九年级上册，**版权归人民教育出版社所有**。
 
 本项目经出版社同意，用于非营利的教学和学习。**禁止任何商业用途**；转载、再分发前请自行取得出版社授权。
+
+> 注：本开源仓库**不包含**人教版小学英语教材的扫描页和配套音频素材，仅包含小学点读前端阅读器与服务端接口代码。
 
 ## 5. 中考真题和模拟卷：版权归原作者和出题单位
 

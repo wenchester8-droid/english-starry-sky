@@ -114,7 +114,7 @@ const DEFS: Def[] = [
   },
   {
     id: "remember", group: "学习", name: "记住单词", unit: "个词", metric: "remember",
-    desc: (n) => `记住 ${n} 个词（隔段时间再考又答对）`,
+    desc: (n) => `记住 ${n} 个词（含标为熟词的词）`,
     items: [[50, "小有积累", 1], [100, "百词斩", 1], [200, "词汇达人", 2], [500, "过目不忘", 2], [800, "八百词", 2], [1000, "千词在胸", 3], [1500, "一千五百词", 3], [2000, "词汇大师", 3]],
   },
   {
@@ -239,7 +239,7 @@ export const BADGES: Badge[] = [
 
 export const REWARD: Record<Level, number> = { 1: 5, 2: 15, 3: 30 };
 /** 成就上线前就达成的徽章一起补发，碎片最多这么多（防止老用户一下子解锁好几种画风） */
-export const BACKFILL_CAP = 100;
+export const BACKFILL_CAP = 50;
 /** 打字速度只看这些模式（纸笔听写不计速度），正确率要到 90% */
 const WPM_ACC = 90;
 

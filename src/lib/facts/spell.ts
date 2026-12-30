@@ -106,7 +106,7 @@ export const SPELL = [
     ["一个元音字母一个音节", "数音节看元音的音：cat 一个音节，ba-na-na 三个音节。"],
     ["双写辅音 + y", "funny、sunny、happy：短元音后面加 y 要双写辅音。"],
   ]),
-  ...mk("spell", "九年级", [
+  ...mk("spell", "九年级上册", [
     ["-able 和 -ible", "comfortable、enjoyable 是 -able；possible、terrible 是 -ible，要分开记。"],
     ["-ar、-er、-or 结尾", "词尾读 /ə/ 时可能拼 -ar、-er 或 -or：grammar、teacher、doctor，要单独记。"],
     ["-ment 不变 e", "achieve + ment = achievement，e 不去掉；但 argue → argument 去掉 e。"],

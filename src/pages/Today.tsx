@@ -1,4 +1,5 @@
-import { unitShort } from "../lib/unit";
+import { brandImg, fallbackBrandImg } from "../lib/brand";
+import { routeCols, unitShort } from "../lib/unit";
 import { ArrowRight, Flame, PenLine, Sparkles } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { prefetch, useAtlas, useEntry } from "../atlas/context";
@@ -16,6 +17,11 @@ import { Illustration } from "../ui/Illustration";
 import { Ring } from "../ui/Ring";
 import { UnitSheet } from "../ui/UnitPanel";
 
+const worlds: Record<string, { greeting: string; sub: string; title: string; start: string; resume: string; end: string; route: string }> = {
+  shanhai: { greeting: "且入山海", sub: "青龙穿云而来，白狐在山巅等你。", title: "山海经 · 今日一卷", start: "展开画卷", resume: "继续游历", end: "今日一卷，已读毕。", route: "山海舆图" },
+  sakura: { greeting: "欢迎回到校园", sub: "窗边的樱花开了，翻开今天的单词手账吧。", title: "樱花校园 · 今日手账", start: "翻开手账", resume: "继续学习", end: "今天的手账写好啦！", route: "校园手账" },
+  ocean: { greeting: "准备下潜", sub: "跟上蓝鲸，看看海底遗迹里藏着哪些单词。", title: "深海奇遇 · 今日潜航", start: "开始下潜", resume: "继续下潜", end: "潜航完成，顺利返航！", route: "深海航线" },
+};
 const BRAND = `${import.meta.env.BASE_URL}brand`;
 
 // 开发版可用 ?greet=weekend|exam|examday|birthday 预览各种问候语
@@ -53,6 +59,13 @@ export function Today() {
   }, [atlas, firstIds]);
   const now = new Date();
   const name = useAccount()?.name;
+  const world = worlds[progress.game.skin];
+  const pixel = progress.game.skin === "pixel";
+  const cafe = progress.game.skin === "cafe";
+  const delta = progress.game.skin === "delta";
+  const fantasy = progress.game.skin === "fantasy";
+  const genshin = progress.game.skin === "genshin";
+  const agent = progress.game.skin === "agent";
   const hello = greetingFor(now, name, PREVIEW);
   const today = progress.days[dayKey()];
   const streak = streakOf(progress.days);
@@ -106,8 +119,9 @@ export function Today() {
           {now.getMonth() + 1}月{now.getDate()}日 · 星期
           {"日一二三四五六"[now.getDay()]}
         </p>
-        <h1 className="display">{hello.title}</h1>
-        <p className="greet-sub">{hello.sub}</p>
+        <h1 className="display">{world ? `${name || "小星"}，${world.greeting}` : pixel ? `你好，${name || "探险家"}！` : cafe ? `${name || "小店长"}，欢迎光临！` : agent ? `特工${name || ""}，请接收简报` : delta ? `欢迎归队，${name || "队员"}` : genshin ? `欢迎回来，${name || "旅行者"}` : fantasy ? `欢迎登岛，${name || "冒险家"}` : hello.title}</h1>
+        {delta && <span className="delta-signal"><i /> 通讯在线</span>}
+        {!delta && !agent && <p className="greet-sub">{world ? world.sub : pixel ? "小狐狸收好了行囊，出发去水晶山谷吧！" : cafe ? "小花留好了靠窗的座位，今天也一起学几个词吧。" : genshin ? "旅行者，今天想学哪些新词？" : fantasy ? "小龙在云端等你，一起去探索天空城吧！" : hello.sub}</p>}
       </header>
 
       <section
@@ -115,22 +129,34 @@ export function Today() {
       >
         <img
           className="journey-art"
-          src={`${BRAND}/hero.webp`}
+          src={`${BRAND}/${world ? progress.game.skin + ".webp" : pixel ? "pixel.webp" : cafe ? "cafe.webp" : agent ? "agent.webp" : delta ? "delta-lobby.webp" : genshin ? "genshin.webp" : fantasy ? "fantasy.webp" : "hero.webp"}`}
           alt=""
           fetchPriority="high"
         />
+        {delta && (
+          <button className="delta-atlas" onClick={() => go({ page: "atlas" })}>
+            <img src={`${BRAND}/delta-dam.webp`} alt="" />
+            <span>单词图鉴 <ArrowRight size={16} /></span>
+          </button>
+        )}
         <div className="journey-body">
+          {agent && <div className="agent-code">OPERATION &nbsp; / &nbsp; NIGHT TRAIN</div>}
+          {delta && (
+            <button className="delta-practice" onClick={() => go({ page: "practice" })}>
+              <PenLine size={16} /> 专项练习 <ArrowRight size={16} />
+            </button>
+          )}
           {active ? (
             <>
-              <p className="eyebrow eyebrow-light">旅程进行中</p>
+              <p className="eyebrow eyebrow-light">{world ? world.resume : pixel ? "水晶山谷 · 探险中" : cafe ? "今日菜单 · 学习中" : agent ? "夜车追踪 · 任务进行中" : delta ? "行动进行中" : genshin ? "委托进行中" : fantasy ? "天空城 · 探险进行中" : "旅程进行中"}</p>
               <h2>
                 还剩 <b>{active.steps.length - active.index}</b> 步
               </h2>
-              <p className="journey-lede">进度已保存，随时接着走。</p>
+              <p className="journey-lede">{agent ? "进度已保存，随时可以继续任务。" : "进度已保存，随时接着走。"}</p>
             </>
           ) : total > 0 ? (
             <>
-              <p className="eyebrow eyebrow-light">今日旅程</p>
+              <p className="eyebrow eyebrow-light">{world ? world.title : pixel ? "水晶山谷 · 今日探险" : cafe ? "猫咪店长的今日菜单" : agent ? "今日任务 · 夜车追踪" : delta ? "每日行动" : genshin ? "每日委托" : fantasy ? "天空城 · 今日冒险" : "今日旅程"}</p>
               <h2>
                 {plan.due.length > 0 && (
                   <>
@@ -151,13 +177,13 @@ export function Today() {
           ) : (
             <>
               <p className="eyebrow eyebrow-light">今日已完成</p>
-              <h2>今天的星，都亮了。</h2>
+              <h2>{world ? world.end : pixel ? "今天的关卡都通过了！" : cafe ? "今天的学习菜单完成啦！" : agent ? "任务完成，情报已归档。" : "今天的星，都亮了。"}</h2>
               <p className="journey-lede">
-                记忆需要一点留白。想多走一段，也可以。
+                {agent ? "可以收队休息，也可以再挑战 5 个新词。" : "记忆需要一点留白。想多走一段，也可以。"}
               </p>
             </>
           )}
-          {teaser.length > 0 && (
+          {progress.game.skin === "base" && teaser.length > 0 && (
             <div className="teaser" aria-label="今天将遇见的新词">
               {teaser.map((w, i) => (
                 <Illustration
@@ -177,7 +203,7 @@ export function Today() {
                 className="btn btn-primary btn-xl"
                 onClick={() => start()}
               >
-                {active ? "继续旅程" : "开始今天的旅程"}{" "}
+                {world ? (active ? world.resume : world.start) : pixel ? (active ? "继续探险" : "开始探险") : cafe ? (active ? "继续学习" : "开始学习") : agent ? (active ? "继续任务" : "接受任务") : delta ? (active ? "继续行动" : "开始行动") : genshin ? (active ? "继续委托" : "接受委托") : fantasy ? (active ? "继续冒险" : "开始冒险") : active ? "继续旅程" : "开始今天的旅程"}{" "}
                 <ArrowRight size={20} />
               </button>
             ) : (
@@ -196,7 +222,7 @@ export function Today() {
                 只复习
               </button>
             )}
-            {!active && total === 0 && (
+            {!delta && !active && total === 0 && (
               <button
                 className="btn btn-glass"
                 onClick={() => go({ page: "practice" })}
@@ -355,6 +381,7 @@ function WordOfDay() {
 }
 
 function LevelPath() {
+  const skin = useStore((s) => s.progress.game.skin);
   const atlas = useAtlas();
   const cards = useStore((s) => s.progress.cards);
   const start = useStore((s) => s.settings.startLevel);
@@ -385,7 +412,7 @@ function LevelPath() {
     const el = route.current;
     if (!el) return;
     const measure = () => {
-      const c = Math.max(3, Math.min(6, Math.floor(el.clientWidth / 120)));
+      const c = routeCols(el.clientWidth, levels.length);
       if (c !== cols) return setCols(c);
       const box = (el.parentElement ?? el).getBoundingClientRect(); // 以外框为准，小路画在外框里
       const pts = [...el.querySelectorAll<HTMLElement>(".station")].map(
@@ -408,7 +435,7 @@ function LevelPath() {
   return (
     <section className="panel path-panel">
       <div className="panel-head">
-        <h3 className="eyebrow">学习路线 · 课本单元</h3>
+        <h3 className="eyebrow">{worlds[skin] ? worlds[skin].route + " · 课本单元" : skin === "pixel" ? "山谷地图 · 课本单元" : skin === "cafe" ? "集章小径 · 课本单元" : skin === "agent" ? "任务路线 · 课本单元" : skin === "delta" ? "战术地图 · 课本单元" : skin === "genshin" ? "冒险地图 · 课本单元" : skin === "fantasy" ? "浮岛航线 · 课本单元" : "学习路线 · 课本单元"}</h3>
         <span className="legend">
           <i className="lg-seen" /> 已学 <i className="lg-done" /> 已掌握
         </span>
@@ -501,7 +528,7 @@ function RouteRoad({
     } else {
       // 换行：在行尾外侧画一道弯，从上一个单元绕到正下方的下一个单元
       const side = a.x > w / 2 ? 1 : -1;
-      const room = Math.max(10, cell / 2 - a.r - 4);
+      const room = Math.max(10, Math.min(44, cell / 2 - a.r - 4));
       const ax = a.x + side * (a.r + 6);
       const bx = b.x + side * (b.r + 6);
       const k1 = side * room * 1.35;
@@ -533,6 +560,7 @@ function RouteRoad({
 
 function Topics() {
   const atlas = useAtlas();
+  const skin = useStore((s) => s.progress.game.skin);
   const counts = useMemo(() => {
     const c = new Array(atlas.topics.length).fill(0);
     atlas.words.forEach((w) => c[w.topic]++);
@@ -553,10 +581,11 @@ function Topics() {
               onClick={() => go({ page: "atlas", topic: key, view: "grid" })}
             >
               <img
-                src={`${BRAND}/topic-${key}.webp`}
+                key={`${skin}-${key}`}
+                src={brandImg(skin, `topic-${key}`)}
                 alt=""
                 loading="lazy"
-                onError={(e) => (e.currentTarget.style.visibility = "hidden")}
+                onError={(e) => fallbackBrandImg(e, `topic-${key}`)}
               />
               <span>
                 <b>{name}</b>

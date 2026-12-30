@@ -61,7 +61,7 @@ export const BUILD = [
     ["-ly 加在名词后是形容词", "friend → friendly，love → lovely：这些 -ly 词是形容词，不是副词。"],
     ["daily 和 weekly", "day → daily 每天的，week → weekly 每周的，month → monthly 每月的。"],
   ]),
-  ...mk("build", "九年级", [
+  ...mk("build", "九年级上册", [
     ["tele- 表示远", "telephone 电话，television 电视，telescope 望远镜：tele- 都和「远」有关。"],
     ["bio- 表示生命", "biology 生物学，biography 传记（写一个人的一生）。"],
     ["-logy 表示学科", "biology 生物学，geology 地质学，technology 技术。"],

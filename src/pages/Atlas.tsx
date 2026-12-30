@@ -8,6 +8,7 @@ import { morphFrom } from "../lib/motion";
 import { go, openWord, type Route } from "../lib/router";
 import { isMastered } from "../store/srs";
 import { useStore } from "../store/store";
+import { brandImg, fallbackBrandImg } from "../lib/brand";
 import { Illustration } from "../ui/Illustration";
 import { searchAtlas } from "../ui/Palette";
 import { Speak } from "../ui/Speak";
@@ -37,6 +38,7 @@ export function AtlasPage({
   route: Extract<Route, { page: "atlas" }>;
 }) {
   const atlas = useAtlas();
+  const skin = useStore((s) => s.progress.game.skin);
   const cards = useStore((s) => s.progress.cards);
   const bookmarks = useStore((s) => s.progress.bookmarks);
   const [q, setQ] = useState(route.q ?? "");
@@ -225,7 +227,12 @@ export function AtlasPage({
         <Galaxy mode="full" focus={q.trim() ? list[0]?.id : null} />
       ) : list.length === 0 ? (
         <div className="empty">
-          <img src={`${import.meta.env.BASE_URL}brand/empty.webp`} alt="" />
+          <img
+            key={`empty-${skin}`}
+            src={brandImg(skin, "empty")}
+            alt=""
+            onError={(e) => fallbackBrandImg(e, "empty")}
+          />
           <p>这片星域还没有词。换个筛选条件试试。</p>
         </div>
       ) : view === "grid" ? (

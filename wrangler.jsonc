@@ -1,9 +1,26 @@
-// Cloudflare 上的备用站点（国内访问速度待实测）。只上传打包好的 dist，不走 vite 插件。
-// 部署：npm run build && ~/.local/cf/node_modules/.bin/wrangler deploy
+// Cloudflare Workers + D1 学生账号与学习进度，首次部署先创建 D1 数据库并执行 worker/schema.sql。
+// 部署：npm run build && npx wrangler deploy
 {
   "name": "english-starry-sky",
   "compatibility_date": "2026-10-23",
+  "main": "./worker/index.js",
+  // 如需开启小学点读私有资源服务，请自行部署独立静态 Worker 并取消下方绑定注释：
+  // "services": [
+  //   { "binding": "PRIMARY_3A", "service": "your-primary-3a" }
+  // ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "english-starry-sky-students",
+      "database_id": "your-d1-database-id"
+    }
+  ],
+  "ratelimits": [
+    { "name": "AUTH_LIMIT", "namespace_id": "1001", "simple": { "limit": 12, "period": 60 } },
+    { "name": "IP_LIMIT", "namespace_id": "1002", "simple": { "limit": 120, "period": 60 } }
+  ],
   "assets": {
+    "run_worker_first": ["/api/*"],
     "directory": "./dist",
     "not_found_handling": "single-page-application"
   }

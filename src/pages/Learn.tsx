@@ -1,3 +1,4 @@
+import { skinFor } from "../store/gameState";
 import { ArrowRight, Check, Lightbulb, RotateCcw, Share2, Volume2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { prefetch, useAtlas, useEntry } from "../atlas/context";
@@ -7,7 +8,7 @@ import { burst } from "../lib/burst";
 import { cue } from "../lib/sound";
 import { go } from "../lib/router";
 import { gap, normalize } from "../lib/text";
-import { answer, advance, buildSession, gradeFor, sessionStats } from "../store/session";
+import { answer, advance, buildSession, cutWord, gradeFor, sessionStats } from "../store/session";
 import { Rating } from "../store/srs";
 import { store, useStore, type ActiveSession, type QuizKind, type Step } from "../store/store";
 import { EntryView, Highlight } from "../ui/EntryView";
@@ -16,6 +17,7 @@ import { Galaxy } from "../galaxy/Galaxy";
 import { AmbiencePicker } from "../ui/Ambience";
 import { Ring } from "../ui/Ring";
 import { Speak } from "../ui/Speak";
+import { toast } from "../ui/Toast";
 import { shareSession } from "../ui/shareSession";
 
 export function Learn() {
@@ -101,6 +103,7 @@ function Intro({ step }: { step: Step }) {
   const atlas = useAtlas();
   const { entry } = useEntry(step.id);
   const settings = useStore((s) => s.settings);
+  const { id: skin, cutLabel, continueLabel } = useStore((s) => skinFor(s.progress.game.skin));
   const elapsed = useStepTimer();
   useEffect(() => {
     if (entry && settings.autoplay) void play(atlas.audio(entry, settings.accent), entry.w, settings.accent);
@@ -110,6 +113,14 @@ function Intro({ step }: { step: Step }) {
     if (store.get().settings.sfx) void cue("flip");
     advance(elapsed());
   }, [elapsed]);
+  // 早就会了：太熟了，先记为自认掌握，这一轮不再考它；6 秒内可以撤销
+  const cut = () => {
+    if (!entry) return;
+    stopAudio();
+    if (store.get().settings.sfx) void cue("flip");
+    const undo = cutWord(step.id);
+    toast(`「${entry.w}」已标为熟词，7 天后抽查`, "ok", { label: "撤销", run: undo });
+  };
   useKeys({ Enter: next, " ": next });
   if (!entry) return <span className="spinner" />;
   return (
@@ -119,8 +130,12 @@ function Intro({ step }: { step: Step }) {
       </p>
       <EntryView entry={entry} mode="intro" />
       <footer className="learn-actions">
-        <button className="btn btn-primary btn-xl" onClick={next} autoFocus>
-          认识了 <ArrowRight size={20} />
+        <button className="btn btn-ghost btn-xl btn-cut" onClick={cut} aria-label={`${cutLabel}，标为熟词，跳过本轮，7 天后抽查`} title="自认掌握，7 天后抽查。立即计入宝箱和勋章。">
+          {cutLabel}
+          {skin === "genshin" && <small>跳过本轮，7 天后抽查</small>}
+        </button>
+        <button className="btn btn-primary btn-xl" onClick={next} aria-label={`${continueLabel}，进入下一步`} autoFocus>
+          {continueLabel} <ArrowRight size={20} />
         </button>
         <span className="hint-keys">
           <kbd>Enter</kbd> 继续
@@ -143,6 +158,10 @@ function Quiz({ step, session }: { step: Step & { kind: QuizKind }; session: Act
   const { entry } = useEntry(step.id);
   const settings = useStore((s) => s.settings);
   const pending = session.pending;
+  const [checkingCut] = useState(() => {
+    const card = store.get().progress.cards[step.id];
+    return !step.retry && card?.cut === 1 && card.due <= Date.now();
+  });
   const elapsed = useStepTimer();
   const [hints, setHints] = useState(0);
   // 答题后读单词的那次播放：答对时等它读完再开始倒数
@@ -160,6 +179,7 @@ function Quiz({ step, session }: { step: Step & { kind: QuizKind }; session: Act
       }
       if (settings.sfx) void cue(correct ? "correct" : "wrong");
       answer(atlas, step, correct, gradeFor(step.kind, correct, ms, hints > 0), value);
+      if (checkingCut) toast(correct ? "抽查通过，已掌握" : "已恢复智能复习", correct ? "ok" : "info");
       spoken.current = entry ? play(atlas.audio(entry, settings.accent), entry.w, settings.accent) : null;
     },
     [pending, elapsed, settings, atlas, step, hints, entry],
@@ -192,7 +212,7 @@ function Quiz({ step, session }: { step: Step & { kind: QuizKind }; session: Act
     <div className={`quiz quiz-${step.kind} ${pending ? (pending.correct ? "is-right" : "is-wrong") : ""}`}>
       <p className="stage-label">
         <span className={`dot ${step.retry ? "dot-retry" : "dot-review"}`} />
-        {step.retry ? "再见一面 · " : ""}
+        {checkingCut ? "熟词抽查 · " : step.retry ? "再见一面 · " : ""}
         {KIND_LABEL[step.kind]}
       </p>
 

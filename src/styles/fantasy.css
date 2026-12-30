@@ -1,0 +1,119 @@
+:root[data-skin="fantasy"] {
+  --paper: light-dark(#eff4ff, #141934);
+  --paper-2: light-dark(#e4ebff, #222b50);
+  --paper-3: light-dark(#d3dcf6, #394573);
+  --card: light-dark(#fffefd, #202849);
+  --card-2: light-dark(#f5f5ff, #29315a);
+  --ink: light-dark(#212854, #f6f5ff);
+  --ink-2: light-dark(#414c77, #d5dcff);
+  --ink-3: light-dark(#57628b, #acbce8);
+  --terra: light-dark(#6349bc, #b49aff);
+  --terra-ink: light-dark(#56349d, #d1bdff);
+  --terra-soft: light-dark(#eee7ff, #41346e);
+  --sage: light-dark(#13837e, #67dec9);
+  --sage-ink: light-dark(#086d68, #96f2df);
+  --sage-soft: light-dark(#d5f6ef, #164244);
+  --glow: #8b8eff33;
+  --gilt: #efbf66;
+
+  body {
+    background: radial-gradient(ellipse at 10% 0%, #78d8ff30, transparent 48%),
+      radial-gradient(ellipse at 90% 20%, #c89eff38, transparent 56%), var(--paper);
+    background-attachment: fixed;
+  }
+  .topnav a.is-on, .tabbar a.is-on {
+    background: var(--terra-soft);
+    color: var(--terra-ink);
+    box-shadow: inset 0 -2px var(--gilt);
+  }
+  .greet .display { color: var(--ink); overflow-wrap: anywhere; }
+  .journey {
+    background: #19255c;
+    border: 2px solid var(--gilt);
+    box-shadow: 0 15px 36px -15px #33258566;
+  }
+  .journey-art { animation: none; object-position: 80% 40%; }
+  .journey .eyebrow-light {
+    color: #ffe3a2;
+    font-size: 16px;
+    letter-spacing: .1em;
+    text-shadow: 0 1px 5px #18235d;
+  }
+  .journey .eyebrow-light::before, .panel-head .eyebrow::before {
+    content: "✦";
+    margin-right: .45em;
+    color: var(--gilt);
+  }
+  .journey h2 b { color: #ffe195; }
+  .journey-lede { color: #f0f5ff; }
+  .journey .btn-primary {
+    color: #32204e;
+    background: linear-gradient(#fff2bb, #ffca66);
+    border: 1px solid #ffefb7;
+    box-shadow: 0 3px #ac6638, 0 8px 22px #17114c55;
+    font-weight: 750;
+  }
+  .journey .btn-primary:hover { background: #ffeeb8; }
+  @media (min-width: 760px) {
+    .journey { min-height: clamp(340px, 36vw, 465px); }
+    .journey::before { background: linear-gradient(90deg, #111952b5, #14195565 33%, transparent 55%); }
+    .journey-body { padding: 34px 4%; max-width: 49%; }
+    .journey h2 { font-size: clamp(32px, 4vw, 54px); }
+  }
+  @media (max-width: 759px) {
+    .journey-art { object-position: 100% 50%; mask-image: linear-gradient(black 65%, transparent); }
+    .journey::before { background: none; }
+    .journey-body { margin-top: -30px; }
+  }
+  .panel, .tile, .skin.is-on {
+    border: 1px solid light-dark(#c8cbee, #515d96);
+    box-shadow: 0 8px 22px -12px #44399044;
+  }
+  .panel .eyebrow, .treasury-h, .stage-label { color: var(--terra-ink); }
+  .path-panel {
+    background: radial-gradient(1.6px 1.6px at 18px 22px, #d99e4266, transparent) 0 0 / 73px 61px,
+      radial-gradient(2px 2px at 65px 18px, #818cec77, transparent) 0 0 / 91px 79px,
+      linear-gradient(120deg, var(--card), var(--paper-2), var(--card));
+  }
+  .station { box-shadow: 0 0 0 3px var(--card), 0 0 0 4px var(--gilt), 0 7px 12px #3d398633; }
+  .route li.is-start .station { box-shadow: 0 0 0 4px var(--gilt), 0 0 22px #ffc45f99; }
+  .illo {
+    background: light-dark(#e9ecff, #1b2244);
+    border: 1px solid light-dark(#dfc27b, #d8b36688);
+    box-shadow: 0 8px 20px -12px #3b2d8666;
+  }
+  .illo img { filter: saturate(1.06) contrast(1.02) brightness(light-dark(1.01, 0.92)); }
+  .illo::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    background: radial-gradient(ellipse at 50% 42%, transparent 56%, light-dark(rgba(74, 58, 146, 0.12), rgba(16, 20, 52, 0.34)) 100%);
+    pointer-events: none;
+  }
+  .illo::after {
+    z-index: 2;
+    box-shadow: inset 0 0 0 1px rgba(255, 232, 168, 0.55);
+  }
+  @container (min-width: 140px) {
+    .illo::after {
+      inset: 5px;
+      border-radius: max(6px, calc(var(--r) - 6px));
+      border: 1.5px solid rgba(244, 204, 118, 0.85);
+      box-shadow: 0 0 0 1px rgba(48, 36, 99, 0.2), inset 0 0 10px rgba(255, 228, 154, 0.22);
+    }
+  }
+  .entry-art .illo, .wotd-art { box-shadow: 0 12px 28px -14px #33258580; }
+  .topic-tiles button {
+    border: 1.5px solid light-dark(#dfc27b, #d8b36699);
+    box-shadow: 0 10px 24px -12px #33258566;
+  }
+  .practice-side img, .empty img {
+    border: 1.5px solid light-dark(#dfc27b, #d8b36699);
+    box-shadow: 0 10px 24px -12px #33258566;
+  }
+  .chest-daily .chest-body { fill: #5942a5; stroke: #302463; }
+  .chest-daily .chest-lid-top { fill: #9173ed; }
+  .chest-art .chest-lock { fill: #82ffe4; stroke: #205d68; transform-origin: 50px 50px; transform: rotate(45deg); }
+}

@@ -1,12 +1,11 @@
 import { unitShort } from "../lib/unit";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useAtlas } from "../atlas/context";
 import { isMastered } from "../store/srs";
 import { dayKey, store, useStore, type Settings } from "../store/store";
-import { PasswordForm } from "../ui/Gate";
-import { Sheet } from "../ui/Sheet";
+import { AccountBar } from "../ui/AccountBar";
+import { FeedbackPanel } from "../ui/AdminContact";
 import { streakOf } from "./Today";
-import { CLOUD_ENV, displayName, FREE_CLASS, logout, save, setGuest, useAccount, useGuest, useSync } from "../lib/cloud";
 
 export function Me({ privateAvailable }: { privateAvailable: boolean }) {
   const atlas = useAtlas();
@@ -82,7 +81,7 @@ export function Me({ privateAvailable }: { privateAvailable: boolean }) {
         <section className="panel">
           <h3 className="eyebrow">过去 20 周</h3>
           <Heatmap days={progress.days} />
-          <p className="muted">一格是一天，颜色越浓，那天答得越多。「长期记住」指记忆稳定度超过 21 天。</p>
+          <p className="muted">一格是一天，颜色越{progress.game.skin === "ocean" ? "亮" : "浓"}，那天答得越多。「长期记住」指记忆稳定度超过 21 天。</p>
         </section>
 
         <section className="panel">
@@ -180,66 +179,9 @@ export function Me({ privateAvailable }: { privateAvailable: boolean }) {
           </section>
         )}
       </div>
-    </div>
-  );
-}
 
-function AccountBar() {
-  const account = useAccount();
-  const guest = useGuest();
-  const sync = useSync();
-  const [pw, setPw] = useState(false);
-  if (guest)
-    return (
-      <section className="account-bar is-guest">
-        <div>
-          <b>游客</b>
-          <small className="is-warn">
-            学习数据只存在这台设备的浏览器里，请不要清除浏览器缓存，否则进度会丢失。{CLOUD_ENV && "注册账号后进度会一起带上云端。"}
-          </small>
-        </div>
-        {/* 没配云端（开源版直接运行）就只有游客，不显示登录按钮 */}
-        {CLOUD_ENV && (
-          <button className="btn btn-primary btn-sm" onClick={() => setGuest(false)}>
-            注册 / 登录
-          </button>
-        )}
-      </section>
-    );
-  if (!account) return null;
-  const time = sync.at ? new Date(sync.at).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" }) : "";
-  const status =
-    sync.state === "saving" ? "正在同步…" : sync.state === "offline" ? "没连上网，联网后会自动同步" : time ? `已同步到云端 · ${time}` : "进度会自动同步到云端";
-  const out = async () => {
-    if (!confirm("退出后，这台手机上的进度会清掉（云端还在）。下次输入同样的名字和密码就能找回。确定退出？")) return;
-    await logout();
-  };
-  return (
-    <section className="account-bar">
-      <div>
-        <b>
-          {displayName(account)}
-          {account.cls === FREE_CLASS && <em className="account-tag">自由学习</em>}
-        </b>
-        <small className={sync.state === "offline" ? "is-warn" : ""}>{status}</small>
-      </div>
-      {sync.state === "offline" && (
-        <button className="btn btn-ghost btn-sm" onClick={() => void save(true)}>
-          重试
-        </button>
-      )}
-      <button className="btn btn-ghost btn-sm" onClick={() => setPw(true)}>
-        改密码
-      </button>
-      <button className="btn btn-ghost btn-sm" onClick={out}>
-        退出
-      </button>
-      <Sheet open={pw} onClose={() => setPw(false)} label="改密码">
-        <h2 className="display">改密码</h2>
-        <p className="muted">改完后，别的手机上要用新密码重新登录。</p>
-        <PasswordForm onDone={() => setPw(false)} />
-      </Sheet>
-    </section>
+      <FeedbackPanel />
+    </div>
   );
 }
 

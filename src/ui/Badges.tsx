@@ -1,4 +1,4 @@
-import { Award, BookOpen, BookOpenCheck, CalendarDays, Check, CheckCheck, Crown, Ear, Flag, Flame, Gift, Hourglass, Keyboard, Library, Lightbulb, Lock, Music, Package, Palette, PenLine, Sparkles, Star, Swords, Target, Timer, Trophy, Zap } from "lucide-react";
+import { Anchor, AudioWaveform, Award, Binoculars, BookOpen, BookOpenCheck, CalendarDays, Check, CheckCheck, Compass, Crown, Droplets, Ear, Fish, FishSymbol, Flag, Flame, Gem, Gift, Hourglass, Keyboard, Library, LifeBuoy, Lightbulb, Lock, Map, Moon, Music, Navigation, Package, Palette, PenLine, Route, Sailboat, Shell, Ship, ShipWheel, Sparkles, Star, Sun, Swords, Target, Telescope, Timer, Trophy, Turtle, Waves, Wind, Zap } from "lucide-react";
 import { useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
 import { burst } from "../lib/burst";
 import { badgeStates, BACKFILL_CAP, claimBackfill, claimBadge, pendingBadges, REWARD, SERIES, type BadgeReward, type BadgeState } from "../store/achievements";
@@ -34,6 +34,15 @@ const ICON: Record<string, typeof Award> = {
   hidden: Gift,
 };
 
+const OCEAN_ICONS: Record<string, typeof Award> = {
+  streak: Sailboat, checkins: Anchor, hours: Moon, answers: Fish, remember: Turtle,
+  excellent: Sun, perfect: ShipWheel, units: Compass, stars: Telescope,
+  reading: Map, readingFull: Gem, challenges: Ship, readDays: Route, readMaxDay: Wind,
+  wpm: Navigation, typing: Waves, dictation: AudioWaveform,
+  facts: Binoculars, music: Shell, fx: Droplets, skins: FishSymbol,
+  chests: LifeBuoy, redeemed: Star, hidden: Sparkles,
+};
+
 /** 没达成时显示的进度 */
 function progressText(x: BadgeState) {
   if (x.hidden) return "？？？";
@@ -56,7 +65,12 @@ function announce(got: BadgeReward | null, e?: React.MouseEvent) {
   toast(`${got.badges.length > 1 ? `领取了 ${got.badges.length} 枚徽章` : `领取了「${got.badges[0].name}」`}：${got.shards} 碎片${extra}`, "ok");
 }
 
-/** 徽章墙：一个系列一行，点一枚看详情、领奖励。 */
+/** 领一枚：还没补发过的（从没领过徽章），第一次领就走补发，把已达成的一起领了，免得点了没反应 */
+function claim(id: string, init: boolean, e: React.MouseEvent) {
+  announce(init ? claimBadge(id) : claimBackfill(), e);
+}
+
+/** 徽章墙：一个系列一行，点一枚看详情；点「可领取」的直接领奖励。 */
 export function BadgeWall() {
   const progress = useStore((s) => s.progress);
   const list = useMemo(() => badgeStates(progress), [progress]);
@@ -119,7 +133,11 @@ export function BadgeWall() {
               .filter((x) => x.series === s.id)
               .map((x, i) => (
                 <li key={x.id}>
-                  <button className={`badge ${pick === x.id ? "is-on" : ""}`} onClick={() => setPick(x.id)} aria-label={secret(x) ? "隐藏成就" : x.name}>
+                  <button className={`badge ${pick === x.id ? "is-on" : ""}`} onClick={(e) => {
+                      setPick(x.id);
+                      if (x.got && !x.claimed) claim(x.id, init, e);
+                    }}
+                    aria-label={secret(x) ? "隐藏成就" : x.name}>
                     <Medal x={x} delay={(si * 1.3 + i * 0.6) % 4.5} />
                     <span className="badge-name">{secret(x) ? "？？？" : x.name}</span>
                     {!x.got && <small className="badge-prog">{progressText(x)}</small>}
@@ -142,8 +160,8 @@ export function BadgeWall() {
                     : `${progressText(shown)} · 奖励 ${shown.hidden ? "？？？" : rewardText(shown)}`}
                 </small>
               </span>
-              {shown.got && !shown.claimed && init && (
-                <button className="btn btn-primary" onClick={(e) => announce(claimBadge(shown.id), e)}>
+              {shown.got && !shown.claimed && (
+                <button className="btn btn-primary" onClick={(e) => claim(shown.id, init, e)}>
                   领取
                 </button>
               )}
@@ -176,10 +194,11 @@ const emblemUrl = (series: string) => `${import.meta.env.BASE_URL}badges/${serie
  * 没达成也能看到它的样子（淡色 + 小锁）。达成了隔几秒一道反光扫过；没领奖励会轻轻摆动、发光。
  */
 function Medal({ x, size = 50, delay = 0 }: { x: BadgeState; size?: number; delay?: number }) {
-  const Icon = ICON[x.series] ?? Award;
+  const ocean = useStore((s) => s.progress.game.skin === "ocean");
+  const Icon = (ocean ? OCEAN_ICONS : ICON)[x.series] ?? Award;
   const id = useId().replace(/:/g, "");
   const state = x.got ? (x.claimed ? "is-got" : "is-new") : "is-locked";
-  const pic = !secret(x) && EMBLEMS.has(x.series);
+  const pic = !ocean && !secret(x) && EMBLEMS.has(x.series);
   return (
     <span className={`medal lv${x.level} ${state}`} style={{ "--medal": x.color, "--delay": `${delay}s`, width: size, height: size * (128 / 120) } as React.CSSProperties} aria-hidden="true">
       <svg viewBox="0 0 120 128" className="medal-svg">
@@ -238,7 +257,7 @@ function Medal({ x, size = 50, delay = 0 }: { x: BadgeState; size?: number; dela
         </g>
       </svg>
       <span className="medal-icon">
-        {secret(x) ? <b>?</b> : pic ? <img src={emblemUrl(x.series)} alt="" loading="lazy" /> : <Icon size={size * 0.3} strokeWidth={2.4} />}
+        {secret(x) ? <b>?</b> : pic ? <img src={emblemUrl(x.series)} alt="" loading="lazy" /> : <Icon size={size * (ocean ? 0.41 : 0.3)} strokeWidth={2.4} />}
       </span>
       {!x.got && (
         <i className="medal-chip medal-lock">

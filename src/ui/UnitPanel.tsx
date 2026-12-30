@@ -1,3 +1,4 @@
+import { cutLabel } from "../store/gameState";
 import { BookOpen, Headphones, ListChecks, RotateCcw, Sparkles } from "lucide-react";
 import { useAtlas } from "../atlas/context";
 import { go } from "../lib/router";
@@ -93,7 +94,7 @@ function UnitPanel({ index, onDone }: { index: number; onDone: () => void }) {
       </div>
       {!chestDone && words.length > 0 && (
         <p className="muted unit-panel-note">
-          单元宝箱：学完后隔一段时间再复习答对，才算记住。已记住 {passed} / {need} 个就能领{passed >= need && fresh.length ? "（还要先把新词学完）" : ""}。
+          单元宝箱：复习答对或点「{cutLabel(progress.game.skin)}」都算记住。已记住 {passed} / {need} 个就能领{passed >= need && fresh.length ? "（还要先把新词学完）" : ""}。
         </p>
       )}
       {fresh.length > ROUND && <p className="muted unit-panel-note">每次学 {ROUND} 个，这个单元还有 {fresh.length} 个新词。</p>}

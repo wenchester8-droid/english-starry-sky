@@ -39,6 +39,117 @@ export function useEarnDaily() {
 }
 
 export function ChestArt({ kind = "daily", open = false, locked = false, size = 72 }: { kind?: ChestKind; open?: boolean; locked?: boolean; size?: number }) {
+  const skin = useStore((s) => s.progress.game.skin);
+  const delta = skin === "delta";
+  if (skin === "shanhai" || skin === "sakura" || skin === "ocean") return (
+    <svg viewBox="0 0 100 90" width={size} height={size * .9} aria-hidden="true" strokeWidth="3" strokeLinejoin="round"
+      className={`chest-art chest-${kind} ${open ? "is-open" : ""} ${locked ? "is-locked" : ""}`}>
+      {skin === "shanhai" ? <g stroke="#c99748" fill="#155451">
+        <path d="M9 39H91L86 76H14Z" stroke="#533821" strokeWidth="6"/>
+        <path d="M10 40H90L86 75H14Z M18 44V68H34V57H26V62 M82 44V68H66V57H74V62"/>
+        <path d="M16 76V81H29V76M71 76V81H84V76" fill="#be8446"/>
+        <g className="chest-lid">
+          <path d="M5 42L9 25H22L30 18H70L78 25H91L95 42Z" stroke="#674226" strokeWidth="6"/>
+          <path d="M6 41L10 25H90L94 41Z" fill="#327066"/>
+          <path d="M16 29H32V36H22M84 29H68V36H78M50 14L65 36L50 58L35 36Z" fill="#12433f"/>
+          <circle cx="50" cy="36" r="7" fill="#95edd3" stroke="#ffe2a3"/>
+        </g>
+      </g> : skin === "sakura" ? <g stroke="#934563">
+        <rect x="12" y="34" width="76" height="46" rx="8" fill="#ffd4e2"/>
+        <path d="M17 68H83" stroke="white" strokeDasharray="5 4"/>
+        <path d="M43 40H57V80H43Z" fill="#e86091"/>
+        <g className="chest-lid">
+          <path d="M50 30C3 26 26 -9 50 25C74 -9 97 26 50 30Z" fill="#ff91b5"/>
+          <rect x="7" y="26" width="86" height="19" rx="5" fill="#fffbeb"/>
+          <path d="M50 32L31 50L40 49L42 56L50 39L58 56L60 49L69 50Z" fill="#e777a2"/>
+          <path d="M50 45C24 28 45 20 50 29C55 20 76 28 50 45Z" fill="#ffbf72"/>
+        </g>
+      </g> : <g stroke="#51407f">
+        <path d="M5 48Q50 30 95 48Q90 80 50 82Q10 80 5 48Z" fill="#a38ae9"/>
+        <ellipse cx="50" cy="49" rx="44" ry="12" fill="#6445ac" stroke="#a8f8ff"/>
+        <circle cx="50" cy="42" r="20" fill="#c2fffa" stroke="#53daf2"/><circle cx="44" cy="34" r="6" fill="white" stroke="none"/>
+        <g className="chest-lid">
+          <path d="M5 49Q0 32 15 28Q15 14 31 15Q37 2 50 11Q63 2 69 15Q85 14 85 28Q100 32 95 49Q50 66 5 49Z" fill="#77ddee"/>
+          <path d="M15 29L44 53L31 15M50 11V54M69 15L56 53L85 29" fill="none" stroke="#ebffff"/>
+          <path d="M50 34L55 44L67 45L58 53L60 65L50 59L40 65L42 53L33 45L45 44Z" fill="#ffdf86" stroke="#a16b45"/>
+        </g>
+      </g>}
+    </svg>
+  );
+  if (skin === "pixel" || skin === "cafe") return (
+    <svg viewBox="0 0 100 90" width={size} height={size * .9} aria-hidden="true"
+      className={`chest-art chest-${kind} ${open ? "is-open" : ""} ${locked ? "is-locked" : ""}`}>
+      {skin === "pixel" ? <g stroke="#212436" strokeWidth="4">
+        <path d="M9 37H91V78H9Z" fill="#a5532c" />
+        <path d="M11 62H89" stroke="#713324"/>
+        <path d="M15 39H25V76H15ZM75 39H85V76H75Z" fill="#ffc34a"/>
+        <g className="chest-lid">
+          <path d="M7 44V21H14V14H86V21H93V44Z" fill="#ed943b"/>
+          <path d="M9 36H91M17 17H83" stroke="#ffe790" strokeWidth="6"/>
+          <path d="M37 41L50 28L63 41L50 57Z" fill="#3bf5e5"/>
+        </g>
+      </g> : <g stroke="#874839" strokeWidth="3" strokeLinejoin="round">
+        <rect x="12" y="35" width="76" height="46" rx="9" fill="#ffdfaa"/>
+        <path d="M14 65H86" stroke="#fff6dd" strokeWidth="6" strokeDasharray="6 5"/>
+        <path d="M43 37H57V81H43Z" fill="#e77979"/>
+        <g className="chest-lid">
+          <path d="M16 32L19 8L40 23H60L81 8L84 32" fill="#ffb591"/>
+          <rect x="7" y="25" width="86" height="25" rx="10" fill="#fff1db"/>
+          <path d="M29 34v5m42-5v5M44 39q3 6 6 0q3 6 6 0" fill="none" strokeLinecap="round"/>
+          <path d="M17 42h8m50 0h8" stroke="#f5979b" strokeWidth="5"/>
+        </g>
+      </g>}
+    </svg>
+  );
+  if (skin === "fantasy" || skin === "genshin") {
+    const sky = skin === "fantasy";
+    const trim = sky ? "#d5caff" : "#ffe198";
+    return (
+      <svg viewBox="0 0 100 90" width={size} height={size * .9} aria-hidden="true"
+        className={`chest-art chest-${kind} ${open ? "is-open" : ""} ${locked ? "is-locked" : ""}`}
+        stroke={sky ? "#443080" : "#314665"} strokeWidth="4" strokeLinejoin="round">
+        <path fill={sky ? "#7652bb" : "#235771"} d="M12 36H88V71L78 81H22L12 71Z"/>
+        <path fill={trim} d="M12 45H88V53H12ZM13 60L32 80H22L12 71ZM87 60L68 80H78L88 71Z"/>
+        <g className="chest-lid">
+          <path fill={sky ? "#ab94ff" : "#49b6a7"} d="M10 43V27L21 15H79L90 27V43Z"/>
+          <path fill={trim} d={sky ? "M11 41L2 12L30 27L41 41ZM89 41L98 12L70 27L59 41Z" : "M11 42V27L21 15H79L89 27V42L74 25H26Z"}/>
+        </g>
+        <path fill={kind === "weekly" ? "#ffce47" : kind === "challenge" ? "#83bbff" : kind === "unit" ? "#ff9adf" : "#96ffed"}
+          d={sky ? "M50 27L66 46L50 67L34 46Z" : "M50 23L57 40L73 46L57 52L50 69L43 52L27 46L43 40Z"}/>
+      </svg>
+    );
+  }
+  if (skin === "agent") return (
+    <svg viewBox="0 0 100 90" width={size} height={size * .9} aria-hidden="true"
+      className={`chest-art agent-case chest-${kind} ${open ? "is-open" : ""} ${locked ? "is-locked" : ""}`}>
+      <rect x="7" y="36" width="86" height="43" rx="6" fill="#112039" stroke="currentColor" strokeWidth="3"/>
+      <path d="M21 40V78M79 40V78" stroke="#586681" strokeWidth="6"/>
+      <path fill="currentColor" d="M35 52H65L50 62ZM35 55L50 65L65 55V70H35Z"/>
+      <g className="chest-lid">
+        <path d="M36 24V14H64V24" stroke="currentColor" strokeWidth="5" fill="none"/>
+        <rect x="7" y="23" width="86" height="19" rx="4" fill="#344464" stroke="currentColor" strokeWidth="3"/>
+        <path d="M21 34V49M79 34V49" stroke="currentColor" strokeWidth="10"/>
+        <circle cx="50" cy="42" r="7" fill="#e74236"/>
+      </g>
+    </svg>
+  );
+  if (delta) return (
+    <svg viewBox="0 0 100 90" width={size} height={size * .9} aria-hidden="true"
+      className={`chest-art delta-case chest-${kind} ${open ? "is-open" : ""} ${locked ? "is-locked" : ""}`}>
+      <ellipse cx="50" cy="81" rx="43" ry="5" fill="#030c0f"/>
+      <path fill="#243f3e" stroke="#809e8d" strokeWidth="2" d="M8 39H92V72L85 79H15L8 72Z"/>
+      <path fill="#0c2023" d="M12 47H88V68L82 74H18L12 68Z"/>
+      <path stroke="#576e64" strokeWidth="5" d="M19 48V75M28 48V75M72 48V75M81 48V75"/>
+      <path fill="currentColor" fillRule="evenodd" d="M50 48L62 68H38ZM50 55L45 64H55Z"/>
+      <g className="chest-lid">
+        <path d="M35 22V15H65V22" stroke="#98aa95" fill="none" strokeWidth="5"/>
+        <path d="M6 40V28L13 21H87L94 28V40Z" fill="#536f61" stroke="#aac3ab" strokeWidth="2"/>
+        <path d="M13 29H87" stroke="#799884" strokeWidth="3"/>
+        <path fill="#111f22" d="M17 22H30V47H17ZM70 22H83V47H70Z"/>
+        <path stroke="currentColor" strokeWidth="4" d="M19 37H28M72 37H81M40 33H60"/>
+      </g>
+    </svg>
+  );
   return (
     <svg className={`chest-art chest-${kind} ${open ? "is-open" : ""} ${locked ? "is-locked" : ""}`} viewBox="0 0 100 90" width={size} height={size * 0.9} aria-hidden="true">
       <ellipse cx="50" cy="84" rx="38" ry="4" className="chest-shadow" />
@@ -309,7 +420,7 @@ export function ChestPanel({ inSheet = false }: { inSheet?: boolean }) {
   let status: React.ReactNode;
   if (ready.length) status = <>有 {ready.length} 个宝箱可以打开，点一下宝箱！</>;
   else if (openedToday) status = <>今天的任务完成了，明天再来。</>;
-  else if (!(today?.r ?? 0) && left > 0) status = <>完成今天的旅程，就能打开今日宝箱。</>;
+  else if (!(today?.r ?? 0) && left > 0) status = game.skin === "agent" ? "完成今日任务，就能打开今日宝箱。" : "完成今天的旅程，就能打开今日宝箱。";
   else if (left > 0) status = <>还差 {left} 个词，就能打开今日宝箱。</>;
   else status = <>答几道题，就能打开今日宝箱。</>;
 

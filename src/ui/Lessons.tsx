@@ -1,3 +1,5 @@
+import { useStore } from "../store/store";
+import { bookBase } from "../lib/bookAssets";
 import { ArrowLeft, Languages, Pause, Play, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useBookData } from "../lib/bookData";
@@ -58,6 +60,7 @@ export function LessonList({ lessons, onOpen }: { lessons: Lesson[]; onOpen: (l:
 
 /** 点读：点一句读一句；也可以整段连着读，读到哪句亮哪句 */
 export function LessonView({ lesson, onBack }: { lesson: Lesson; onBack: () => void }) {
+  const book = useStore((s) => s.settings.book);
   const audio = useRef<HTMLAudioElement | null>(null);
   const stopAt = useRef<number | null>(null);
   const [current, setCurrent] = useState<number | null>(null);
@@ -70,7 +73,7 @@ export function LessonView({ lesson, onBack }: { lesson: Lesson; onBack: () => v
   const [showZh, setShowZh] = useState(false); // 默认只看英文，不懂再点开中文
 
   useEffect(() => {
-    const a = new Audio(`${import.meta.env.BASE_URL}${lesson.audio}`);
+    const a = new Audio(`${bookBase(book)}${lesson.audio}`);
     a.preload = "auto";
     audio.current = a;
     const tick = () => {
@@ -99,7 +102,7 @@ export function LessonView({ lesson, onBack }: { lesson: Lesson; onBack: () => v
       a.removeEventListener("ended", end);
       duck(false);
     };
-  }, [lesson]);
+  }, [lesson, book]);
 
   useEffect(() => {
     const el = sentinel.current;

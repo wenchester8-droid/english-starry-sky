@@ -1,3 +1,4 @@
+import { THEMED_BRAND_SKINS } from "../lib/brand";
 import { useState } from "react";
 import { useStore } from "../store/store";
 
@@ -23,7 +24,7 @@ export function Illustration({
   // 换了画风：先试 skins/<画风>/ 下的同名图，没有就回到默认插画。
   const skin = useStore((s) => s.progress.game.skin);
   const [skinMissing, setSkinMissing] = useState<string | null>(null);
-  const skinSrc = src && skin !== "base" ? src.replace(/\/(img|thumb)\/([^/]+)$/, `/skins/${skin}/$1/$2`) : null;
+  const skinSrc = src && skin !== "base" && !THEMED_BRAND_SKINS.has(skin) ? src.replace(/\/(img|thumb)\/([^/]+)$/, `/skins/${skin}/$1/$2`) : null;
   const useSkinSrc = !!skinSrc && skinSrc !== src && skinMissing !== skinSrc;
   const showImg = src && state !== "error";
   return (

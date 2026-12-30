@@ -1,4 +1,4 @@
-import { CalendarCheck, Check, Crown, Lightbulb, Lock, Music, Sparkles } from "lucide-react";
+import { CalendarCheck, Check, Crown, Lightbulb, Lock, Music, Shirt, Sparkles } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 import { burst } from "../lib/burst";
 import { ChestArt, ChestPanel, useChests } from "./Chest";
@@ -11,6 +11,7 @@ import type { FactCat } from "../lib/facts/types";
 import { chooseCoupon, COUPON_CHOICES, COUPONS, couponExpiry, type Coupon, isExpired, factKinds, FREE_MUSIC, FX, MUSIC, musicOrder, pickFx, pickSkin, redeemCoupon, SKIN_COST, SKINS, unlockSkin } from "../store/game";
 import { store, useStore } from "../store/store";
 import { noTeacher, useAccount } from "../lib/cloud";
+import { useMusicUnlocked } from "./Ambience";
 import { toast } from "./Toast";
 
 const fmt = (t: number) => {
@@ -33,13 +34,81 @@ const INTRO: Record<Shelf, string> = {
   facts: "点一张卡片看内容。抽到已经有的卡，会换成 1 个碎片。",
 };
 
-/** 「我的」页里的宝库：碎片和插画主题、奖励券、收藏品。 */
+export function SkinButton() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button className="icon-btn skin-btn" onClick={() => setOpen(true)} aria-label="切换皮肤" title="切换皮肤" aria-haspopup="dialog">
+        <Shirt size={22} fill="#779df5" stroke="#b6d9ff" strokeWidth={1.6} />
+      </button>
+      <Sheet open={open} onClose={() => setOpen(false)} label="切换皮肤" className="sheet-centered skin-sheet">
+        <h2 className="treasury-title">切换皮肤</h2>
+        <SkinList />
+      </Sheet>
+    </>
+  );
+}
+
+function SkinList() {
+  const g = useStore((s) => s.progress.game);
+  return (
+    <ul className="skins">
+      {SKINS.map((k) => {
+        const owned = g.skins.includes(k.id);
+        const on = g.skin === k.id;
+        const pct = Math.min(1, g.shards / SKIN_COST);
+        return (
+          <li key={k.id} className={`skin skin-${k.id} ${on ? "is-on" : ""} ${owned ? "" : "is-locked"}`}>
+            <span className="skin-swatch" aria-hidden="true">
+              <SkinIcon id={k.id} />
+            </span>
+            <span className="skin-text">
+              <b>{k.name}</b>
+              <small>{k.desc}</small>
+            </span>
+            {owned ? (
+              <button className={`btn ${on ? "btn-sage" : "btn-ghost"}`} onClick={() => pickSkin(k.id)} disabled={on}>
+                {on ? (
+                  <>
+                    <Check size={16} /> 使用中
+                  </>
+                ) : (
+                  "换上"
+                )}
+              </button>
+            ) : g.shards >= SKIN_COST ? (
+              <button
+                className="btn btn-primary"
+                onClick={() => {
+                  unlockSkin(k.id);
+                  toast(`${k.name}已装备`, "ok");
+                }}
+              >
+                用 {SKIN_COST} 碎片解锁
+              </button>
+            ) : (
+              <span className="skin-progress" title={`${g.shards}/${SKIN_COST}`}>
+                {pct > 0 && <i style={{ width: `${pct * 100}%` }} />}
+                <small>
+                  <Lock size={12} /> {g.shards}/{SKIN_COST}
+                </small>
+              </span>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** 「我的」页里的宝库：宝箱、奖励券、收藏品。 */
 export function Treasury() {
   const g = useStore((s) => s.progress.game);
   const ambience = useStore((s) => s.settings.ambience);
   const [shelf, setShelf] = useState<Shelf>("patch");
+  const musicOk = useMusicUnlocked();
   const counts: Record<Shelf, string> = {
-    music: `${g.music.length + 1}/${MUSIC.length + 1}`,
+    music: `${[FREE_MUSIC, ...MUSIC.map((m) => m.id)].filter(musicOk).length}/${MUSIC.length + 1}`,
     fx: `${g.fx.length}/${FX.length}`,
     patch: `${g.patches} 张`,
     facts: `${factKinds(g)}/${FACTS.length}`,
@@ -56,54 +125,6 @@ export function Treasury() {
       </div>
 
       <ChestPanel inSheet />
-
-      <h4 className="treasury-h">插画主题</h4>
-      <ul className="skins">
-        {SKINS.map((k) => {
-          const owned = g.skins.includes(k.id);
-          const on = g.skin === k.id;
-          const pct = Math.min(1, g.shards / SKIN_COST);
-          return (
-            <li key={k.id} className={`skin skin-${k.id} ${on ? "is-on" : ""} ${owned ? "" : "is-locked"}`}>
-              <span className="skin-swatch" aria-hidden="true">
-                <SkinIcon id={k.id} />
-              </span>
-              <span className="skin-text">
-                <b>{k.name}</b>
-                <small>{k.desc}</small>
-              </span>
-              {owned ? (
-                <button className={`btn ${on ? "btn-sage" : "btn-ghost"}`} onClick={() => pickSkin(k.id)} disabled={on}>
-                  {on ? (
-                    <>
-                      <Check size={16} /> 使用中
-                    </>
-                  ) : (
-                    "换上"
-                  )}
-                </button>
-              ) : g.shards >= SKIN_COST ? (
-                <button
-                  className="btn btn-primary"
-                  onClick={() => {
-                    unlockSkin(k.id);
-                    toast(`解锁了「${k.name}」！新主题的插画正在陆续画，没画好的词先显示默认插画。`, "ok");
-                  }}
-                >
-                  用 {SKIN_COST} 碎片解锁
-                </button>
-              ) : (
-                <span className="skin-progress" title={`${g.shards}/${SKIN_COST}`}>
-                  <i style={{ width: `${pct * 100}%` }} />
-                  <small>
-                    <Lock size={12} /> {g.shards}/{SKIN_COST}
-                  </small>
-                </span>
-              )}
-            </li>
-          );
-        })}
-      </ul>
 
       {showCoupons && (
         <h4 className="treasury-h">
@@ -139,7 +160,7 @@ export function Treasury() {
       {shelf === "music" && (
         <div className="shelf chips" aria-label="环境音乐">
           {musicOrder([{ id: FREE_MUSIC, name: AMBIENCE.find((a) => a.id === FREE_MUSIC)?.label ?? "" }, ...MUSIC], g.music).map((m) => {
-            const has = m.id === FREE_MUSIC || g.music.includes(m.id);
+            const has = musicOk(m.id);
             const on = has && ambience === m.id;
             return (
               <button key={m.id} className={`chip-btn ${on ? "is-on" : ""}`} disabled={!has} onClick={() => store.settings({ ambience: on ? "off" : (m.id as typeof ambience) })} title={has ? (on ? "点一下停止" : "点一下播放") : "还没开出来"}>
@@ -386,7 +407,7 @@ export function TreasuryButton() {
 export function TreasurySheet() {
   const open = useOpened();
   return (
-    <Sheet open={open} onClose={() => openTreasury(false)} label="我的宝库" className="sheet-bottom treasury-sheet">
+    <Sheet open={open} onClose={() => openTreasury(false)} label="我的宝库" className="sheet-centered treasury-sheet">
       <Treasury />
     </Sheet>
   );
@@ -397,6 +418,10 @@ function SkinIcon({ id }: { id: string }) {
   const p = { width: 28, height: 28, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   switch (id) {
     // 幻想冒险：城堡加一颗星
+    case "pixel":
+      return <svg {...p} strokeLinejoin="miter"><path d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M8 5l9 5" /></svg>;
+    case "cafe":
+      return <svg {...p}><path d="M3 9h14v5a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6zM17 10h2a3 3 0 0 1 0 6h-2M7 6Q4 4 7 2M12 6q-3-2 0-4M2 22h18"/></svg>;
     case "fantasy":
       return (
         <svg {...p}>

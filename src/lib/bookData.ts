@@ -1,3 +1,4 @@
+import { bookBase } from "./bookAssets";
 import { useEffect, useState } from "react";
 import { useStore, store } from "../store/store";
 
@@ -11,7 +12,7 @@ export function loadBookData<T>(name: string, book = store.get().settings.book):
   const k = key(book, name);
   let p = pending.get(k);
   if (!p) {
-    p = fetch(`${import.meta.env.BASE_URL}data/${k}.json`)
+    p = fetch(`${bookBase(book)}data/${k}.json`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         cache.set(k, d);

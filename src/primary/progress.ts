@@ -1,0 +1,149 @@
+import {
+  completePrimaryTask, getDayRecord, pagePlayAllClips, recordPrimaryError, recordPrimaryTap,
+  sanitizePrimaryProgress, STICKER_TASK_THRESHOLD,
+  type Bookmark, type PlayMode, type PracticeStep, type PrimaryPage, type PrimaryProgress, type TaskId,
+} from "./types";
+
+export interface StudyEvent {
+  page: string;
+  clip?: string;
+  full?: boolean;
+  step?: { mode: Exclude<PlayMode, "read"> } & Omit<PracticeStep, "at">;
+  tap?: boolean;
+  cue?: boolean;
+  task?: TaskId;
+  counts?: string[];
+  seconds?: number;
+  /** 只更新统计，保留当前书签。 */
+  keep?: boolean;
+}
+
+export function deviceId() {
+  const key = "primary-device";
+  try {
+    const saved = localStorage.getItem(key);
+    if (saved && /^[0-9a-f]{24}$/.test(saved)) return saved;
+  } catch { /* 无存储权限时仍可在当前页面学习 */ }
+  const id = Array.from(crypto.getRandomValues(new Uint32Array(3)), n => n.toString(16).padStart(8, "0")).join("");
+  try { localStorage.setItem(key, id); } catch { /* 同上 */ }
+  return id;
+}
+
+export function total(p: PrimaryProgress, key: string) {
+  return Object.values(p.counts).reduce((sum, stats) => sum + (stats[key] ?? 0), 0);
+}
+
+// 旧版简短的点读标识都来自第一单元。
+function readUnit(id: string) {
+  return id.match(/^(u[1-6]|rev|intro|ref)-/)?.[1] ?? "u1";
+}
+
+export function study(
+  prev: PrimaryProgress, book: string, unit: string, sticker: string, day: string,
+  device: string, event: StudyEvent, at = Date.now(),
+): PrimaryProgress {
+  const { page, clip, full, step, seconds, counts = [] } = event;
+  const p = { ...prev };
+  if (!event.keep) {
+    p.lastBook = book;
+    p.lastPage = page;
+    p.marks = { ...p.marks, [book]: { page, clip, full, at } };
+  }
+  if (step) {
+    const { mode, ...data } = step;
+    p.steps = { ...p.steps, [book + ":" + page + ":" + mode]: { ...data, at } };
+  }
+  let task = event.task;
+  const keys = [...counts];
+  if (event.tap && clip) keys.push("tap:" + clip);
+  if (keys.length || seconds) {
+    const stats = { ...p.counts[device] };
+    p.counts = { ...p.counts, [device]: stats };
+    const add = (k: string, n = 1) => {
+      const key = book + ":" + k;
+      stats[key] = (stats[key] ?? 0) + n;
+    };
+    if (seconds) add("time:" + day, seconds);
+    for (const k of keys) {
+      add(k);
+      if (/^(tap|heard):/.test(k)) add("listens:" + day);
+      if (k.startsWith("shadow:")) add("echoes:" + day);
+      if (k.startsWith("error:")) p.errors = recordPrimaryError(p, k.slice(6)).errors;
+    }
+  }
+  if (keys.length) {
+    const rec = getDayRecord(p, day);
+    const pages = rec.pages.includes(page) ? rec.pages : [...rec.pages, page];
+    const reads = [...(rec.reads ?? [])];
+    if (event.tap && clip) {
+      p.taps = recordPrimaryTap(p, day, clip, page).taps;
+      const inUnit = reads.filter(id => readUnit(id) === unit);
+      if (!event.cue && inUnit.length < 3 && !reads.includes(clip)) {
+        reads.push(clip);
+        if (inUnit.length === 2) task = "read";
+      }
+    }
+    p.days = { ...p.days, [day]: { ...rec, pages, reads } };
+  }
+  if (!task) return p;
+  return { ...completePrimaryTask(p, day, task, page, book + ":" + unit, sticker), lastPage: p.lastPage };
+}
+
+export function pageStatus(p: PrimaryProgress, book: string, pages: PrimaryPage[]) {
+  const clips = pages.flatMap(pagePlayAllClips);
+  const heard = clips.filter(c => p.taps[c.id] || total(p, book + ":heard:" + c.id)).length;
+  const started = heard || pages.some(page => page.clips.some(c => p.taps[c.id] || p.errors[c.id]) ||
+    Object.keys(p.steps).some(k => k.startsWith(book + ":" + page.id + ":")));
+  return heard && heard === clips.length ? "已听完" : started ? "学习中" : "未开始";
+}
+
+function newest<T extends { at: number }>(a: Record<string, T>, b: Record<string, T>) {
+  const out = { ...a };
+  for (const [key, val] of Object.entries(b)) if (!out[key] || out[key].at < val.at) out[key] = val;
+  return out;
+}
+
+function maximum(a: Record<string, number>, b: Record<string, number>) {
+  const out = { ...a };
+  for (const [k, n] of Object.entries(b)) out[k] = Math.max(out[k] ?? 0, n);
+  return out;
+}
+
+const union = <T>(a: T[] = [], b: T[] = []) => Array.from(new Set([...a, ...b]));
+
+export function mergePrimary(a: PrimaryProgress, b: PrimaryProgress): PrimaryProgress {
+  const p = { ...a, marks: newest<Bookmark>(a.marks, b.marks), steps: newest(a.steps, b.steps),
+    counts: { ...a.counts }, days: { ...a.days }, unitTasks: { ...a.unitTasks }, stickers: union(a.stickers, b.stickers) };
+  const last = Object.entries(p.marks).sort((x, y) => y[1].at - x[1].at)[0];
+  if (last) [p.lastBook, p.lastPage] = [last[0], last[1].page];
+  for (const [id, stats] of Object.entries(b.counts)) p.counts[id] = maximum(p.counts[id], stats);
+  // 旧存档没有分设备计数，只在合并后补一次旧值。
+  for (const [field, kind] of [["taps", "tap"], ["errors", "error"]] as const) {
+    p[field] = maximum(a[field], b[field]);
+    for (const id in p[field]) {
+      const key = "3a:" + kind + ":" + id;
+      p[field][id] = total(p, key) + Math.max(0, (a[field][id] ?? 0) - total(a, key), (b[field][id] ?? 0) - total(b, key));
+    }
+  }
+  for (const [k, tasks] of Object.entries(b.unitTasks)) p.unitTasks[k] = union(p.unitTasks[k], tasks);
+  for (const [day, d] of Object.entries(b.days)) {
+    const local = getDayRecord(a, day);
+    const tasks = union(local.tasks, d.tasks);
+    const reads = union(local.reads, d.reads);
+    for (const unit of new Set(reads.map(readUnit))) {
+      if (reads.filter(id => readUnit(id) === unit).length < 3) continue;
+      if (!tasks.includes("read")) tasks.push("read");
+      const unitKey = "3a:" + unit;
+      p.unitTasks[unitKey] = union(p.unitTasks[unitKey], ["read"]);
+    }
+    p.days[day] = { tasks, reads, pages: union(local.pages, d.pages), stars: tasks.length };
+  }
+  for (const unit of ["u1", "u2", "u3", "u4", "u5", "u6"]) {
+    if (p.unitTasks["3a:" + unit]?.length >= STICKER_TASK_THRESHOLD) p.stickers = union(p.stickers, ["st-3a-" + unit]);
+  }
+  // 只对双方保留的 180 天窗口重新计星，更早的累计星数不能因旧设备重传而重复增加。
+  const recent = Object.keys(p.days).sort().slice(-180);
+  const stars = (v: PrimaryProgress) => recent.reduce((n, day) => n + (v.days[day]?.stars ?? 0), 0);
+  p.totalStars = stars(p) + Math.max(0, a.totalStars - stars(a), b.totalStars - stars(b));
+  return sanitizePrimaryProgress(p);
+}

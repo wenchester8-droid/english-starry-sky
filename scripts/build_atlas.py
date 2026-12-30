@@ -31,7 +31,7 @@ from build_example_audio import cache_path  # noqa: E402
 KINDS = [("key", "课标重点词"), ("basic", "一般词汇"), ("phrase", "短语"), ("name", "地名与专名")]
 
 book = json.load(open(os.path.join(APP, "data", f"{BOOK}.json")))
-NAMES = {"7a": "人教版七年级上册", "7b": "人教版七年级下册", "8a": "人教版八年级上册", "8b": "人教版八年级下册", "9": "人教版九年级"}
+NAMES = {"7a": "人教版七年级上册", "7b": "人教版七年级下册", "8a": "人教版八年级上册", "8b": "人教版八年级下册", "9": "人教版九年级上册"}
 for sub in ("entries", "img", "thumb", "audio/uk", "audio/us", "audio/ex", "audio/ex2"):
     shutil.rmtree(os.path.join(OUT, sub), ignore_errors=True)
     os.makedirs(os.path.join(OUT, sub), exist_ok=True)

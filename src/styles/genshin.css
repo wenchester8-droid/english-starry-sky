@@ -1,0 +1,138 @@
+:root[data-skin="genshin"] {
+  color-scheme: light;
+  --paper: #eff4f6;
+  --paper-2: #e4ebef;
+  --paper-3: #d4dfe7;
+  --card: #fffaf0;
+  --card-2: #f6f0e4;
+  --ink: #203650;
+  --ink-2: #405772;
+  --ink-3: #566881;
+  --ink-4: #788599;
+  --line: #39557425;
+  --line-strong: #39557445;
+  --sage: #18867f;
+  --sage-ink: #096960;
+  --sage-soft: #d6f2ea;
+  --terra: #bc573f;
+  --terra-ink: #a34330;
+  --terra-soft: #ffe6d9;
+  --ochre: #b58031;
+  --ochre-soft: #ffedc5;
+  --sky: #4179ac;
+  --sky-soft: #deecfc;
+  --gold: #ffe3a4;
+  --r-lg: 16px;
+  --r-xl: 20px;
+  --shadow: 0 8px 24px -14px #1f487866;
+  --shadow-lg: 0 14px 32px -14px #113c6280;
+  body {
+    background: radial-gradient(ellipse at 80% 0, #fff9e9, transparent 52%),
+      linear-gradient(#baddf0, var(--paper) 85%) fixed;
+  }
+  .topbar, .tabbar, .learn-top {
+    background: #fffaf0fa;
+    border-color: #c8ad76;
+  }
+  .topnav a.is-on, .tabbar a.is-on, .btn-primary, .btn-primary:hover:not(:disabled) {
+    background: #213852;
+    color: var(--gold);
+    box-shadow: inset 0 0 0 3px #213852, inset 0 0 0 4px #e3c98f91;
+  }
+  .greet .display { overflow-wrap: anywhere; }
+  .journey {
+    min-height: clamp(320px, 32vw, 395px);
+    background: #162f48;
+    border: 2px solid #dfc18a;
+  }
+  .journey::after {
+    content: "";
+    position: absolute;
+    inset: 7px;
+    border: 1px solid #fff0bd99;
+    border-radius: 13px;
+    pointer-events: none;
+  }
+  .journey-art { animation: none; object-position: 66% top; }
+  .journey::before { background: linear-gradient(90deg, #071d36e6, #123454a6 30%, transparent 53%); }
+  .journey .eyebrow-light, .journey h2 b {
+    color: var(--gold);
+    text-shadow: 0 2px 6px #142c42;
+  }
+  .journey .eyebrow-light { font: bold 18px var(--serif); letter-spacing: .16em; }
+  .journey-lede { color: white; text-shadow: 0 1px 4px #0a243b; }
+  .journey .btn-primary, .journey .btn-primary:hover:not(:disabled) {
+    border-radius: 40px;
+    color: #203650;
+    background: linear-gradient(#fff9e5, var(--gold));
+    box-shadow: inset 0 0 0 3px #fff2cf, inset 0 0 0 4px #c9a263, 0 4px 15px #081c3890;
+  }
+  .panel, .tile, .skin {
+    border: 1px solid #d3bd90;
+    box-shadow: inset 0 0 0 4px var(--card), inset 0 0 0 5px #dfc69977, var(--shadow);
+  }
+  .panel .eyebrow, .treasury-h { color: #725121; }
+  .panel .eyebrow::before, .journey .eyebrow-light::before, .treasury-h::before {
+    content: "✦";
+    margin-right: 8px;
+  }
+  .path-panel {
+    background: radial-gradient(ellipse at bottom right, #bfe7df, transparent 60%), var(--card);
+  }
+  .illo {
+    background: #f3ecdd;
+    border: 1px solid #d3bd90;
+    box-shadow: 0 8px 20px -14px #1f487877;
+  }
+  .illo img { filter: saturate(1.07) contrast(1.02) brightness(1.01); }
+  .illo::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    background: radial-gradient(ellipse at 50% 45%, transparent 62%, rgba(201, 162, 99, 0.16) 100%);
+    pointer-events: none;
+  }
+  .illo::after {
+    z-index: 2;
+    box-shadow: inset 0 0 0 1px rgba(255, 244, 210, 0.72);
+  }
+  @container (min-width: 140px) {
+    .illo::after {
+      inset: 5px;
+      border-radius: max(6px, calc(var(--r) - 5px));
+      border: 1px solid rgba(255, 240, 189, 0.88);
+      box-shadow: 0 0 0 1px rgba(178, 138, 72, 0.42), inset 0 0 0 1px rgba(178, 138, 72, 0.25);
+    }
+  }
+  .topic-tiles button {
+    border: 1.5px solid #d3bd90;
+    box-shadow: 0 10px 24px -14px #113c6277;
+  }
+  .practice-side img, .empty img {
+    border: 1.5px solid #d3bd90;
+    box-shadow: 0 10px 24px -14px #113c6277;
+  }
+  .route li.is-start .station { box-shadow: 0 0 0 3px #fffbea, 0 0 0 5px #c79a4b, 0 0 22px #30c4af88; }
+  .learn-progress span { background: linear-gradient(90deg, #22858e, #62d5b7); }
+  .toasts:has(.toast.has-action) { bottom: calc(100px + env(safe-area-inset-bottom)); }
+  .intro .entry { margin-bottom: 28px; }
+  .learn-actions { margin-top: auto; background: var(--paper); border-top: 1px solid var(--line); }
+  .learn-actions .btn-cut { flex-direction: column; gap: 2px; letter-spacing: normal; padding-inline: 10px; }
+  .btn-cut small { font: 12px/1.3 var(--sans); color: var(--ink-2); }
+  .intro .ex-speak .speak-icon { width: 40px; height: 40px; }
+  .intro .ex-speak { vertical-align: middle; }
+  @media (max-width: 759px) {
+    .learn-actions { gap: 8px; }
+    .learn-actions .btn-primary { padding-inline: 8px; }
+    .intro .stage-label { margin: 0 0 8px; }
+    .intro .entry-art .illo { max-width: min(100%, 33svh); aspect-ratio: 4 / 3; }
+    .intro .senses { margin-top: 12px; }
+    .intro .block { margin-top: 14px; padding-top: 12px; }
+    .intro .block .eyebrow { margin-bottom: 6px; }
+    .journey::before { background: linear-gradient(transparent calc(62.5vw - 112px), #162f48 calc(62.5vw - 30px)); }
+    .journey-body { margin-top: -48px; padding: 0 24px 26px; }
+    .journey-art { object-position: 75% top; }
+  }
+}

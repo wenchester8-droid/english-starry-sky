@@ -46,7 +46,7 @@ export const EXAM = [
     ["allow 和 let", "allow sb to do（有 to），let sb do（没有 to）。"],
     ["with 和 without", "without 后接名词或 -ing：He left without saying goodbye."],
   ]),
-  ...mk("exam", "九年级", [
+  ...mk("exam", "九年级上册", [
     ["现在完成时 + for / since", "看到 for + 一段时间、since + 时间点，就要想到现在完成时。"],
     ["have been to / gone to", "Where is Tom? He has gone to Beijing. 人不在这里，用 gone to。"],
     ["短暂动词不连 for", "不能说 I have bought it for two years. 要说 I have had it for two years."],

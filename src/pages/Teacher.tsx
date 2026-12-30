@@ -23,6 +23,18 @@ interface Student {
   rd?: [number, number, number];
 }
 
+/** 自己注册的「自由学习」同学（只列名单，不进学情表） */
+interface FreeMember {
+  code: string;
+  name: string;
+  /** 注册时间，旧账号可能没有（0） */
+  born: number;
+  /** 最近一次同步进度，没同步过是 0 */
+  updated: number;
+  learned: number;
+  mastered: number;
+}
+
 interface Member {
   cls: string;
   code: string;
@@ -32,6 +44,22 @@ interface Member {
   changed: boolean;
   /** 登录过 */
   seen: boolean;
+}
+
+/** 访问统计：某一天打开几次、几台设备，其中登录的、游客、停在登录页的各几台 */
+interface VisitDay {
+  day: string;
+  opens: number;
+  devices: number;
+  u: number;
+  g: number;
+  n: number;
+}
+interface Visits {
+  days: VisitDay[];
+  /** 最近 7 天、30 天一共多少台不同的设备 */
+  week: number;
+  month: number;
 }
 
 const PASS_KEY = "qishang:teacher";
@@ -61,7 +89,8 @@ export function Teacher() {
   const [students, setStudents] = useState<Student[] | null>(null);
   const [roster, setRoster] = useState<Member[]>([]);
   /** 名单外自己注册的同学：只看人数，不进学情表 */
-  const [free, setFree] = useState<{ total: number; today: number; limit: number } | null>(null);
+  const [free, setFree] = useState<{ total: number; today: number; limit: number; list?: FreeMember[] } | null>(null);
+  const [visits, setVisits] = useState<Visits | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [picked, setPicked] = useState("");
@@ -77,6 +106,7 @@ export function Teacher() {
       setStudents(r.students as Student[]);
       setRoster((r.roster as Member[]) ?? []);
       setFree((r.free as typeof free) ?? null);
+      setVisits((r.visits as Visits) ?? null);
       try {
         sessionStorage.setItem(PASS_KEY, pass.trim());
       } catch {
@@ -179,6 +209,8 @@ export function Teacher() {
           </p>
         )}
       </header>
+
+      {visits && <VisitPanel visits={visits} />}
 
       <div className="teacher-bar">
         <div className="segmented">
@@ -311,8 +343,110 @@ export function Teacher() {
         </>
       )}
 
+      {free?.list && free.list.length > 0 && (
+        <section className="panel">
+          <h3 className="eyebrow">自己注册的同学（{free.list.length} 人）</h3>
+          <div className="teacher-scroll">
+            <table className="teacher-table">
+              <thead>
+                <tr>
+                  <th>编号</th>
+                  <th>名字</th>
+                  <th>注册</th>
+                  <th>最近学习</th>
+                  <th>学过的词</th>
+                  <th>掌握的词</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...free.list]
+                  .sort((a, b) => Number(b.updated) - Number(a.updated) || Number(a.code) - Number(b.code))
+                  .map((m) => (
+                    <tr key={m.code}>
+                      <td>{m.code} 号</td>
+                      <td>{m.name || "—"}</td>
+                      <td>{m.born ? ago(m.born) : "—"}</td>
+                      <td>{m.updated ? ago(Number(m.updated)) : "还没学"}</td>
+                      <td>{m.learned}</td>
+                      <td>{m.mastered}</td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="muted">90 天不用的账号会连同进度自动删掉。</p>
+        </section>
+      )}
+
       <RosterPanel pass={pass.trim()} cls={cls} roster={roster} onChanged={() => load()} onPick={setPicked} />
     </div>
+  );
+}
+
+/** 访问统计：最近 30 天每天多少台设备打开过网页（只在老师页看，设备号不传到网页） */
+function VisitPanel({ visits }: { visits: Visits }) {
+  const today = visits.days[0];
+  const shown = visits.days.filter((d) => d.opens > 0);
+  const max = Math.max(1, ...shown.map((d) => d.devices));
+  return (
+    <section className="panel visit-panel">
+      <h3 className="eyebrow">访问统计（最近 30 天）</h3>
+      <dl className="visit-sum">
+        <div>
+          <dt>今天</dt>
+          <dd>
+            {today?.devices ?? 0} <small>人 · 打开 {today?.opens ?? 0} 次</small>
+          </dd>
+        </div>
+        <div>
+          <dt>最近 7 天</dt>
+          <dd>
+            {visits.week} <small>人</small>
+          </dd>
+        </div>
+        <div>
+          <dt>最近 30 天</dt>
+          <dd>
+            {visits.month} <small>人</small>
+          </dd>
+        </div>
+      </dl>
+      {shown.length ? (
+        <div className="teacher-scroll">
+          <table className="teacher-table">
+            <thead>
+              <tr>
+                <th>日期</th>
+                <th>人数</th>
+                <th></th>
+                <th>登录用户</th>
+                <th>游客</th>
+                <th>停在登录页</th>
+                <th>打开次数</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((d) => (
+                <tr key={d.day}>
+                  <td>{d.day.slice(5)}</td>
+                  <td>{d.devices}</td>
+                  <td className="visit-bar-cell">
+                    <span className="visit-bar" style={{ width: `${(d.devices / max) * 100}%` }} />
+                  </td>
+                  <td>{d.u}</td>
+                  <td>{d.g}</td>
+                  <td>{d.n}</td>
+                  <td>{d.opens}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="muted">还没有记录，从这个功能上线后开始统计。</p>
+      )}
+      <p className="muted">「人数」按设备算：一台手机或电脑算一个人，换设备、清了浏览器数据会多算。一天里登录过就算登录用户。</p>
+    </section>
   );
 }
 
@@ -342,7 +476,7 @@ function RosterPanel({ pass, cls, roster, onChanged, onPick }: { pass: string; c
 
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
-    const c = addCls.trim().replace(/班$/, "") || cls;
+    const c = addCls.trim().replace(/^([0-9.]+)班$/, "$1") || cls;
     await run({ op: "add", cls: c, from: Number(from), to: Number(to) }, `${c}班新加了 {n} 个编号（已在名单里的不变）`);
     onPick(c);
   };

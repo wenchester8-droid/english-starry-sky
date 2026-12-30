@@ -126,7 +126,7 @@ export const GRAMMAR = [
     ["neither … nor …", "neither … nor … 既不……也不……，谓语和 nor 后面的主语一致。"],
     ["both … and …", "both … and … 两者都，谓语用复数：Both Tom and Jim are students."],
   ]),
-  ...mk("grammar", "九年级", [
+  ...mk("grammar", "九年级上册", [
     ["现在完成时结构", "have / has + 过去分词：I have finished my homework. 表示到现在为止的情况。"],
     ["for 和 since", "for 接一段时间：for three years；since 接时间点：since 2020。"],
     ["have been to 和 have gone to", "have been to 去过（已回来），have gone to 去了（还没回来）。"],

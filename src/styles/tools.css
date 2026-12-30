@@ -1,0 +1,28 @@
+/* 每张图依次为搜索、勋章、音乐、皮肤，最后一格留给需要替换的站标。 */
+:root[data-skin=agent] {--tool-art:url("./tools/agent.svg")}
+:root[data-skin=fantasy] {--tool-art:url("./tools/fantasy.svg")}
+:root[data-skin=genshin] {--tool-art:url("./tools/genshin.svg")}
+:root[data-skin=delta] {--tool-art:url("./tools/delta.svg")}
+:root[data-skin=pixel] {--tool-art:url("./tools/pixel.svg")}
+:root[data-skin=cafe] {--tool-art:url("./tools/cafe.svg")}
+:root:is([data-skin=agent],[data-skin=fantasy],[data-skin=genshin]) {
+  .mark svg {display:none}
+  .mark {background:var(--tool-art) right center/500% 100% no-repeat}
+}
+:root:is([data-skin=agent],[data-skin=fantasy],[data-skin=genshin],[data-skin=delta],[data-skin=pixel],[data-skin=cafe]) {
+  .topbar :is(.search-pill,.badge-btn,.amb-btn,.skin-btn) > svg {display:none}
+  .topbar :is(.search-pill,.badge-btn,.amb-btn,.skin-btn)::before {
+    content:"";display:block;flex:none;width:23px;height:23px;
+    background:var(--tool-art) left center/500% 100% no-repeat;
+  }
+  .topbar .search-pill::before {width:19px;height:19px}
+  .topbar .badge-btn::before {background-position:25% center;transform-origin:50% 0}
+  .topbar .amb-btn::before {background-position:50% center}
+  .topbar .skin-btn::before {background-position:75% center}
+  .topbar .treasury-badge {min-width:15px;height:15px;font-size:10px;line-height:15px;padding:0 4px}
+  .topbar .treasury-btn .chest-art {width:28px;height:25px}
+  @media (prefers-reduced-motion:no-preference) {
+    .topbar .badge-btn.is-swinging::before {animation:mm-swing 2.2s ease-in-out infinite}
+  }
+}
+:root:is([data-skin=agent],[data-skin=delta]) .topbar .treasury-badge {color:#10192c}

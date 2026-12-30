@@ -267,11 +267,11 @@ test("冷知识卡：新卡收进来，重复的换 1 个碎片", () => {
   assert.equal(FACTS.length, 999);
 });
 
-test("画风：碎片够 100 才能解锁，解锁扣 100", () => {
-  setGame({ shards: 99 });
+test("画风：碎片够 50 才能解锁，解锁扣 50", () => {
+  setGame({ shards: 49 });
   game.unlockSkin("fantasy");
   assert.ok(!G().skins.includes("fantasy"));
-  setGame({ shards: 105 });
+  setGame({ shards: 55 });
   game.unlockSkin("fantasy");
   assert.ok(G().skins.includes("fantasy"));
   assert.equal(G().shards, 5);
@@ -378,4 +378,77 @@ test("星座：特效已经集齐就换成碎片", () => {
 test("星座：旧存档没有这一项也能读", () => {
   const p = sanitizeProgress({ game: { shards: 3 } }, "test");
   assert.deepEqual(p.game.constellations, []);
+});
+
+test("斩后立即满足宝箱和勋章条件，七天才抽查，答对一次正式掌握", async () => {
+  const { cutWord, dueIds, masteredCount } = await import("./session");
+  const { Rating, review } = await import("./srs");
+  const { badgeStates } = await import("./achievements");
+  for (const id of ["w0", "w1", "w2"]) cutWord(id);
+  const p = store.get().progress;
+  const c = p.cards.w0;
+  assert.equal(masteredCount(p), 0);
+  assert.equal(game.unitStatus(atlas, p)[0].ready, true);
+  assert.equal(badgeStates(p).find((b) => b.metric === "remember")?.value, 3);
+  assert.deepEqual(p.days, {});
+  const check = c.last! + 7 * DAY;
+  assert.ok(!dueIds(p, check - 1).includes("w0"));
+  assert.ok(dueIds(p, check).includes("w0"));
+  assert.equal(review(c, Rating.Good, check - 1).due, check);
+  const pass = review(c, Rating.Hard, check);
+  assert.equal(masteredCount({ ...p, cards: { w0: pass } }), 1);
+  assert.ok(pass.due > check + 90 * DAY);
+  for (const prev of [c, pass]) {
+    const failed = review(prev, Rating.Again, check + DAY);
+    assert.equal(failed.cut, undefined);
+    assert.ok(failed.due < check + 2 * DAY);
+    assert.equal(game.isPassed(failed), false);
+  }
+});
+
+test("旧斩词按原时间迁移，重新读档不延后抽查", () => {
+  const last = Date.now() - 8 * DAY;
+  const old = { ...kept, cut: 1, last, s: 3650, sd: 3650, due: last + 3650 * DAY };
+  const p = sanitizeProgress({ version: 2, cards: { old } }, "test");
+  assert.equal(p.cards.old.due, last + 7 * DAY);
+  assert.equal(sanitizeProgress(p, "test").cards.old.due, p.cards.old.due);
+});
+
+test("撤销熟词标记后，认词与测验恢复原顺序，不回退已完成的步骤", async () => {
+  const { cutWord, advance } = await import("./session");
+  const steps: import("./store").Step[] = [
+    { id: "w0", kind: "intro" }, { id: "w1", kind: "intro" },
+    { id: "w2", kind: "intro" }, { id: "w0", kind: "meaning" },
+  ];
+  store.progress((p) => ({ ...p, session: {
+    id: "test", started: Date.now(), index: 0, steps, graded: {}, newIds: ["w0", "w1", "w2"], reviewIds: [],
+  } }));
+  const undo = cutWord("w0");
+  assert.deepEqual(store.get().progress.session?.steps, steps.slice(1, 3));
+  undo();
+  assert.deepEqual(store.get().progress.session?.steps, steps);
+  assert.equal(store.get().progress.cards.w0, undefined);
+
+  const undoLater = cutWord("w0");
+  advance(1);
+  undoLater();
+  assert.equal(store.get().progress.session?.index, 1);
+  assert.deepEqual(store.get().progress.session?.steps, [steps[1], steps[0], steps[2], steps[3]]);
+});
+
+test("答题反馈期间撤销熟词，当前答案仍对应原题", async () => {
+  const { cutWord } = await import("./session");
+  const steps: import("./store").Step[] = [
+    { id: "w0", kind: "intro" }, { id: "w1", kind: "meaning" }, { id: "w0", kind: "meaning" },
+  ];
+  store.progress((p) => ({ ...p, session: {
+    id: "feedback", started: Date.now(), index: 0, steps, graded: {}, newIds: ["w0", "w1"], reviewIds: [],
+  } }));
+  const undo = cutWord("w0");
+  const pending = { correct: true, value: "w1" };
+  store.progress((p) => ({ ...p, session: { ...p.session!, pending } }));
+  undo();
+  const session = store.get().progress.session!;
+  assert.deepEqual(session.pending, pending);
+  assert.deepEqual(session.steps, [steps[1], steps[0], steps[2]]);
 });

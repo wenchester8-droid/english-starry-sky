@@ -1,8 +1,8 @@
-/** 单词小故事 · 九年级（九年级课本词汇，九下用中考考纲词） */
+/** 单词小故事 · 九年级上册（课本词汇和中考考纲词） */
 import { mk } from "./types";
 
-export const WORDS9 = mk("word", "九年级", [
-  ["sandstorm 沙尘暴", "sand 沙 + storm 风暴 = sandstorm 沙尘暴。九年级讲家乡和世界的变化。"],
+export const WORDS9 = mk("word", "九年级上册", [
+  ["sandstorm 沙尘暴", "sand 沙 + storm 风暴 = sandstorm 沙尘暴。九年级上册讲家乡和世界的变化。"],
   ["shortage 短缺", "short 短缺的 → shortage 短缺：water shortage 缺水。"],
   ["lack 缺少", "lack 当动词时后面直接接名词：lack water；当名词用 a lack of。"],
   ["soil 土壤", "soil 土壤。种树能防止 soil 被风吹走。"],
@@ -23,12 +23,12 @@ export const WORDS9 = mk("word", "九年级", [
   ["discovery 发现", "discover 发现 → discovery。cover 是「盖住」，dis- 去掉盖子，就是「发现」。"],
   ["courage 勇气", "courage 勇气，形容词 brave 勇敢的。"],
   ["wisdom 智慧", "wise 聪明的 → wisdom 智慧。"],
-  ["seed 种子", "seed 种子。九年级课本里讲了一位为国家收集种子的科学家。"],
+  ["seed 种子", "seed 种子。九年级上册课本里讲了一位为国家收集种子的科学家。"],
   ["childhood 童年", "child + hood = childhood 童年。-hood 表示一段时期或身份：neighbourhood 街坊。"],
   ["universe 宇宙", "universe 宇宙。比它小一点的 galaxy 是星系。"],
   ["kindness 善良", "kind 善良的 + ness = kindness 善良、友好。"],
   ["mankind 人类", "mankind 人类（全体），和 human 意思相近。"],
-  ["flashcard 闪卡", "flashcard 记单词用的卡片，正面写词，背面写意思。九年级讲学习方法。"],
+  ["flashcard 闪卡", "flashcard 记单词用的卡片，正面写词，背面写意思。九年级上册讲学习方法。"],
   ["dictionary 词典", "look up a word in the dictionary 查词典。复数 dictionaries。"],
   ["aloud 出声地", "read aloud 大声朗读。aloud 指「出声地」，loudly 指「大声地」。"],
   ["grammar 语法", "grammar 结尾是 -ar，不是 -er，很多人会拼错。"],
@@ -41,7 +41,7 @@ export const WORDS9 = mk("word", "九年级", [
   ["advantage 优点", "advantage 优点、好处；反义词 disadvantage 缺点。"],
   ["magazine 杂志", "magazine 杂志，newspaper 报纸。"],
   ["lecture 讲座", "lecture 讲座、讲课。give a lecture 做讲座。"],
-  ["brain 大脑", "brain 大脑。九年级讲记忆，brain 是关键词。"],
+  ["brain 大脑", "brain 大脑。九年级上册讲记忆，brain 是关键词。"],
   ["memorize 记住", "memory 记忆 → memorize 背下来、记住。"],
   ["recall 回忆", "re 再 + call 叫 = recall 回想起来。"],
   ["short-term 和 long-term", "short-term memory 短期记忆，long-term memory 长期记忆。"],
@@ -69,7 +69,7 @@ export const WORDS9 = mk("word", "九年级", [
   ["billion 十亿", "thousand 千，million 百万，billion 十亿。"],
   ["galaxy 星系", "galaxy 星系。我们所在的银河系叫 the Milky Way，直译是「牛奶路」。"],
   ["imagination 想象力", "imagine 想象 → imagination 想象力。"],
-  ["survey 调查", "survey 调查。做调查报告是九年级常见的写作任务。"],
+  ["survey 调查", "survey 调查。做调查报告是九年级上册常见的写作任务。"],
   ["crowded 拥挤的", "crowd 人群 → crowded 拥挤的：The bus is crowded."],
   ["Mars 火星", "Mars 火星，前面不加 the。中国的火星车叫「祝融号」。"],
   ["folk music 民乐", "folk 民间的：folk music 民乐、民谣，folk song 民歌。"],

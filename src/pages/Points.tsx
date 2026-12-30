@@ -1,3 +1,4 @@
+import { bookBase } from "../lib/bookAssets";
 import { ArrowLeft, ArrowRight, BookX, Check, RotateCcw, X } from "lucide-react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useAtlas } from "../atlas/context";
@@ -16,7 +17,7 @@ import { play } from "../lib/audio";
 import { Speak } from "../ui/Speak";
 
 /** 考点朗读（scripts/build_points_audio.py 用英音录好） */
-const audioUrl = (name: string) => `${import.meta.env.BASE_URL}audio/points/${name}.mp3`;
+const audioUrl = (name: string) => `${bookBase(store.get().settings.book)}audio/points/${name}.mp3`;
 
 /* ---------- 数据：考点讲解与练习题（public/data/<册号>-points.json） ---------- */
 
@@ -53,20 +54,14 @@ interface Qa {
   kp: string;
   at: number;
 }
-const KEY = "qishang:qa";
-let qa: Record<string, Qa> = (() => {
-  try {
-    return JSON.parse(localStorage.getItem(KEY) || "{}");
-  } catch {
-    return {};
-  }
-})();
+let qa: Record<string, Qa> = {};
+let qaKey = "";
 const subs = new Set<() => void>();
 function record(key: string, kp: string, ok: boolean) {
   const r = qa[key] ?? { n: 0, ok: 0, last: false, kp, at: 0 };
   qa = { ...qa, [key]: { n: r.n + 1, ok: r.ok + (ok ? 1 : 0), last: ok, kp, at: Date.now() } };
   try {
-    localStorage.setItem(KEY, JSON.stringify(qa));
+    localStorage.setItem(qaKey, JSON.stringify(qa));
   } catch {
     /* 存不了就只在这次打开时有效 */
   }
@@ -91,11 +86,14 @@ export const onQaChange = (f: () => void) => {
 };
 /** 备份 / 恢复时一起带上考点进度 */
 export const exportQa = () => qa;
-export function importQa(v: unknown) {
-  if (v && typeof v === "object") {
-    qa = v as Record<string, Qa>;
-    localStorage.setItem(KEY, JSON.stringify(qa));
-    subs.forEach((f) => f());
+export function openStudentQa(code: string, data?: unknown) {
+  qaKey = "student:" + code + ":qa";
+  qa = {};
+  try {
+    qa = data ?? JSON.parse(localStorage.getItem(qaKey) || "{}");
+    if (data) localStorage.setItem(qaKey, JSON.stringify(qa));
+  } catch {
+    // 无法写入时，仍使用这次登录从云端读取的记录。
   }
 }
 

@@ -1,9 +1,9 @@
+import { bookBase } from "../lib/bookAssets";
 import type { Atlas, Entry, IndexRow, WordRef } from "./types";
 import { MEDIA } from "./types";
 
-const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 /** 七上在 atlas/，其他册在 atlas/<册号>/ */
-const atlasUrl = (book: string) => (p: string) => `${BASE}/atlas/${book === "7a" ? "" : `${book}/`}${p}`;
+const atlasUrl = (book: string) => (p: string) => `${bookBase(book)}atlas/${book === "7a" ? "" : `${book}/`}${p}`;
 
 interface IndexFile {
   id: string;

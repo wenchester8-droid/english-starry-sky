@@ -1,8 +1,9 @@
-import { Check, ChevronDown } from "lucide-react";
+import { ArrowRight, Check, ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useAtlas } from "../atlas/context";
 import { BOOKS, ZK_BOOK, bookById } from "../lib/books";
+import { primaryBookMeta } from "../primary/types";
 import { go } from "../lib/router";
 import { cue } from "../lib/sound";
 import { store, useStore } from "../store/store";
@@ -11,9 +12,10 @@ import { toast } from "./Toast";
 
 /** 左上角「人教版七年级上册」：点开切换册数 */
 export function BookSwitcher() {
-  const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const settings = useStore((s) => s.settings);
+  // 从小学第一次进入初中，先选册，再问从哪个单元开始。
+  const [open, setOpen] = useState(() => settings.onboarded && !Object.keys(settings.starts).length);
   const current = bookById(settings.book);
   const [flip, setFlip] = useState<string | null>(null);
   const [pulse, setPulse] = useState(0);
@@ -75,11 +77,26 @@ export function BookSwitcher() {
                 </button>
               </li>
             ))}
+            <li className="is-zk">
+              <button
+                role="menuitem"
+                onClick={() => {
+                  const last = primaryBookMeta(store.get().progress.primary?.lastBook ?? "3a");
+                  history.replaceState(null, "", "#/");
+                  store.settings({ book: last.ready ? last.id : "3a", lastJuniorBook: current.id, challenge: false });
+                  if (settings.sfx) void cue("book");
+                  setOpen(false);
+                }}
+              >
+                <span>进入小学站</span>
+                <ArrowRight size={17} />
+              </button>
+            </li>
           </ul>
         </div>
       )}
       {flip && <BookFlip id={flip} onDone={flipDone} />}
-      {!flip && <StartSheet />}
+      {!open && !flip && <StartSheet />}
     </div>
   );
 }

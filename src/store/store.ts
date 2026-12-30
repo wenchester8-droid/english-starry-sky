@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from "react";
 import type { Accent } from "../atlas/types";
-import type { CardState, Grade } from "./srs";
+import { CUT_DAYS, type CardState, type Grade } from "./srs";
 import { emptyGame, sanitizeGame, type GameState } from "./gameState";
 import { AMBIENCE, type AmbienceId } from "../lib/ambience";
+import { sanitizePrimaryProgress, type PrimaryProgress } from "../primary/types";
 
 export type QuizKind = "meaning" | "picture" | "listen" | "spell";
 export type Step = { id: string; kind: "intro" } | { id: string; kind: QuizKind; retry?: boolean; options?: string[] };
@@ -58,6 +59,8 @@ export interface Progress {
   game: GameState;
   /** 挑战模式 · 真题阅读的成绩：文章 id → 第一次的成绩 */
   reading: Record<string, ReadingResult>;
+  /** 小学英语点读学习记录（共用同一账号同步，老初中存档无此字段时省略） */
+  primary?: PrimaryProgress;
 }
 
 export interface Settings {
@@ -71,6 +74,8 @@ export interface Settings {
   startLevel: number;
   /** 正在学哪一册（lib/books.ts 里的 id） */
   book: string;
+  /** 切去小学前所在的初中册号，方便从小学一键切回原来的年级 */
+  lastJuniorBook?: string;
   /** 每一册从第几个单元开始；没有记录的册数，第一次切换过去时会问 */
   starts: Record<string, number>;
   onboarded: boolean;
@@ -117,8 +122,9 @@ export const emptyProgress = (datasetId: string): Progress => ({
 export const dayKey = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
-const SETTINGS_KEY = "word-atlas:settings";
-const progressKey = (id: string) => `word-atlas:v2:${id}`;
+let prefix = "";
+const settingsKey = () => prefix + "word-atlas:settings";
+const progressKey = (id: string) => prefix + `word-atlas:v2:${id}`;
 
 function read<T>(key: string): T | null {
   try {
@@ -162,7 +168,12 @@ function validCard(v: unknown): v is CardState {
 export function sanitizeProgress(v: unknown, datasetId: string): Progress {
   const out = emptyProgress(datasetId);
   if (!isObj(v) || v.version !== 2) return out;
-  if (isObj(v.cards)) for (const [k, c] of Object.entries(v.cards)) if (validCard(c)) out.cards[k] = c;
+  if (isObj(v.cards)) for (const [k, c] of Object.entries(v.cards)) if (validCard(c)) {
+    // 旧版斩词排在十年后，按原来斩词的时间改为七天后抽查。
+    out.cards[k] = c.cut === 1 && c.sd === 3650
+      ? { ...c, s: CUT_DAYS, sd: CUT_DAYS, due: (c.last ?? c.seen) + CUT_DAYS * 86400000 }
+      : c;
+  }
   if (Array.isArray(v.bookmarks)) out.bookmarks = v.bookmarks.filter((x): x is string => typeof x === "string").slice(0, 20000);
   if (Array.isArray(v.mistakes)) out.mistakes = v.mistakes.filter((x): x is string => typeof x === "string").slice(0, 300);
   if (isObj(v.days))
@@ -184,6 +195,7 @@ export function sanitizeProgress(v: unknown, datasetId: string): Progress {
   const s = v.session;
   if (isObj(s) && typeof s.id === "string" && Array.isArray(s.steps) && num(s.index, 0) && isObj(s.graded))
     out.session = s as unknown as ActiveSession;
+  if (v.primary !== undefined) out.primary = sanitizePrimaryProgress(v.primary);
   return out;
 }
 
@@ -199,6 +211,7 @@ export function sanitizeSettings(v: unknown): Settings {
   if (typeof v.spell === "boolean") s.spell = v.spell;
   if (num(v.startLevel, 0, 30)) s.startLevel = Math.round(v.startLevel as number);
   if (typeof v.book === "string" && /^[\w-]{1,8}$/.test(v.book)) s.book = v.book;
+  if (typeof v.lastJuniorBook === "string" && /^(7a|7b|8a|8b|9|9b)$/.test(v.lastJuniorBook)) s.lastJuniorBook = v.lastJuniorBook;
   if (isObj(v.starts))
     s.starts = Object.fromEntries(Object.entries(v.starts).filter(([k, n]) => /^[\w-]{1,8}$/.test(k) && num(n, 0, 30)).map(([k, n]) => [k, Math.round(n as number)]));
   if (typeof v.onboarded === "boolean") s.onboarded = v.onboarded;
@@ -222,7 +235,7 @@ interface State {
 
 let state: State = {
   progress: emptyProgress("word-atlas-open"),
-  settings: sanitizeSettings(read(SETTINGS_KEY)),
+  settings: sanitizeSettings(read(settingsKey())),
   saveError: false,
 };
 const listeners = new Set<() => void>();
@@ -240,9 +253,9 @@ function emit() {
 const editListeners = new Set<() => void>();
 export const onEdit = (f: () => void) => editListeners.add(f);
 
-function scheduleSave() {
+function scheduleSave(sync = true) {
   dirty = true;
-  editListeners.forEach((f) => f());
+  if (sync) editListeners.forEach((f) => f());
   window.clearTimeout(saveTimer);
   saveTimer = window.setTimeout(flush, 250);
 }
@@ -252,7 +265,7 @@ export function flush() {
   if (!dirty) return;
   dirty = false;
   const progressOk = loadedId !== state.progress.datasetId || write(progressKey(state.progress.datasetId), state.progress);
-  const ok = progressOk && write(SETTINGS_KEY, state.settings);
+  const ok = progressOk && write(settingsKey(), state.settings);
   if (ok === state.saveError) {
     state = { ...state, saveError: !ok };
     emit();
@@ -266,7 +279,7 @@ if (typeof window !== "undefined") {
   window.addEventListener("storage", (e) => {
     if (!e.newValue) return;
     try {
-      if (e.key === SETTINGS_KEY) state = { ...state, settings: sanitizeSettings(JSON.parse(e.newValue)) };
+      if (e.key === settingsKey()) state = { ...state, settings: sanitizeSettings(JSON.parse(e.newValue)) };
       else if (e.key === progressKey(state.progress.datasetId))
         state = { ...state, progress: sanitizeProgress(JSON.parse(e.newValue), state.progress.datasetId) };
       else return;
@@ -283,16 +296,40 @@ export const store = {
     listeners.add(l);
     return () => listeners.delete(l);
   },
+  openStudent(code: string, datasetId: string, data?: { progress: unknown; settings: unknown }) {
+    flush();
+    prefix = "student:" + code + ":";
+    loadedId = datasetId;
+    state = {
+      progress: sanitizeProgress(data ? data.progress : read(progressKey(datasetId)), datasetId),
+      settings: sanitizeSettings(data ? data.settings : read(settingsKey())),
+      saveError: false,
+    };
+    if (data) {
+      markDirty();
+      flush();
+    }
+    emit();
+  },
   useDataset(datasetId: string) {
+    if (datasetId === loadedId) return;
     flush();
     state = { ...state, progress: sanitizeProgress(read(progressKey(datasetId)), datasetId) };
     loadedId = datasetId;
     emit();
   },
-  progress(fn: (p: Progress) => Progress) {
-    state = { ...state, progress: fn(state.progress) };
+  progress(fn: (p: Progress) => Progress, sync = true) {
+    const previous = state.progress;
+    const progress = fn(previous);
+    state = { ...state, progress };
     emit();
-    scheduleSave();
+    // 云端始终保存 session: null。仅答题位置变化或 sync=false（如高频点读计数）时先写本机，不立即触发云端上传。
+    const keys = Object.keys(progress) as (keyof Progress)[];
+    scheduleSave(sync && keys.some((key) => key !== "session" && previous[key] !== progress[key]));
+  },
+  /** 将本机尚未同步的变更（如累积的小学点读统计）合批触发一次云同步 */
+  notifySync() {
+    scheduleSave(true);
   },
   settings(patch: Partial<Settings>) {
     state = { ...state, settings: { ...state.settings, ...patch } };

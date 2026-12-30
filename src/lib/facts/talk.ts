@@ -91,13 +91,13 @@ export const TALK = [
     ["打电话约人", "Would you like to go to the movies with me on Saturday?"],
     ["表示担心", "I'm afraid I can't come. 恐怕我来不了。I'm afraid 让拒绝更委婉。"],
   ]),
-  ...mk("talk", "九年级", [
+  ...mk("talk", "九年级上册", [
     ["问怎么学", "How do you learn English? I learn by listening to tapes. by doing 表示方式。"],
     ["问以前和现在", "Did you use to be shy? Yes, I did. 但现在不了：But now I'm outgoing."],
     ["问许可的规定", "Are we allowed to use phones in class? No, we aren't."],
     ["说可能性", "It might be …, It could be …, It must be …：might 和 could 不确定，must 很确定。"],
     ["猜测东西是谁的", "Whose book is this? It must be Mary's. 名字写在上面了。"],
-    ["表达愿望", "I hope to … / I wish I could … 九年级常用来写理想。"],
+    ["表达愿望", "I hope to … / I wish I could … 九年级上册常用来写理想。"],
     ["问有没有去过", "Have you ever been to Shanghai? Yes, I have. / No, never."],
     ["说最喜欢的音乐", "What kind of music do you like? I like music that I can dance to."],
     ["问对方意见", "What do you think about …? / Do you think …?"],

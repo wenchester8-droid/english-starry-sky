@@ -1,7 +1,7 @@
 import type { Atlas, WordRef } from "../atlas/types";
 import { MEDIA } from "../atlas/types";
 import { hashSeed, normalize, shuffle } from "../lib/text";
-import { isMastered, review, Rating, type Grade } from "./srs";
+import { CUT_DAYS, isMastered, review, Rating, type CardState, type Grade } from "./srs";
 import { bumpDay, dayKey, store, type ActiveSession, type Progress, type QuizKind, type Settings, type Step } from "./store";
 
 export function dueIds(p: Progress, now = Date.now()) {
@@ -167,3 +167,72 @@ export function sessionStats(s: ActiveSession) {
 }
 
 export const masteredCount = (p: Progress) => Object.values(p.cards).filter(isMastered).length;
+
+// 用复习状态计入宝箱和勋章，七天抽查前的稳定度未达正式掌握线。
+export const isCut = (c?: CardState) => c?.cut === 1;
+
+/** 标记熟词；撤销时恢复原卡和每一步的位置，不回退已完成的进度。 */
+export function cutWord(id: string): () => void {
+  const now = Date.now();
+  let prev: CardState | undefined;
+  const removed: { step: Step; index: number }[] = [];
+  let sessId = "";
+  store.progress((p) => {
+    prev = p.cards[id];
+    const card: CardState = {
+      due: now + CUT_DAYS * 86400000,
+      s: CUT_DAYS,
+      d: 1,
+      el: 0,
+      sd: CUT_DAYS,
+      ls: 0,
+      reps: prev?.reps ?? 0,
+      lapses: prev?.lapses ?? 0,
+      st: 2,
+      last: now,
+      seen: prev?.seen ?? now,
+      cut: 1,
+    };
+    let session = p.session;
+    if (session && !session.finished) {
+      sessId = session.id;
+      const start = session.index;
+      const steps = session.steps.filter((step, index) => {
+        if (index < start || step.id !== id) return true;
+        removed.push({ step, index });
+        return false;
+      });
+      session = { ...session, steps, pending: undefined, finished: session.index >= steps.length ? now : undefined };
+    }
+    return { ...p, cards: { ...p.cards, [id]: card }, session };
+  });
+  return () =>
+    store.progress((p) => {
+      const cards = { ...p.cards };
+      if (prev) cards[id] = prev;
+      else delete cards[id];
+      let session = p.session;
+      if (session && session.id === sessId && removed.length) {
+        const steps = [...session.steps];
+        // 已作答、等待继续的题也要留在当前位置。
+        let earliest = session.index + (session.pending ? 1 : 0);
+        for (const { step, index } of removed) {
+          const at = Math.max(earliest, index);
+          steps.splice(at, 0, step);
+          earliest = at + 1;
+        }
+        session = { ...session, steps, finished: undefined };
+      }
+      return { ...p, cards, session };
+    });
+}
+
+/** 详情页「取消斩」：这个词回到没学过，之后会作为新词再出现 */
+export function uncutWord(id: string) {
+  store.progress((p) => {
+    if (!isCut(p.cards[id])) return p;
+    const cards = { ...p.cards };
+    delete cards[id];
+    return { ...p, cards };
+  });
+}

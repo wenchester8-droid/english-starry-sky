@@ -20,6 +20,42 @@ export function Sheet({
   className?: string;
 }) {
   const panel = useRef<HTMLDivElement>(null);
+  /* 手机上从底部弹出时，往下拉就能关（借鉴 vaul 的手感，没装它）：
+     内容已经滚到最上面才跟着手指往下走，拉过 110px 或甩得快就关，不然弹回去 */
+  const drag = useRef<{ y0: number; t0: number; dy: number; on: boolean } | null>(null);
+  const isPhone = () => window.matchMedia("(max-width: 759px)").matches;
+  const onTouchStart = (e: React.TouchEvent) => {
+    const p = panel.current;
+    if (!p || !isPhone() || p.scrollTop > 0) return;
+    drag.current = { y0: e.touches[0].clientY, t0: Date.now(), dy: 0, on: false };
+  };
+  const onTouchMove = (e: React.TouchEvent) => {
+    const d = drag.current;
+    const p = panel.current;
+    if (!d || !p) return;
+    d.dy = e.touches[0].clientY - d.y0;
+    if (!d.on && (d.dy < 6 || p.scrollTop > 0)) {
+      if (d.dy < 0) drag.current = null; // 往上推是在滚内容
+      return;
+    }
+    d.on = true;
+    p.style.transition = "none";
+    p.style.transform = `translateY(${Math.max(0, d.dy)}px)`;
+  };
+  const onTouchEnd = () => {
+    const d = drag.current;
+    const p = panel.current;
+    drag.current = null;
+    if (!d?.on || !p) return;
+    const fast = d.dy / Math.max(1, Date.now() - d.t0) > 0.6;
+    p.style.transition = "transform 0.22s ease";
+    if (d.dy > 110 || (fast && d.dy > 40)) {
+      p.style.transform = "translateY(100%)";
+      window.setTimeout(onClose, 200);
+    } else {
+      p.style.transform = "";
+    }
+  };
   useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
@@ -54,7 +90,18 @@ export function Sheet({
   if (!open) return null;
   return createPortal(
     <div className="sheet-root" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={panel} className={`sheet ${wide ? "sheet-wide" : ""} ${className}`} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}>
+      <div
+        ref={panel}
+        className={`sheet ${wide ? "sheet-wide" : ""} ${className}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
+        tabIndex={-1}
+        onTouchStart={onTouchStart}
+        onTouchMove={onTouchMove}
+        onTouchEnd={onTouchEnd}
+        onTouchCancel={onTouchEnd}
+      >
         <span className="sheet-grip" aria-hidden="true" />
         <button className="icon-btn sheet-close" onClick={onClose} aria-label="关闭">
           <X size={20} />

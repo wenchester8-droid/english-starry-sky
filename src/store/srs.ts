@@ -14,6 +14,8 @@ export interface CardState {
   last?: number;
   /** First time the learner met the word. */
   seen: number;
+  /** 1 自认掌握，等七天抽查；2 已通过抽查 */
+  cut?: 1 | 2;
 }
 
 export { Rating };
@@ -56,7 +58,18 @@ const fromCard = (c: Card, seen: number): CardState => ({
   seen,
 });
 
+export const CUT_DAYS = 7;
+
 export function review(prev: CardState | undefined, grade: Grade, now: number, retention = 0.9): CardState {
+  if (prev?.cut) {
+    if (grade === Rating.Again) {
+      // 不把自认掌握的虚拟稳定度带入正常记忆曲线。
+      const reset = review(undefined, grade, now, retention);
+      return { ...reset, seen: prev.seen, reps: prev.reps + 1, lapses: prev.lapses + 1 };
+    }
+    if (prev.cut === 2 || now < prev.due) return prev;
+    return { ...prev, cut: 2, last: now, reps: prev.reps + 1, s: 3650, sd: 3650, due: now + 3650 * 86400000 };
+  }
   const card = prev ? toCard(prev) : createEmptyCard(new Date(now));
   const next = scheduler(retention).next(card, new Date(now), grade).card;
   return fromCard(next, prev?.seen ?? now);

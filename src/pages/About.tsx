@@ -4,17 +4,18 @@ import { useAtlas } from "../atlas/context";
 import { bookById } from "../lib/books";
 import { REPO_URL, SOURCE_URL } from "../config";
 import { useExams } from "../ui/ExamHint";
+import { FeedbackPanel } from "../ui/AdminContact";
 
 const BASE = import.meta.env.BASE_URL;
 
 export function About() {
   const atlas = useAtlas();
   const exams = useExams();
-  // 所有做好的册（七上、八上、九年级……），数字跟着词库走，以后加了新册不用改这里
+  // 所有做好的册（七上、八上、九年级上册……），数字跟着词库走，以后加了新册不用改这里
   const shelf = atlas.shelf ?? [atlas];
   const total = shelf.reduce((n, b) => n + b.count, 0);
   // 下面那排数字按年级合计，不分上下册（以后加了七下、八下，自动并进七年级、八年级）
-  const GRADE: Record<string, string> = { "7": "七年级", "8": "八年级", "9": "九年级" };
+  const GRADE: Record<string, string> = { "7": "七年级", "8": "八年级", "9": "九年级上册" };
   const grades = new Map<string, number>();
   for (const b of shelf) {
     const g = GRADE[(b.book ?? "")[0]] ?? bookById(b.book ?? "").name;
@@ -30,15 +31,14 @@ export function About() {
         <img src={`${BASE}brand/og.webp`} alt="" />
         <div>
           <p className="eyebrow">关于{APP_NAME}</p>
-          {/* 只在逗号处换行：手机上不会断成「课本的词，一 / 个一个点亮」 */}
           <h1 className="display">
-            <span className="nowrap">课本的词，</span>
-            <span className="nowrap">一个一个点亮。</span>
+            <span className="nowrap">小学听读，</span>
+            <span className="nowrap">初中练词练句。</span>
           </h1>
           <p className="lede">
-            人教版初中《英语》课本「Vocabulary in Each Unit」里的 {total.toLocaleString()} 个词条（不含人名）。每个词都配课本原声和两句例句：一句课本原句，一句中考或模拟题里的句子（找不到合适原句时用改编句）。还有按单元整理的课文点读、语法和句型练习，以及河南中考真题提示。
+            小学可以跟着人教版课本听音、点读和跟读。初中收录了课本单元词表里的 {total.toLocaleString()} 个词条（不含人名）。每个词都配课本原声和两句例句：一句课本原句，一句中考或模拟题里的句子（找不到合适原句时用改编句）。还有按单元整理的课文点读、语法和句型练习，以及河南中考真题提示。
           </p>
-          <p className="lede">用自己的名字和密码登录，学习进度自动保存到云端，换手机也能接着学。</p>
+          <p className="lede">小学和初中共用一个账号。用昵称和密码登录，学习进度自动保存到云端，换手机也能接着学。</p>
           {grades.size > 1 && (
             <dl className="mini-stats about-books">
               {[...grades].map(([g, n]) => (
@@ -81,7 +81,7 @@ export function About() {
           <h3 className="eyebrow">每天来一点</h3>
           <ul className="feature-list">
             <li>
-              <b>切换册数。</b>点左上角的册名，七上、七下、八上、八下、九年级随时换。
+              <b>切换册数。</b>点左上角的册名，可以换初中课本，也可以选「进入小学站」打开小学点读。
             </li>
             <li>
               <b>做完今天的任务，开宝箱。</b>右上角的宝箱图标是「我的宝库」：今日宝箱、学完一个单元的单元宝箱、连续 7 天的周宝箱，没开的可以攒着。
@@ -180,6 +180,8 @@ export function About() {
             英语星空的源代码（GitHub） <ArrowUpRight size={14} />
           </a>
         </section>
+
+        <FeedbackPanel />
       </div>
       <p className="colophon">
         <Heart size={14} /> 做给每一个想把课本单词学扎实的同学。

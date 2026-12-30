@@ -33,6 +33,11 @@ export function AmbienceController() {
   useEffect(() => {
     if (armed) void setAmbience(playable ? ambience : null, volume);
   }, [armed, ambience, volume, playable]);
+  useEffect(() => {
+    return () => {
+      void setAmbience(null, 0);
+    };
+  }, []);
   return null;
 }
 

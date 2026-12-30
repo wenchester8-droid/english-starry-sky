@@ -5,8 +5,10 @@ import { MEDIA, type Entry } from "../atlas/types";
 import { play, stopAudio } from "../lib/audio";
 import { cue } from "../lib/sound";
 import { hashSeed, shuffle } from "../lib/text";
+import { Rating, review } from "../store/srs";
 import { store, useStore } from "../store/store";
 import { AmbiencePicker } from "../ui/Ambience";
+import { brandImg, fallbackBrandImg } from "../lib/brand";
 import { Illustration } from "../ui/Illustration";
 import { Quiz, WrongPanel, type Item } from "./Points";
 import { ChallengeSwitch } from "./Challenge";
@@ -113,6 +115,7 @@ function UnitRange({ units, value, onChange }: { units: string[]; value: [number
 export function Practice() {
   const atlas = useAtlas();
   const progress = useStore((s) => s.progress);
+  const skin = progress.game.skin;
   const startLevel = useStore((s) => s.settings.startLevel);
   const [mode, setMode] = useState<Mode>("word");
   const [source, setSource] = useState<Source>(() => (Object.keys(progress.cards).length ? "recent" : "path"));
@@ -217,7 +220,12 @@ export function Practice() {
         </section>
         <WrongPanel onPractice={(items, title) => setQuiz({ items, title })} />
         <section className="panel practice-side">
-          <img src={`${import.meta.env.BASE_URL}brand/listen.webp`} alt="" />
+          <img
+            key={`listen-${skin}`}
+            src={brandImg(skin, "listen")}
+            alt=""
+            onError={(e) => fallbackBrandImg(e, "listen")}
+          />
           <dl className="mini-stats">
             <div>
               <dt>最好成绩</dt>
@@ -278,7 +286,13 @@ function PaperRound({ mode, entries, onExit, onAgain }: { mode: Mode; entries: E
     const next = [...results, ok];
     setResults(next);
     // 写错的词进错词本，以后在「错词本」里还能再练
-    if (!ok) store.progress((p) => ({ ...p, mistakes: [e.id, ...p.mistakes.filter((x) => x !== e.id)].slice(0, 300) }));
+    if (!ok) store.progress((p) => {
+      const card = p.cards[e.id];
+      const cards = mode === "word" && card?.cut
+        ? { ...p.cards, [e.id]: review(card, Rating.Again, Date.now(), settings.retention) }
+        : p.cards;
+      return { ...p, cards, mistakes: [e.id, ...p.mistakes.filter((x) => x !== e.id)].slice(0, 300) };
+    });
     if (i + 1 >= entries.length) {
       const right = next.filter(Boolean).length;
       store.progress((p) => ({

@@ -16,7 +16,8 @@ export const BOOKS: Book[] = [
   { id: "7b", name: "七年级下册", short: "七下", term: "b", ready: true },
   { id: "8a", name: "八年级上册", short: "八上", term: "a", ready: true },
   { id: "8b", name: "八年级下册", short: "八下", term: "b", ready: true },
-  { id: "9", name: "九年级", short: "九年级", term: "all", ready: true },
+  { id: "9", name: "九年级上册", short: "九年级上册", term: "a", ready: true },
+  { id: "9b", name: "九年级下册", short: "九下", term: "b", ready: false },
 ];
 
 /** 中考总复习：三年内容按中考考法重新组织，只放在左上角菜单里，不进新手引导（以后单独设计） */
@@ -32,5 +33,17 @@ export function suggestBook(now = new Date()): string {
   return (ready.find((b) => b.term === term) ?? ready[0] ?? BOOKS[0]).id;
 }
 
-/** 「人教版八年级上册」：分享图片、页脚上显示当前选的册 */
-export const bookTag = (id = store.get().settings.book) => `人教版${bookById(id).name}`;
+const PRIMARY_NAMES: Record<string, string> = {
+  "3a": "三年级上册",
+  "3b": "三年级下册",
+  "4a": "四年级上册",
+  "4b": "四年级下册",
+  "5a": "五年级上册",
+  "5b": "五年级下册",
+  "6a": "六年级上册",
+  "6b": "六年级下册",
+};
+
+/** 「人教版八年级上册」或「人教版三年级上册」：分享图片、页脚、标志上显示当前选的册 */
+export const bookTag = (id = store.get().settings.book) =>
+  `人教版${PRIMARY_NAMES[id] ?? bookById(id).name}`;

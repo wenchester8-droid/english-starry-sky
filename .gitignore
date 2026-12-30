@@ -1,12 +1,16 @@
 node_modules
 dist
+dist-local
 .wrangler
 .env*
 !.env.example
+.dev.vars*
+!.dev.vars.example
 cloudbaserc.json
 *.tsbuildinfo
 __pycache__
 .DS_Store
+local/
 scripts/build/
 pipeline/build/*
 !pipeline/build/*.py

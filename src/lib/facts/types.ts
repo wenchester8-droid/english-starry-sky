@@ -1,5 +1,5 @@
 export type FactCat = "word" | "grammar" | "spell" | "build" | "talk" | "culture" | "exam" | "fun";
-export type Grade = "七年级" | "八年级" | "九年级" | "初中";
+export type Grade = "七年级" | "八年级" | "九年级上册" | "初中";
 
 export interface Fact {
   cat: FactCat;

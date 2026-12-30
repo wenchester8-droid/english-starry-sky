@@ -5328,9 +5328,19 @@ a:hover .mark-needle,
   color: var(--ink-2);
   margin-top: 6px;
 }
-.skins { display: grid; gap: 10px; }
-@media (min-width: 760px) {
-  .skins { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.sheet.sheet-centered {
+  align-self: center;
+  width: calc(100% - 24px);
+  border-radius: var(--r-xl);
+  animation-name: sheet-pop;
+}
+.sheet.skin-sheet { max-width: 640px; }
+.sheet-centered.treasury-sheet { max-width: 960px; }
+.skin-sheet .treasury-title { text-align: center; margin-bottom: 20px; }
+.skins { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.skins .skin { width: 100%; }
+@media (min-width: 560px) {
+  .skins .skin { width: calc(50% - 5px); }
 }
 .skin {
   display: grid;
@@ -5687,7 +5697,7 @@ a:hover .mark-needle,
   text-align: center;
   box-shadow: 0 0 0 2px var(--paper);
 }
-/* 宝库面板：桌面上也从底部弹出 */
+/* 宝库和徽章面板 */
 .treasury-title { font: 600 24px/1.2 var(--serif); }
 .treasury-sheet .treasury { margin: 0; }
 .treasury-sheet .panel-head { padding-right: 44px; }
@@ -5967,6 +5977,8 @@ a:hover .mark-needle,
   color: var(--ink);
 }
 .book-switch-pop {
+  max-height: calc(100dvh - var(--top) - 20px);
+  overflow-y: auto;
   position: absolute;
   top: calc(100% + 8px);
   left: 0;
@@ -6469,6 +6481,40 @@ a:hover .mark-needle,
   color: var(--terra-ink);
   font-weight: 650;
 }
+.visit-panel {
+  margin-bottom: 20px;
+}
+.visit-sum {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 0 0 16px;
+}
+.visit-sum dt {
+  color: var(--ink-3);
+  font-size: 12.5px;
+}
+.visit-sum dd {
+  margin: 2px 0 0;
+  font-size: 24px;
+  font-weight: 650;
+}
+.visit-sum small {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+.visit-bar-cell {
+  width: 30%;
+  min-width: 60px;
+}
+.visit-bar {
+  display: block;
+  height: 8px;
+  min-width: 2px;
+  border-radius: 4px;
+  background: var(--sky);
+}
 .teacher .me-grid {
   margin-bottom: 20px;
 }
@@ -6754,6 +6800,28 @@ a:hover .mark-needle,
     transform-origin: 50% 100%;
     animation: tab-cheer 0.8s var(--spring);
   }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .skin-btn:hover svg {
+    animation: skin-sway 0.75s ease-in-out;
+  }
+}
+@keyframes skin-sway {
+  25% { transform: translateY(-4px) rotate(-15deg); fill: #b88aff; }
+  55% { transform: translateY(-2px) rotate(12deg); fill: #ff917e; }
+  80% { transform: rotate(-5deg); fill: #53cdb8; }
+}
+@media (max-width: 419px) {
+  .topbar { padding-inline: 10px; gap: 4px; }
+  .topbar .book-switch { margin-left: 0; }
+  .topbar-tools { gap: 0; }
+  .topbar-tools .icon-btn, .topbar-tools .search-pill { width: 36px; }
+}
+@media (max-width: 349px) {
+  .topbar-tools .icon-btn, .topbar-tools .search-pill { width: 32px; }
+}
+@media (min-width: 760px) and (max-width: 829px) {
+  .topbar .topnav a { padding-inline: 6px; }
 }
 /* 顶栏宝箱悬停：跳一下，箱盖掀开一条缝，里面透出金光 */
 @media (hover: hover) {
@@ -7054,11 +7122,68 @@ a:hover .mark-needle,
 .rd-ex p > b:first-child { display: inline-block; margin-right: 6px; padding: 0 8px; border-radius: 999px; background: var(--ochre); color: #fff; font-size: 12px; line-height: 20px; }
 .rd-ex-go { margin-top: 6px; padding: 0; border: 0; background: none; color: var(--terra-ink); font-size: 13px; text-decoration: underline; cursor: pointer; }
 
-/* 登录页：登录 / 注册切换、游客入口 */
-/* 登录 / 注册新账号 / 游客进入：三个一样大，铺满一行 */
-.gate-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 5px; border-radius: 999px; background: var(--paper-2); }
+/* 学生账号 */
+.student-gate { background: var(--paper-2); align-items: center; padding: 12px; }
+.student-gate .onboard-card { width: min(100%, 470px); border-radius: 24px; max-height: calc(100dvh - 24px); }
+.student-gate .onboard-art { height: clamp(78px, 13dvh, 156px); display: block; }
+.student-gate .gate { padding: 20px clamp(20px, 5vw, 32px) max(22px, env(safe-area-inset-bottom)); gap: 14px; }
+.student-gate h1 { font-size: 28px; text-align: center; margin: 0; }
+.student-gate .gate-field { gap: 5px; font-size: 15px; }
+.student-gate .gate-field input { font-size: 16px; }
+.gate-hint, .recover-box { font-size: 14px; line-height: 1.6; color: var(--ink-2); margin: 0; }
+.recover-box { display: grid; gap: 4px; background: var(--paper-2); border-radius: 16px; padding: 12px 16px; }
+.recover-box strong, .recover-box label { display: flex; align-items: center; gap: 7px; color: var(--ink); }
+.recover-box label { cursor: pointer; min-height: 30px; }
+.recover-box input { accent-color: var(--terra); width: 17px; height: 17px; margin: 0; }
+.recover-box p, .student-gate .muted { margin: 0; }
+@media (max-height: 800px) {
+  .student-gate .onboard-art { display: none; }
+  .student-gate .gate { gap: 10px; padding-block: 14px; }
+}
+.gate-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 5px; border-radius: 999px; background: var(--paper-2); }
 .gate-tabs button { border: 0; background: none; padding: 10px 6px; border-radius: 999px; font: 700 17px var(--sans); color: var(--ink-3); cursor: pointer; white-space: nowrap; }
-.gate-guest-note { margin: 0; font-size: 15px; line-height: 1.7; color: var(--ink-2); }
 .gate-tabs button.is-on { background: var(--card); color: var(--ink); box-shadow: var(--shadow-sm); }
-.account-bar.is-guest small { line-height: 1.6; }
 .account-tag { margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--sky-soft); color: #2f5a7a; font: 600 11.5px var(--sans); font-style: normal; vertical-align: middle; }
+
+/* 管理员微信二维码：注册页「没有邀请码？」、设置中心「意见反馈」（和小程序一样） */
+.admin-contact { display: grid; justify-items: center; gap: 8px; justify-self: stretch; padding: 16px; border-radius: var(--r); background: var(--paper-2); text-align: center; }
+.admin-contact img { width: 200px; max-width: 70%; height: auto; border-radius: 12px; background: #fff; }
+.admin-tip { margin: 0; font-size: 17px; line-height: 1.6; color: var(--ink-2); }
+.admin-tip b { color: var(--ink); }
+.admin-how { margin: 0; font-size: 14px; color: var(--ink-3); }
+.home-feedback { justify-self: center; margin-top: 8px; padding: 12px 18px; border: 0; background: none; font: 500 17px var(--sans); color: var(--ink-3); cursor: pointer; }
+.home-feedback b { color: var(--terra-ink); font-weight: 600; }
+.home-feedback:hover b { text-decoration: underline; }
+
+/* 带「撤销」按钮的提示：能点；按钮是浅色描边小胶囊 */
+.toast.has-action { pointer-events: auto; display: flex; align-items: center; gap: 14px; border-radius: 18px; padding: 10px 10px 10px 18px; }
+.toast-action { flex: none; border: 1px solid color-mix(in oklab, var(--paper) 45%, transparent); background: none; color: inherit; font: 700 14px var(--sans); padding: 6px 14px; border-radius: 999px; cursor: pointer; }
+.toast-action:hover { background: color-mix(in oklab, var(--paper) 16%, transparent); }
+
+/* 学生端「提意见」卡片：「我的」最下面单独一行，「关于」页跟其他卡片一起排 */
+.me > .feedback-panel { margin-top: 20px; }
+.feedback-panel .admin-contact { margin-top: 12px; }
+
+/* 熟词标记与取消 */
+.learn-actions .btn-cut {
+  flex: 0 0 auto;
+  min-width: 88px;
+  padding-inline: 14px;
+  font-family: var(--serif);
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+.cut-btn {
+  width: auto;
+  padding-inline: 8px;
+  white-space: nowrap;
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--ink-3);
+}
+.cut-btn.is-on {
+  color: var(--paper);
+  background: var(--terra);
+  border-radius: 999px;
+}

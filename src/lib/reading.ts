@@ -1,6 +1,6 @@
 /**
  * 挑战模式 · 真题阅读馆的数据：public/data/reading.json（app/scripts/build_reading_web.py 生成）。
- * 每篇文章带着「七上学生不认识的词」（cand），这里再按学生自己学过的词（八上、九年级单词）扣掉，算出他的生词数和难度。
+ * 每篇文章带着「七上学生不认识的词」（cand），这里再按学生自己学过的词（八上、九年级上册单词）扣掉，算出他的生词数和难度。
  */
 import { useEffect, useState } from "react";
 
@@ -25,7 +25,7 @@ export interface ReadingSix {
   ans: Record<string, string>;
   ex?: Record<string, Explain>;
 }
-/** [关键词, 词条 id（八上、九年级的词）或 null, 中文（课本外的词）或 null, 出现次数, 原文里的写法, 最早出现在第几册（1 七下 2 八上 3 八下 4 九年级 9 课本里没有）] */
+/** [关键词, 词条 id（八上、九年级上册的词）或 null, 中文（课本外的词）或 null, 出现次数, 原文里的写法, 最早出现在第几册（1 七下 2 八上 3 八下 4 九年级上册 9 课本里没有）] */
 export type Cand = [string, string | null, string | null, number, string[], number];
 
 /** 课本册的先后：学生选了哪一册，它前面的册里的词都算学过 */
@@ -72,7 +72,7 @@ export function statusOf(a: Article, learned: ReadonlySet<string>, level = 0): S
   return { article: a, unknown, hits, rate, level: rate <= READ_OK ? "ok" : rate <= READ_STRETCH ? "stretch" : "hard" };
 }
 
-/** 学哪些八上、九年级单词能多解锁文章：按「能把多少篇太难的文章拉进有点难」排序，取前几个词。 */
+/** 学哪些八上、九年级上册单词能多解锁文章：按「能把多少篇太难的文章拉进有点难」排序，取前几个词。 */
 export function unlockHint(all: Status[], learned: ReadonlySet<string>, level = 0, limit = 8) {
   const hard = all.filter((s) => s.level === "hard");
   const score = new Map<string, number>();

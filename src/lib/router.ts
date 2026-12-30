@@ -8,8 +8,7 @@ export type Route =
   | { page: "practice" }
   | { page: "points"; unit?: string; sec?: "points" }
   | { page: "me" }
-  | { page: "about" }
-  | { page: "teacher" };
+  | { page: "about" };
 
 export interface Location {
   route: Route;
@@ -30,7 +29,6 @@ function parse(hash: string): Location {
   else if (seg[0] === "points") route = { page: "points", unit: params.get("unit") || undefined, sec: params.get("sec") === "points" ? "points" : undefined };
   else if (seg[0] === "me") route = { page: "me" };
   else if (seg[0] === "about") route = { page: "about" };
-  else if (seg[0] === "teacher") route = { page: "teacher" };
   else if (seg[0] === "w" && seg[1]) return { route: { page: "atlas" }, word: decodeURIComponent(seg[1]) };
   return { route, word };
 }

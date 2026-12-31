@@ -4,13 +4,13 @@
 
 ## 1. 源代码
 
-`src/`（含小学点读前端阅读器 `src/primary/`）、`worker/`、`scripts/`、`pipeline/` 等源代码采用 [MIT License](LICENSE)。界面和交互基于 [词光 Word Atlas](https://github.com/designfuchen/word-atlas)（MIT）改造。依赖包保留各自授权；Fraunces 与 Andika 字体保留各自开源字体授权。
+`src/`（含小学点读前端阅读器 `src/primary/`）、`worker/`、`scripts/`、`pipeline/` 等源代码采用 [MIT License](LICENSE)。界面和交互基于 [词光 Word Atlas](https://github.com/designfuchen/word-atlas)（MIT）改造。依赖包保留各自授权；Fraunces 与 Andika 字体保留各自开源字体授权；部分学习界面图标取自 [Hugeicons Free](https://github.com/hugeicons/hugeicons)（MIT，许可原文见 `public/licenses/hugeicons-free.txt`）。
 
 ## 2. 本项目自己做的内容：CC BY-NC 4.0
 
 以下内容以 [知识共享 署名-非商业性使用 4.0 国际许可协议（CC BY-NC 4.0）](https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hans) 提供：
 
-- 老师制作的插画（`public/atlas/**/img/`、`thumb/` 中不来自词光的部分）、首页和关于页插画、主题皮肤配图（`public/brand/skins/` 与主题封面图）、徽章图案；
+- 老师制作的插画（`public/atlas/**/img/`、`thumb/` 中不来自词光的部分）、登录页轮播与首页/关于页插画（`public/brand/hero-carousel-*.webp` 等）、主题皮肤配图（`public/brand/skins/` 与主题封面图）、徽章图案；
 - 用代码画的补位图、册数封面以外的图标和标志（`public/brand/mark.svg`）；
 - 例句的挑选、改编和自己写的「拓展」句，以及所有中文翻译（`scripts/examples*.json`、课文点读译文）；
 - 考点讲解和练习题（`public/data/*-points.json`、`pipeline/points/`）；
@@ -31,7 +31,7 @@
 
 本项目经出版社同意，用于非营利的教学和学习。**禁止任何商业用途**；转载、再分发前请自行取得出版社授权。
 
-> 注：本开源仓库**不包含**人教版小学英语教材的扫描页和配套音频素材，仅包含小学点读前端阅读器与服务端接口代码。
+> 注：本开源仓库**不包含**人教版小学英语教材的扫描页、配套音频及教学视频素材，仅包含小学点读与视频的前端阅读器与服务端鉴权接口代码。
 
 ## 5. 中考真题和模拟卷：版权归原作者和出题单位
 

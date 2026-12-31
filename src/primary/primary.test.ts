@@ -129,11 +129,11 @@ test("异常小学进度输入会被安全净化", () => {
   assert.deepEqual(bad.taps, { "u1-p04-l1": 3 });
 });
 
-function checkUnit(root: string, start: number, length: number) {
+function checkUnit(root: string, start: number, length: number, id = "3a") {
   const raw = JSON.parse(readFileSync(resolve(root, "book.json"), "utf8")) as PrimaryBook;
-  const book = hydratePrimaryBook(raw, "https://primary1.gjenglish.com/primary/3a/");
+  const book = hydratePrimaryBook(raw, `https://primary1.gjenglish.com/primary/${id}/`);
 
-  assert.equal(book.id, "3a");
+  assert.equal(book.id, id);
   assert.deepEqual(book.pages.map(p => p.pageNo), Array.from({ length }, (_, i) => start + i));
   assert.ok(existsSync(resolve(root, raw.cover)));
 
@@ -358,4 +358,64 @@ test(
     assert.ok(group.start! <= sound.start! && group.end! >= sentence.end!);
   }
   assert.ok(page.clips.every(c => !c.supplement));
+});
+
+test(
+  "四年级下册整册页码、点读热区和音频文件完整",
+  { skip: !existsSync(resolve("local/primary/4b/full/book.json")) },
+  () => {
+    checkUnit(resolve("local/primary/4b/full"), 0, 90, "4b");
+  },
+);
+
+test("选语速在音频元数据尚未到达时仍应用于实际点读", async () => {
+  const { primaryAudio } = await import("./audio");
+  const oldAudio = globalThis.Audio;
+  const oldRaf = globalThis.requestAnimationFrame;
+  const oldCancel = globalThis.cancelAnimationFrame;
+  let instance: MockStudyAudio | undefined;
+  class MockStudyAudio extends EventTarget {
+    preload = "";
+    readyState = 0;
+    duration = 1;
+    currentTime = 0;
+    playbackRate = 1;
+    seeking = false;
+    ended = false;
+    playedRate?: number;
+    onended: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+    constructor(_url: string) { super(); instance = this; }
+    pause() {}
+    load() {}
+    async play() { this.playedRate = this.playbackRate; }
+  }
+  globalThis.Audio = MockStudyAudio as unknown as typeof Audio;
+  globalThis.requestAnimationFrame = () => 1;
+  globalThis.cancelAnimationFrame = () => {};
+  try {
+    const clip = { id: "rate-test", audio: "synthetic-rate-test", text: "test", zh: "测试", kind: "line" } as const;
+    const playing = primaryAudio.playClip(clip, 1);
+    assert.ok(instance);
+    primaryAudio.setSpeed(0.75);
+    instance.readyState = 1;
+    instance.dispatchEvent(new Event("loadedmetadata"));
+    assert.equal(instance.playedRate, 0.75);
+    instance.onended?.();
+    assert.equal(await playing, true);
+  } finally {
+    primaryAudio.stop();
+    globalThis.Audio = oldAudio;
+    globalThis.requestAnimationFrame = oldRaf;
+    globalThis.cancelAnimationFrame = oldCancel;
+  }
+});
+
+test("五下整项原声不重复加入连读，点句后从当前句继续", () => {
+  const page = { clips: [
+    { id: "full", audio: "a.mp3", playLabel: "播放整项教材原声" },
+    ...["a", "b", "c"].map(id => ({ id, audio: "a.mp3" })),
+  ] } as PrimaryBook["pages"][number];
+  assert.deepEqual(pagePlayAllClips(page).map(c => c.id), ["a", "b", "c"]);
+  assert.deepEqual(readingSequence([page], "b").map(x => x.clip.id), ["b", "c"]);
 });

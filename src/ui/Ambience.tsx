@@ -12,14 +12,19 @@ export function useMusicUnlocked() {
 }
 
 
+let everArmed = false;
+
 /** Keeps the ambience in sync with settings; browsers only allow audio after a user gesture. */
-export function AmbienceController() {
+export function AmbienceController({ unlockAll = false }: { unlockAll?: boolean } = {}) {
   const ambience = useStore((s) => s.settings.ambience);
   const volume = useStore((s) => s.settings.ambienceVolume);
-  const playable = useMusicUnlocked()(ambience) && ambience !== "off";
-  const [armed, setArmed] = useState(false);
+  const unlocked = useMusicUnlocked();
+  const playable = (unlockAll || unlocked(ambience)) && ambience !== "off";
+  const [armed, setArmed] = useState(everArmed);
   useEffect(() => {
+    if (everArmed) return;
     const arm = () => {
+      everArmed = true;
       primeCues();
       setArmed(true);
     };
@@ -41,12 +46,14 @@ export function AmbienceController() {
   return null;
 }
 
-export function AmbiencePicker() {
+export function AmbiencePicker({ unlockAll = false }: { unlockAll?: boolean } = {}) {
   const [open, setOpen] = useState(false);
   const ambience = useStore((s) => s.settings.ambience);
   const volume = useStore((s) => s.settings.ambienceVolume);
   const unlocked = useMusicUnlocked();
   const owned = useStore((s) => s.progress.game.music);
+  const canUse = (id: string) => unlockAll || unlocked(id);
+  const tracks = unlockAll ? AMBIENCE : musicOrder(AMBIENCE, owned);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -60,7 +67,7 @@ export function AmbiencePicker() {
       document.removeEventListener("keydown", close);
     };
   }, [open]);
-  const on = ambience !== "off" && unlocked(ambience);
+  const on = ambience !== "off" && canUse(ambience);
   // 记住静音前在放哪一首，再点静音键就恢复它
   const lastOn = useRef<AmbienceId>(on ? (ambience as AmbienceId) : (FREE_MUSIC as AmbienceId));
   if (on) lastOn.current = ambience as AmbienceId;
@@ -74,9 +81,9 @@ export function AmbiencePicker() {
         <div className="amb-pop" role="dialog" aria-label="环境声">
           <p className="eyebrow">环境声 · 专注陪伴</p>
           <ul>
-            {musicOrder(AMBIENCE, owned).map(({ id, label }) => {
+            {tracks.map(({ id, label }) => {
               const Icon = AMBIENCE_ICONS[id];
-              const has = unlocked(id);
+              const has = canUse(id);
               const sel = ambience === id && has;
               return (
                 <li key={id}>
@@ -93,7 +100,7 @@ export function AmbiencePicker() {
           <div className="amb-vol">
             <button
               className={`amb-mute ${on ? "" : "is-on"}`}
-              onClick={() => store.settings({ ambience: on ? "off" : unlocked(lastOn.current) ? lastOn.current : FREE_MUSIC })}
+              onClick={() => store.settings({ ambience: on ? "off" : canUse(lastOn.current) ? lastOn.current : FREE_MUSIC })}
               aria-pressed={!on}
               aria-label={on ? "安静（关掉环境声）" : "恢复环境声"}
               title={on ? "安静" : "恢复"}
@@ -108,12 +115,16 @@ export function AmbiencePicker() {
               value={volume}
               onChange={(e) =>
                 // 静音时拖音量条，也顺便恢复刚才那首
-                store.settings({ ambienceVolume: Number(e.target.value), ...(on ? {} : { ambience: unlocked(lastOn.current) ? lastOn.current : FREE_MUSIC }) })
+                store.settings({ ambienceVolume: Number(e.target.value), ...(on ? {} : { ambience: canUse(lastOn.current) ? lastOn.current : FREE_MUSIC }) })
               }
               aria-label="音量"
             />
           </div>
-          <p className="amb-note">读单词时会自动压低环境声。带锁的音乐要从宝箱里开出来。</p>
+          <p className="amb-note">
+            {unlockAll
+              ? `点读课本时会自动压低环境声，全部 ${AMBIENCE.length} 首音乐均已解锁。`
+              : "读单词时会自动压低环境声。带锁的音乐要从宝箱里开出来。"}
+          </p>
         </div>
       )}
     </div>

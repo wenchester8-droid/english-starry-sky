@@ -168,7 +168,7 @@ export function About() {
 
         <section className="panel">
           <h3 className="eyebrow">内容从哪里来</h3>
-          <p className="muted">单词表、音标、释义，单词和课文的录音，课文原文，都来自人教版初中《英语》教材，版权归人民教育出版社所有，经出版社同意用于非营利教学，禁止商用。</p>
+          <p className="muted">单词表、音标、释义，单词和课文的录音，课文原文，都来自人教版中小学《英语》教材，版权归人民教育出版社所有，经出版社同意用于非营利教学，禁止商用。</p>
           <p className="muted">例句优先用课本原句，另一句选自河南中考真题和模拟卷；找不到合适原句的，标着「改编」或「拓展」。</p>
           <p className="muted">
             插画大部分由老师制作，另有一部分和美音、界面代码来自开源项目「词光 Word Atlas」（代码 MIT，词库与插画 CC BY 4.0，署名 Word Atlas contributors）。词光的插画和课本词义对不上的，已经去掉了。还没画好插画的词，先用 Google Noto Emoji（Apache 2.0）拼的补位图，老师的新图画好后会替换。
@@ -184,7 +184,7 @@ export function About() {
         <FeedbackPanel />
       </div>
       <p className="colophon">
-        <Heart size={14} /> 做给每一个想把课本单词学扎实的同学。
+        <Heart size={14} /> 做给每一个想把课本英语学扎实的同学。
       </p>
       <p className="colophon about-version">版本 {__VERSION__}</p>
     </div>

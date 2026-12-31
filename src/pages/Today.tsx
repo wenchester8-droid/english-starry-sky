@@ -8,13 +8,14 @@ import { go, openWord } from "../lib/router";
 import { cue } from "../lib/sound";
 import { greetingFor } from "../lib/greeting";
 import { hashSeed } from "../lib/text";
-import { buildSession, todayPlan } from "../store/session";
+import { buildSession, isSessionForBook, todayPlan } from "../store/session";
 import { isMastered } from "../store/srs";
 import { dayKey, store, useStore } from "../store/store";
 import { Galaxy } from "../galaxy/Galaxy";
 import { Highlight, Pronounce } from "../ui/EntryView";
 import { Illustration } from "../ui/Illustration";
 import { Ring } from "../ui/Ring";
+import { StudyProgress } from "../ui/StudyPolish";
 import { UnitSheet } from "../ui/UnitPanel";
 
 const worlds: Record<string, { greeting: string; sub: string; title: string; start: string; resume: string; end: string; route: string }> = {
@@ -70,7 +71,9 @@ export function Today() {
   const today = progress.days[dayKey()];
   const streak = streakOf(progress.days);
   const active =
-    progress.session && !progress.session.finished ? progress.session : null;
+    progress.session && !progress.session.finished && isSessionForBook(progress.session, atlas)
+      ? progress.session
+      : null;
   const total = plan.due.length + plan.fresh.length;
   const goal = settings.dailyNew + Math.min(plan.due.length, 60);
   const doneToday = today?.r ?? 0;
@@ -182,6 +185,13 @@ export function Today() {
                 {agent ? "可以收队休息，也可以再挑战 5 个新词。" : "记忆需要一点留白。想多走一段，也可以。"}
               </p>
             </>
+          )}
+          {active ? (
+            <StudyProgress label="本轮进度" value={active.index} total={active.steps.length}
+              caption={`${active.index} / ${active.steps.length} 步`} />
+          ) : (
+            <StudyProgress label="今日新词目标" value={today?.n ?? 0} total={settings.dailyNew}
+              caption={<>{today?.n ?? 0} / {settings.dailyNew} 词{plan.due.length > 0 ? ` · 待复习 ${plan.due.length} 词` : ""}</>} />
           )}
           {progress.game.skin === "base" && teaser.length > 0 && (
             <div className="teaser" aria-label="今天将遇见的新词">

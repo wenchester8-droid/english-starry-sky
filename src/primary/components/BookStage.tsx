@@ -1,24 +1,34 @@
+import { holdUpdate } from "../../lib/updateGuard";
+import { StudySegmented } from "../../ui/StudyPolish";
+import { StudyAchievement, StudyAnswerMark } from "../../ui/StudyMarks";
+import { HugeHeadphones } from "../../ui/HugeStudyIcons";
+import type { ReactNode } from "react";
 import {
+  BookOpen,
+  FileText,
+  Film,
+  Maximize,
+  Minimize,
   ChevronLeft,
   ChevronRight,
   Mic,
   Play,
   RotateCcw,
   Gamepad2,
-  Headphones,
   Drama,
   Pointer,
   Eraser,
-  Turtle,
+  Gauge,
   Square,
   Volume2,
   X,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { StudyEvent } from "../progress";
 import { usePageTurn } from "./PageTurn";
+import { PageVideos } from "./PageVideos";
 import { ReadingSky } from "./ReadingSky";
 import { toast } from "../../ui/Toast";
 import { LocalVoiceRecorder, playDing, primaryAudio, type LocalRecording } from "../audio";
@@ -27,6 +37,7 @@ import {
   pageFindItems,
   pagePlayAllClips,
   readingSequence,
+  isWholeSourceShortcut,
   pagePracticeLines,
   pageRoles,
   type PlayMode,
@@ -40,11 +51,44 @@ interface BookStageProps {
   book: PrimaryBook;
   pageId: string;
   spreadMode: boolean;
+  onToggleSpread?: () => void;
+  focus: boolean;
+  onToggleFullscreen: () => void;
   mode: PlayMode;
   onChangePage: (pageId: string) => void;
   onChangeMode: (mode: PlayMode) => void;
   progress: PrimaryProgress;
   onStudy: (event: StudyEvent) => void;
+  pager?: ReactNode;
+}
+
+interface ReadFailure {
+  clip: PrimaryClip;
+  page: PrimaryPage;
+  sequence: boolean;
+  full: boolean;
+}
+
+/** 未加载成功时不显示浮动热区；可单页重试，双页另一侧不受干扰。 */
+function PageArtwork({ page, bookTitle, children }: {page: PrimaryPage;bookTitle: string;children: ReactNode}) {
+  const [status, setStatus] = useState<"loading"|"ready"|"failed">("loading");
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    if (status !== "loading") return;
+    const timer = window.setTimeout(() => setStatus("failed"), 12000);
+    return () => window.clearTimeout(timer);
+  }, [status, attempt]);
+  return <>
+    <img key={attempt} src={page.image + (attempt ? (page.image.includes("?") ? "&" : "?") + "page-retry=" + attempt : "")}
+      alt={`${bookTitle} 第 ${page.pageNo} 页`} onLoad={(event) => setStatus(event.currentTarget.naturalWidth ? "ready" : "failed")} onError={() => setStatus("failed")} />
+    {status === "ready" ? children : <div className="pb-page-media" role="status">
+      {status === "failed" ? <>
+        <strong>第 {page.pageNo} 页图片加载失败</strong>
+        <span>请重试，也可以继续翻页。</span>
+        <button type="button" onPointerDown={e => e.stopPropagation()} onClick={e => {e.stopPropagation();setStatus("loading");setAttempt(n => n+1);}}>重试图片</button>
+      </> : <span>书页加载中…</span>}
+    </div>}
+  </>;
 }
 
 interface FindState {
@@ -98,11 +142,15 @@ export function BookStage({
   book,
   pageId,
   spreadMode,
+  onToggleSpread,
+  focus,
+  onToggleFullscreen,
   mode,
   onChangePage,
   onChangeMode,
   progress,
   onStudy,
+  pager,
 }: BookStageProps) {
   const visiblePages = useMemo(
     () => resolveVisiblePages(book.pages, pageId, spreadMode),
@@ -110,6 +158,9 @@ export function BookStage({
   );
   const isSpread = visiblePages.length === 2;
   const viewKey = visiblePages.map((p) => p.id).join("+");
+  const [showVideos, setShowVideos] = useState(false);
+  const videos = visiblePages.flatMap(p => p.videos ?? []);
+  const videoCount = new Set(videos.map(v => v.src)).size;
   const primaryPage = visiblePages[0] ?? book.pages[0];
   const mark = progress.marks[book.id];
   const stepFor = (p: PrimaryPage, kind: PlayMode) => progress.steps[book.id + ":" + p.id + ":" + kind];
@@ -190,13 +241,42 @@ export function BookStage({
     clearTimers();
     primaryAudio.stop();
     stopRecording();
+    sequenceActive.current = false;
     setSeqPlaying(false);
+    setReadFailure(null);
     setActiveClipId(null);
     setCaptionClip(null);
     window.clearTimeout(capTimerRef.current);
   }, [clearTimers, stopRecording]);
 
-  const [slow, setSlow] = useState(false);
+  const [rate, setRate] = useState(1);
+  const [rateMenuOpen, setRateMenuOpen] = useState(false);
+  const rateButton = useRef<HTMLButtonElement>(null);
+  const ratePanel = useRef<HTMLDivElement>(null);
+  useEffect(() => { setRateMenuOpen(false); }, [viewKey, mode]);
+  useEffect(() => {
+    if (!rateMenuOpen) return;
+    ratePanel.current?.querySelector<HTMLButtonElement>("button.is-on")?.focus({ preventScroll: true });
+    const outside = (event: PointerEvent) => {
+      if (!(event.target instanceof Node)) return;
+      if (!ratePanel.current?.contains(event.target) && !rateButton.current?.contains(event.target)) setRateMenuOpen(false);
+    };
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); setRateMenuOpen(false); rateButton.current?.focus({ preventScroll: true }); }
+    };
+    document.addEventListener("pointerdown", outside, true);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("pointerdown", outside, true);
+      document.removeEventListener("keydown", close);
+    };
+  }, [rateMenuOpen]);
+  const chooseRate = (next: number) => {
+    primaryAudio.setSpeed(next);
+    setRate(next);
+    setRateMenuOpen(false);
+    rateButton.current?.focus({ preventScroll: true });
+  };
   const [showHints, setShowHints] = useState(false);
   const [playMenuOpen, setPlayMenuOpen] = useState(false);
   useEffect(() => {
@@ -205,11 +285,12 @@ export function BookStage({
     window.addEventListener("keydown", dismiss);
     return () => window.removeEventListener("keydown", dismiss);
   }, [playMenuOpen]);
-  const rate = slow ? 0.8 : 1;
 
   const [activeClipId, setActiveClipId] = useState<string | null>(null);
   const [captionClip, setCaptionClip] = useState<PrimaryClip | null>(null);
   const [seqPlaying, setSeqPlaying] = useState(false);
+  const sequenceActive = useRef(false);
+  const [readFailure, setReadFailure] = useState<ReadFailure | null>(null);
 
   const capTimerRef = useRef<number | undefined>(undefined);
 
@@ -266,6 +347,7 @@ export function BookStage({
 
   useEffect(() => {
     cancelFlows();
+    setShowVideos(false);
     setZoomed(false);
     setPlayMenuOpen(false);
     setJustTapped(false);
@@ -286,6 +368,7 @@ export function BookStage({
 
   useEffect(() => {
     cancelFlows();
+    setShowVideos(false);
     setPlayMenuOpen(false);
     setRolePaused(false);
     setRoleIdx(-1);
@@ -300,15 +383,29 @@ export function BookStage({
     }
   }, [mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const parked = useRef<(() => void) | null>(null);
+  // Keep unsaved recordings, practice or a paused read safe when WeChat backgrounds us.
+  const hasVoice = Object.keys(roleRecs).length > 0 || Object.keys(shadowRecs).length > 0;
+  useLayoutEffect(() => {
+    if (mode !== "read" || recording || seqPlaying || hasVoice) return holdUpdate();
+  }, [mode, recording, seqPlaying, hasVoice]);
+  // A tap on a blank part of the page is not an exit. Keep a background-paused
+  // session until the reader changes page or unmounts; resuming a clip stays safe.
+  useLayoutEffect(() => () => {
+    parked.current?.();
+    parked.current = null;
+  }, [viewKey]);
+
   useEffect(() => {
     const pause = () => {
       if (!document.hidden) return;
+      if (mode !== "read" || activeClipId || seqPlaying || primaryAudio.isPlaying || recording) parked.current ??= holdUpdate();
       cancelFlows();
       if (mode !== "read") onChangeMode("read");
     };
     document.addEventListener("visibilitychange", pause);
     return () => document.removeEventListener("visibilitychange", pause);
-  }, [cancelFlows, mode, onChangeMode]);
+  }, [cancelFlows, mode, onChangeMode, activeClipId, seqPlaying, recording]);
 
   useEffect(() => {
     const urls = createdUrlsRef.current;
@@ -378,26 +475,32 @@ export function BookStage({
     if (token !== asyncTokenRef.current) return;
     setActiveClipId(null);
     if (!ok) {
-      toast("未能播放，请再点一次", "warn");
+      setReadFailure({clip, page: p, sequence: false, full: false});
+      setCaptionClip(null);
       return;
     }
     onStudy({ page: p.id, clip: clip.id, tap: true, cue: clip.kind === "cue" });
   };
 
-  const selected = allClipsWithPage.find(x => x.clip.id === mark?.clip);
+  const selected = allClipsWithPage.find(x => x.clip.id === mark?.clip && !isWholeSourceShortcut(x.clip) && !!x.clip.audio);
   const canResume = selected && selected.clip !== pagePlayAllClips(primaryPage)[0];
-  const togglePlayAll = async (restart = false) => {
+  const canRead = readingSequence(visiblePages).length > 0 || !!selected;
+  const startSequenceFrom = async (clipId?: string, fullResume = false) => {
     cancelFlows();
-    if (seqPlaying || flip) return;
-    const list = readingSequence(visiblePages, restart ? undefined : selected?.clip.id);
+    if (flip) return;
+    const list = readingSequence(visiblePages, clipId);
     if (!list.length) return;
     const token = asyncTokenRef.current;
     setPlayMenuOpen(false);
     setJustTapped(false);
+    sequenceActive.current = true;
     setSeqPlaying(true);
-    const fromTop = list[0].clip === pagePlayAllClips(list[0].page)[0] || !!mark?.full;
+    const fromTop = list[0].clip === pagePlayAllClips(list[0].page)[0] || fullResume;
     const full = (i: number) => list[i].page !== list[0].page || fromTop;
+    let currentIndex = 0;
     const ok = await primaryAudio.playSequence(list.map(x => x.clip), rate, (i) => {
+      if (token !== asyncTokenRef.current) return;
+      currentIndex = i;
       const hit = list[i];
       setActiveClipId(hit.clip.id);
       showFloatingCaption(hit.clip);
@@ -415,13 +518,26 @@ export function BookStage({
       }
     });
     if (token !== asyncTokenRef.current) return;
+    sequenceActive.current = false;
     setSeqPlaying(false);
     setActiveClipId(null);
     setCaptionClip(null);
     if (ok) {
       const last = list.length - 1;
       if (full(last)) onStudy({ page: list[last].page.id, task: "read", keep: true });
-    } else toast("播放中断，请重新点连读", "warn");
+    } else {
+      const hit = list[currentIndex];
+      setReadFailure({clip: hit.clip, page: hit.page, sequence: true, full: full(currentIndex)});
+    }
+  };
+  const togglePlayAll = (restart = false) => {
+    if (sequenceActive.current) {cancelFlows();return;}
+    void startSequenceFrom(restart ? undefined : selected?.clip.id, !restart && !!selected && !!mark?.full);
+  };
+  const retryRead = () => {
+    if (!readFailure) return;
+    if (readFailure.sequence) void startSequenceFrom(readFailure.clip.id, readFailure.full);
+    else void speakClip(readFailure.clip, readFailure.page);
   };
 
   const handleFindTap = (clip: PrimaryClip) => {
@@ -613,6 +729,7 @@ export function BookStage({
 
   const startGame = (nextMode: PlayMode) => {
     cancelFlows();
+    setShowVideos(false);
     setZoomed(false);
     setPlayMenuOpen(false);
     const here = book.pages.filter(p => p.unitId === primaryPage.unitId);
@@ -674,10 +791,12 @@ export function BookStage({
           <div className={`pb-book ${isSpread ? "is-spread" : ""}`} {...handlers}>
             {visiblePages.map((p, pagePos) => (
               <div key={`${p.id}-${pagePos}`} className="pb-page">
-                <img src={p.image} alt={`${book.title} 第 ${p.pageNo} 页`} />
-
+                <PageArtwork page={p} bookTitle={book.title}>
+                {showVideos && mode === "read" && !flip && !!p.videos?.length && (
+                  <PageVideos videos={p.videos.filter(v => videos.find(item => item.src === v.src) === v)} onPlay={cancelFlows} />
+                )}
                 {p.clips.flatMap((c) => {
-                  if (!c.box) return [];
+                  if (!c.box || !c.audio || isWholeSourceShortcut(c)) return [];
                   const isFind = mode === "find";
                   if (isFind && c.kind !== "item") return [];
                   if (mode === "eraser" && c.kind !== "line") return [];
@@ -739,7 +858,8 @@ export function BookStage({
                           } else if (mode === "eraser") {
                             void primaryAudio.playClip(c, rate);
                           } else {
-                            void speakClip(c, p, event.detail === 2 ? 0.72 : rate);
+                            if (sequenceActive.current && (book.id === "5b" || book.id === "6b")) void startSequenceFrom(c.id);
+                            else void speakClip(c, p, event.detail === 2 ? 0.72 : rate);
                           }
                         }}
 
@@ -754,6 +874,7 @@ export function BookStage({
                     );
                   });
                 })}
+                </PageArtwork>
 
                 {/* 拟真书页折角触发区：点左下/右下折角直接 3D 翻页 */}
                 {!flip && !zoomed && mode === "read" && pagePos === 0 && canPrev && (
@@ -814,17 +935,34 @@ export function BookStage({
           <button aria-label="收起字幕" onClick={() => setCaptionClip(null)}><X size={16} /></button>
         </div>
       )}
+      {readFailure && mode === "read" && (
+        <div className="pb-audio-retry" role="alert">
+          <span>{readFailure.sequence ? "连读中断，当前句未播放完成。" : "本条音频播放失败。"} 可重试。</span>
+          <button type="button" onClick={retryRead}>重试播放</button>
+          <button type="button" aria-label="关闭播放提示" onClick={() => setReadFailure(null)}><X size={16}/></button>
+        </div>
+      )}
       {/* 底部极简悬浮胶囊 */}
       <div className="pb-dock-wrap">
+        {rateMenuOpen && mode === "read" && (
+          <div ref={ratePanel} id="pb-rate-popover" className="pb-rate-pop" role="dialog" aria-label="播放语速">
+            <div className="pb-rate-head"><strong>播放语速</strong><small>连读和点读即时生效</small></div>
+            <StudySegmented choices={[
+              { value: 0.75, label: <><b>0.75×</b><small>慢速</small></>, ariaLabel: "慢速 0.75 倍" },
+              { value: 1, label: <><b>1×</b><small>原速</small></>, ariaLabel: "原速 1 倍" },
+              { value: 1.25, label: <><b>1.25×</b><small>稍快</small></>, ariaLabel: "稍快 1.25 倍" },
+            ]} value={rate} onChange={chooseRate} label="选择播放语速" />
+          </div>
+        )}
         {playMenuOpen && mode === "read" && (
           <div className="pb-play-pop" role="group" aria-label="选择互动玩法">
             {([
-              ["find", "听音找图", Headphones, "听声音找图片"],
+              ["find", "听音找图", HugeHeadphones, "听声音找图片"],
               ["role", "角色扮演", Drama, "选角色对话"],
               ["shadow", "跟着读", Mic, "听完跟着读"],
               ["eraser", "盖住背", Eraser, "遮词练背诵"],
             ] as const).map(([key, label, Icon, note]) => (
-              <button key={key} className="pb-play-item" onClick={() => startGame(key)}>
+              <button key={key} className={`pb-play-item pb-play-${key}`} onClick={() => startGame(key)}>
                 <Icon size={24} />
                 <div><strong>{label}</strong><span>{note}</span></div>
               </button>
@@ -833,42 +971,74 @@ export function BookStage({
               onClick={() => void togglePlayAll(true)}><RotateCcw size={16}/>从头连读</button>}
           </div>
         )}
-        <div onClickCapture={() => setUntouched(false)} className={`pb-dock ${mode !== "read" ? "is-practice" : ""}`}>
+        <div className="pb-tools-panel">
+          {pager}
+          <div onClickCapture={e => {
+            setUntouched(false);
+            if (!(e.target as Element).closest(".pb-video-btn")) setShowVideos(false);
+          }} className={`pb-dock ${mode !== "read" ? "is-practice" : ""}`}>
           {mode === "read" && (
             <>
-              <button className="pb-dock-btn is-primary" onClick={() => void togglePlayAll()} disabled={flip}
+              {canRead && <button className="pb-dock-btn is-primary pb-ico-play" onClick={() => void togglePlayAll()} disabled={flip}
                 title={seqPlaying ? "停止" : canResume ? `从 ${selected.clip.text} 开始连读` : "从头连读"}>
                 {seqPlaying ? <Square size={15} fill="currentColor" /> : <Play size={16} fill="currentColor" />}
                 {seqPlaying ? "停止" : canResume && !justTapped ? "续读" : "连读"}
+              </button>}
+              <button ref={rateButton} className="pb-dock-btn pb-slow pb-ico-turtle" aria-label={`播放语速 ${rate} 倍`} aria-expanded={rateMenuOpen}
+                aria-haspopup="dialog" aria-controls={rateMenuOpen ? "pb-rate-popover" : undefined}
+                onClick={() => { setPlayMenuOpen(false); setRateMenuOpen(v => !v); }}>
+                <Gauge size={21} /><span>{rate === 1 ? "语速" : `${rate}×`}</span>
               </button>
-              <button className="pb-dock-btn" aria-pressed={slow} onClick={() => {
-                primaryAudio.setSpeed(slow ? 1 : 0.8);
-                setSlow(!slow);
-              }}>
-                <Turtle size={21} />{slow ? "0.8×" : "慢速"}
-              </button>
-              <button className="pb-dock-btn" aria-pressed={showHints} aria-label="提示" onClick={() => setShowHints(!showHints)}>
+              <button className="pb-dock-btn pb-ico-tap" aria-pressed={showHints} aria-label="提示" onClick={() => setShowHints(!showHints)}>
                 <Pointer size={19} /><span>提示</span>
               </button>
-              <button className="pb-dock-btn" aria-pressed={zoomed} onClick={() => setZoomed(!zoomed)} aria-label={zoomed ? "还原书本大小" : "放大课本"}>
+              <button className="pb-dock-btn pb-video-btn" disabled={flip || !videoCount}
+                aria-label={videoCount ? `视频，共 ${videoCount} 个` : "视频，本页暂无视频"} aria-pressed={showVideos}
+                onClick={() => {
+                  cancelFlows();
+                  setRateMenuOpen(false);
+                  setPlayMenuOpen(false);
+                  setShowVideos(!showVideos);
+                }}>
+                <Film size={19} />{showVideos ? "收起" : "视频"}
+                {videoCount > 0 && <span aria-hidden="true">{videoCount}</span>}
+              </button>
+              <button className="pb-dock-btn pb-ico-zoom" aria-pressed={zoomed} onClick={() => setZoomed(!zoomed)} aria-label={zoomed ? "还原书本大小" : "放大课本"}>
                 {zoomed ? <ZoomOut size={19} /> : <ZoomIn size={19} />}<span>{zoomed ? "还原" : "放大"}</span>
               </button>
-              <button className="pb-dock-btn is-play" aria-expanded={playMenuOpen} disabled={flip}
-                onClick={() => {cancelFlows(); setPlayMenuOpen(!playMenuOpen);}}>
-                {playMenuOpen ? <X size={21}/> : <Gamepad2 size={22} />}玩一玩
-              </button>
+              {onToggleSpread && (
+                <button className="pb-dock-btn pb-ico-page" onClick={onToggleSpread} disabled={flip}
+                  title={spreadMode ? "切换为单页特大视图" : "切换为左右双页摊开"}>
+                  {spreadMode ? <FileText size={19} /> : <BookOpen size={19} />}
+                  {spreadMode ? "单页" : "双页"}
+                </button>
+              )}
             </>
+          )}
+          <button className="pb-dock-btn pb-focus-btn pb-ico-expand" onClick={onToggleFullscreen}
+            title={focus ? "退出全屏（Esc）" : "全屏阅读"} aria-label={focus ? "退出全屏" : "全屏"}>
+            {focus ? <Minimize size={19} /> : <Maximize size={19} />}
+            {mode === "read" && (focus ? "退出全屏" : "全屏")}
+          </button>
+          {mode === "read" && (
+            <button className="pb-dock-btn is-play pb-ico-game" aria-expanded={playMenuOpen} disabled={flip}
+              onClick={() => {cancelFlows(); setRateMenuOpen(false); setPlayMenuOpen(!playMenuOpen);}}>
+              {playMenuOpen ? <X size={21}/> : <Gamepad2 size={22} />}玩一玩
+            </button>
           )}
           {mode === "find" && (findFinished ? (
             <>
-              <strong>找齐了！共 {effectiveFind.order.length} 个</strong>
+              <strong className="study-verdict-row"><StudyAchievement trophy />找齐了！共 {effectiveFind.order.length} 个</strong>
               <button className="pb-dock-btn is-sec" onClick={() => setFindState(makeFind(viewKey, visibleFindItems))}>
                 <RotateCcw size={16} />再玩一次
               </button>
             </>
           ) : findTarget && (
             <>
-              <strong role="status">{effectiveFind.msg || `听一听，找一找  ${effectiveFind.pos + 1} / ${effectiveFind.order.length}`}</strong>
+              <strong role="status" className="study-verdict-row">
+                {effectiveFind.msg && (effectiveFind.locked || effectiveFind.wrongId) && <StudyAnswerMark key={effectiveFind.locked ? `right-${effectiveFind.pos}` : `retry-${effectiveFind.wrongCount}`} correct={effectiveFind.locked} />}
+                {effectiveFind.msg || `听一听，找一找  ${effectiveFind.pos + 1} / ${effectiveFind.order.length}`}
+              </strong>
               <button className="pb-dock-btn is-primary" onClick={() => void primaryAudio.playClip(findTarget, rate)}>
                 <Volume2 size={18} />再听
               </button>
@@ -877,7 +1047,7 @@ export function BookStage({
           {mode === "role" && rolePageInView && (
             roleDone ? (
               <>
-                <strong>对话完成！</strong>
+                <strong className="study-verdict-row"><StudyAchievement trophy />对话完成！</strong>
                 <button className="pb-dock-btn is-sec" onClick={() => void replayDialogue()}><Volume2 size={17} />回听整段</button>
                 <button className="pb-dock-btn" onClick={() => {cancelFlows(); setRoleDone(false); setRoleIdx(-1);}}>换角色</button>
               </>
@@ -953,6 +1123,7 @@ export function BookStage({
             </>
           )}
           {mode !== "read" && <button className="pb-dock-btn pb-exit" onClick={() => startGame("read")}><X size={16} />退出</button>}
+          </div>
         </div>
       </div>
       {mode !== "read" && mode !== "find" && (

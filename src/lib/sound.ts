@@ -3,7 +3,7 @@
  * loops are gapless and the ambience can duck under pronunciations.
  */
 import { AMBIENCE, type AmbienceId } from "./ambience";
-const BASE = `${import.meta.env.BASE_URL}sfx/`;
+const BASE = `${import.meta.env?.BASE_URL ?? "./"}sfx/`;
 
 export type Cue = "correct" | "wrong" | "flip" | "page" | "book" | "complete" | "streak" | "start" | "tap" | "key" | "twinkle" | "fly" | "ignite";
 export { AMBIENCE, type AmbienceId };

@@ -22,8 +22,9 @@ export function BookSwitcher() {
   // 切到做好的另一册：学过的接着上次的起点；没学过的，StartSheet 会问从哪里开始。
   // 换册时放一段「翻开新书」的过场，结束后回到今日页，让人确实感觉到换了一本书。
   const choose = (id: string) => {
-    // 换年级时挑战模式自动关掉，底部回到「练习」（老师定：不默认挑战）
+    // 换年级时挑战模式自动关掉，底部回到「练习」（老师定：不默认挑战），并清掉上一册未完成的学习轮次
     store.settings({ book: id, startLevel: settings.starts[id] ?? 0, challenge: false });
+    store.progress((p) => (p.session && p.session.book !== id ? { ...p, session: null } : p));
     if (settings.sfx) void cue("book");
     setFlip(id);
   };

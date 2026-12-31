@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { mergePrimary, pageStatus, study, total, type StudyEvent } from "./progress";
+import { clipStats, mergePrimary, pageStatus, study, total, type StudyEvent } from "./progress";
 import { emptyPrimaryProgress, sanitizePrimaryProgress, type PrimaryPage, type PrimaryProgress } from "./types";
 
 const day = "2026-12-29";
@@ -32,8 +32,8 @@ test("重复点读、播放提示和中途停止不提前得星，换页重开�
   p = update(restore(p), pc, { page: "u1-p07", clip: "l3", tap: true });
   assert.equal(p.totalStars, 1);
   assert.equal(update(p, pc, { task: "read" }).totalStars, 1);
-  assert.equal(p.taps[clip], 2);
-  assert.deepEqual(p.days[day].pages, [page, "u1-p07"]);
+  assert.equal(p.taps["3a:" + clip], 2);
+  assert.deepEqual(p.days[day].pages, ["3a:" + page, "3a:u1-p07"]);
 });
 
 test("整页听完按正文统计，不要求点人物快捷区，逐句中断可续听", () => {
@@ -57,8 +57,10 @@ test("旧存档叠加两台设备的同词练习，重传不重复计数，保�
   const merged = mergePrimary(a, b);
   assert.equal(merged.lastPage, "u1-p07");
   assert.equal(merged.totalStars, 9);
-  assert.equal(merged.taps[clip], 6);
-  assert.equal(merged.errors[clip], 4);
+  assert.equal(merged.taps[clip], 4); // ambiguous history is preserved separately
+  assert.equal(merged.taps["3a:" + clip], 2);
+  assert.equal(merged.errors[clip], 2);
+  assert.equal(merged.errors["3a:" + clip], 2);
   assert.deepEqual(mergePrimary(merged, b), merged);
   assert.deepEqual(mergePrimary(merged, a), merged);
 });
@@ -120,4 +122,52 @@ test("同日跨单元点读分开累计，合并后只解锁达标单元，附�
   assert.deepEqual(merged.stickers, ["st-3a-u4"]);
   assert.equal(merged.marks["3a"].clip, "ref-p91-abc27");
   assert.equal(merged.days[day].reads?.length, 6);
+});
+
+test("相同教材页和片段 ID：同册重开、跨册、错题、每日任务和两台设备均隔离", () => {
+  const id = "u1-p02", ids = ["c1", "c2", "c3"].map(c => id + "-" + c);
+  const pages = [{ id, clips: ids.map(id => ({ id })) }] as PrimaryPage[];
+  const tap = (p: PrimaryProgress, book: string, i: number, dev: string, task?: "find" | "role") =>
+    study(p, book, "u1", "st-" + book + "-u1", day, dev, {
+      page: id, clip: ids[i], tap: true, counts: ["error:" + ids[i]], task,
+    });
+  const fresh = emptyPrimaryProgress();
+  const half = tap(tap(fresh, "4a", 0, pc, "find"), "4a", 1, pc, "role");
+  const otherBook = tap(fresh, "4b", 2, pad);
+  const mixed = restore(mergePrimary(half, otherBook));
+  assert.equal(mixed.unitTasks["4a:u1"].includes("read"), false);
+  assert.deepEqual(mixed.unitTasks["4b:u1"], undefined);
+  assert.deepEqual(mixed.stickers, []);
+  assert.equal(mixed.days[day].bookTasks?.includes("4b:find"), false);
+  assert.deepEqual(mixed.days[day].pages.sort(), ["4a:" + id, "4b:" + id]);
+  const full = restore(mergePrimary(half, tap(fresh, "4a", 2, pad)));
+  assert.equal(pageStatus(full, "4a", pages), "已听完");
+  assert.equal(pageStatus(full, "4b", pages), "未开始");
+  assert.deepEqual(clipStats(full, "4b", ids[0]), { taps: 0, errs: 0 });
+  assert.deepEqual(clipStats(full, "4a", ids[0]), { taps: 1, errs: 1 });
+  assert.deepEqual(full.stickers, ["st-4a-u1"]);
+  assert.deepEqual(full.days[day].bookTasks?.sort(), ["4a:find", "4a:read", "4a:role"]);
+  const both = restore(mergePrimary(full, otherBook));
+  assert.deepEqual(clipStats(both, "4b", ids[2]), { taps: 1, errs: 1 });
+  assert.deepEqual(clipStats(both, "4a", ids[2]), { taps: 1, errs: 1 });
+  assert.deepEqual(mergePrimary(both, otherBook), both);
+});
+
+test("旧存档只恢复明确带册号的分设备流水，未标册的页、错题、奖励不猜归属", () => {
+  const id = "u1-p02-c1";
+  const old = sanitizePrimaryProgress({
+    lastBook: "4b", taps: { [id]: 12 }, errors: { [id]: 9 },
+    counts: { [pc]: { ["4a:tap:" + id]: 2, ["4a:error:" + id]: 1 }, [pad]: { ["4b:tap:" + id]: 1 } },
+    days: { [day]: { tasks: [], stars: 0, pages: ["u1-p02"], reads: ["c1", "c2", "c3"] } },
+  });
+  const p = mergePrimary(old, old);
+  assert.equal(p.taps[id], 12);
+  assert.equal(p.errors[id], 9);
+  assert.deepEqual(clipStats(p, "4a", id), { taps: 2, errs: 1 });
+  assert.deepEqual(clipStats(p, "4b", id), { taps: 1, errs: 0 });
+  assert.deepEqual(clipStats(p, "3a", id), { taps: 0, errs: 0 });
+  assert.deepEqual(p.days[day].reads, ["c1", "c2", "c3"]);
+  assert.deepEqual(p.days[day].pages, ["u1-p02"]);
+  assert.equal(p.totalStars, 0); assert.deepEqual(p.unitTasks, {}); assert.deepEqual(p.stickers, []);
+  assert.deepEqual(mergePrimary(p, old), p);
 });

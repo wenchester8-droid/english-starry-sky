@@ -10,6 +10,8 @@ export type Step = { id: string; kind: "intro" } | { id: string; kind: QuizKind;
 
 export interface ActiveSession {
   id: string;
+  /** 这一轮属于哪一册（lib/books.ts 的 id），切换册书后不沿用旧册未完成轮次 */
+  book?: string;
   started: number;
   steps: Step[];
   index: number;

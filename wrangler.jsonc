@@ -4,9 +4,17 @@
   "name": "english-starry-sky",
   "compatibility_date": "2026-10-23",
   "main": "./worker/index.js",
-  // 如需开启小学点读私有资源服务，请自行部署独立静态 Worker 并取消下方绑定注释：
+  // 如需开启小学点读与配套视频私有资源服务，请自行部署独立静态 Worker 并取消下方绑定注释：
   // "services": [
-  //   { "binding": "PRIMARY_3A", "service": "your-primary-3a" }
+  //   { "binding": "PRIMARY_VIDEOS", "service": "your-primary-videos" },
+  //   { "binding": "PRIMARY_3A", "service": "your-primary-3a" },
+  //   { "binding": "PRIMARY_3B", "service": "your-primary-3b" },
+  //   { "binding": "PRIMARY_4A", "service": "your-primary-4a" },
+  //   { "binding": "PRIMARY_4B", "service": "your-primary-4b" },
+  //   { "binding": "PRIMARY_5A", "service": "your-primary-5a" },
+  //   { "binding": "PRIMARY_5B", "service": "your-primary-5b" },
+  //   { "binding": "PRIMARY_6A", "service": "your-primary-6a" },
+  //   { "binding": "PRIMARY_6B", "service": "your-primary-6b" }
   // ],
   "d1_databases": [
     {
@@ -20,7 +28,8 @@
     { "name": "IP_LIMIT", "namespace_id": "1002", "simple": { "limit": 120, "period": 60 } }
   ],
   "assets": {
-    "run_worker_first": ["/api/*"],
+    "binding": "ASSETS",
+    "run_worker_first": ["/", "/index.html", "/api/*"],
     "directory": "./dist",
     "not_found_handling": "single-page-application"
   }

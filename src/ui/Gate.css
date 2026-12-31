@@ -1,0 +1,137 @@
+/* Login-only presentation. Palette and layout adapted from the owner's accepted
+   local design preview (Flexoki-inspired cream/ink colors). The existing logo,
+   hero illustration and lucide icons already belong to this project. No new
+   third-party asset, account behavior, route or global theme override. */
+.auth-landing {
+  --auth-paper: #fffcf0;
+  --auth-panel: #fffefa;
+  --auth-ink: #1b2b39;
+  --auth-muted: #625f56;
+  --auth-line: #e4e0d4;
+  --auth-navy: #203b56;
+  --auth-teal: #226b62;
+  --auth-cushion: 0 2px 4px #1f303006, 0 10px 30px -24px #24342745;
+  color-scheme: light;
+  min-height: 100vh;
+  min-height: 100dvh;
+  /* Login and registration have different numbers of controls. The desktop
+     canvas follows the viewport, not the changing intrinsic form height. */
+  --auth-canvas-height: clamp(700px, calc(100vh - 188px), 820px);
+  padding: max(clamp(18px, 3vw, 44px), env(safe-area-inset-top)) max(clamp(18px, 3vw, 44px), env(safe-area-inset-right)) max(clamp(18px, 3vw, 44px), env(safe-area-inset-bottom)) max(clamp(18px, 3vw, 44px), env(safe-area-inset-left));
+  background: var(--auth-paper);
+  color: var(--auth-ink);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+@supports (height: 100dvh) {
+  .auth-landing { --auth-canvas-height: clamp(700px, calc(100dvh - 188px), 820px); }
+}
+.auth-landing .auth-landing-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 1230px; margin: 0 auto; width: 100%; }
+.auth-landing .auth-landing-top .logo, .auth-landing .auth-landing-top .logo-text b { color: var(--auth-ink); }
+.auth-landing .auth-site-label { margin-left: auto; color: var(--auth-muted); font: 600 10px/1.5 var(--sans); letter-spacing: .09em; text-align: right; }
+.auth-landing .auth-overline { display: flex; align-items: center; gap: 7px; margin: 0 0 7px; color: var(--auth-teal); font-size: 11px; font-weight: 750; letter-spacing: .12em; }
+.auth-landing .auth-overline > span { display: inline-block; background: #c39e56; width: 7px; height: 7px; border-radius: 50%; flex: none; }
+.auth-landing .auth-landing-shell { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(360px, .9fr); grid-template-rows: minmax(0, 1fr); width: min(1170px, 100%); height: var(--auth-canvas-height); flex: none; margin: auto; overflow: hidden; border: 1px solid var(--auth-line); border-radius: 24px; background: var(--auth-panel); box-shadow: var(--auth-cushion); }
+.auth-landing .auth-landing-art { position: relative; overflow: hidden; min-height: 0; min-width: 0; isolation: isolate; display: flex; align-items: flex-end; background: #1c3652; }
+/* Keep both image layers in the existing fixed canvas; changing a slide
+   can never contribute to grid sizing or move the headline/form. */
+.auth-landing .auth-hero-slides { position: absolute; inset: 0; z-index: -3; overflow: hidden; }
+.auth-landing .auth-hero-slides img { position: absolute; inset: 0; object-fit: cover; width: 100%; height: 100%; object-position: 55% 48%; }
+.auth-landing .auth-hero-original { z-index: 0; }
+.auth-landing .auth-hero-slide { z-index: 2; opacity: 0; transition: opacity .56s ease; }
+.auth-landing .auth-hero-slide.is-current { z-index: 2; opacity: 1; }
+.auth-landing .auth-hero-slide.is-previous { z-index: 1; opacity: 1; transition: none; }
+.auth-landing .auth-hero-slide.is-fading-out { z-index: 1; opacity: 0; }
+.auth-landing .auth-hero-controls { position: absolute; top: 28px; right: 28px; z-index: 2; display: flex; align-items: center; gap: 1px; border: 1px solid #fff5; background: #10223980; border-radius: 999px; padding: 3px 6px; color: #fffdf5; }
+.auth-landing .auth-hero-controls button { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; color: inherit; border: 0; border-radius: 999px; background: transparent; cursor: pointer; }
+.auth-landing .auth-hero-controls button:focus-visible { outline: 2px solid #fff5cc; outline-offset: -1px; }
+.auth-landing .auth-hero-controls button:disabled { opacity: .55; cursor: default; }
+.auth-landing .auth-hero-dot > span { width: 6px; height: 6px; background: #fff8; border-radius: 50%; transition: background-color .18s ease, transform .18s ease; }
+.auth-landing .auth-hero-dot.is-current > span { background: #fff1c4; transform: scale(1.35); }
+.auth-landing .auth-hero-play { margin-left: 2px; }
+.auth-landing .auth-hero-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) {
+  .auth-landing .auth-hero-slide, .auth-landing .auth-hero-dot > span { transition: none; }
+}
+@media (min-width: 761px) and (max-width: 940px) {
+  .auth-landing .auth-hero-controls { top: 64px; }
+}
+@media (max-width: 760px) {
+  .auth-landing .auth-hero-controls { top: 17px; right: 17px; }
+}
+@media (max-width: 490px) {
+  .auth-landing .auth-hero-controls { top: 48px; right: 17px; }
+}
+.auth-landing .auth-landing-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, #1022391c 26%, #102239dd 100%); z-index: -1; }
+.auth-landing .auth-landing-art-copy { padding: clamp(22px, 5vw, 68px) clamp(24px, 4vw, 56px); color: #fcf8eb; max-width: 100%; width: 100%; }
+.auth-landing .auth-landing-art-copy p { font-size: 11px; letter-spacing: .12em; color: #ffe5aa; font-weight: 600; }
+.auth-landing .auth-landing-art-copy h1 { font: 600 clamp(29px, 3.5vw, 47px)/1.32 var(--serif); letter-spacing: -.03em; color: #fffdf5; margin: 15px 0 18px; }
+.auth-landing .auth-landing-art-copy > span { font-size: 13px; line-height: 1.6; color: #faf6e8e0; }
+.auth-landing .auth-landing-index { position: absolute; top: 28px; left: 28px; color: #fffef0; border: 1px solid #fff5; padding: 6px 11px; border-radius: 999px; font: 600 10px/1.4 var(--sans); letter-spacing: .08em; }
+.auth-landing .auth-landing-card { display: flex; flex-direction: column; justify-content: flex-start; padding: clamp(30px, 4.1vw, 64px); min-width: 0; min-height: 0; gap: 16px; overflow-y: auto; scrollbar-gutter: stable; }
+/* Auto margins center a short form and collapse when recovery/errors need
+   extra space. Unlike centered overflowing flex content, the entire form
+   remains reachable by scrolling, while the artwork never changes size. */
+.auth-landing .auth-landing-card > * { flex: none; }
+.auth-landing .auth-landing-card > .auth-overline { margin-top: auto; }
+.auth-landing .auth-landing-card > .auth-privacy { margin-bottom: auto; }
+.auth-landing .auth-landing-card h2 { font: 700 clamp(26px, 2.6vw, 34px)/1.3 var(--serif); color: var(--auth-ink); margin: 0; letter-spacing: -.025em; }
+.auth-landing .auth-landing-sub { margin: -10px 0 4px; font-size: 13px; color: var(--auth-muted); }
+.auth-landing .auth-landing-card .gate-tabs { border-radius: 10px; background: #eeeae0; padding: 4px; }
+.auth-landing .auth-landing-card .gate-tabs button { border-radius: 7px; font-size: 14px; min-height: 38px; padding: 9px; color: var(--auth-muted); }
+.auth-landing .auth-landing-card .gate-tabs button.is-on { color: var(--auth-navy); background: var(--auth-panel); }
+.auth-landing .auth-landing-form { display: grid; gap: 15px; padding: 0; min-width: 0; }
+.auth-landing .auth-landing-form .gate-hint { color: var(--auth-muted); font-size: 12px; line-height: 1.55; }
+.auth-landing .auth-landing-form .gate-field span { font-size: 12px; font-weight: 650; display: flex; align-items: center; justify-content: space-between; color: var(--auth-ink); }
+.auth-landing .auth-landing-form .gate-field input { width: 100%; min-width: 0; height: 43px; border: 1px solid #e0ddd2; background: #f9f6ed; color: var(--auth-ink); border-radius: 9px; padding: 10px 13px; font: 600 14px var(--sans); }
+.auth-landing .auth-landing-form .gate-field input::placeholder { color: #777064; opacity: 1; font-weight: 400; }
+.auth-landing .auth-landing-form .gate-field input:focus { border-color: var(--auth-teal); box-shadow: 0 0 0 2px #226b622b; }
+.auth-landing .auth-landing-form :is(button, input):focus-visible { outline: 2px solid var(--auth-teal); outline-offset: 2px; }
+.auth-landing .auth-landing-form .recover-box { background: #f5f1e6; border: 1px solid var(--auth-line); border-radius: 10px; color: var(--auth-muted); font-size: 13px; overflow-wrap: anywhere; }
+.auth-landing .auth-landing-form .recover-box p { margin: 0; }
+.auth-landing .auth-landing-form .recover-box label, .auth-landing .auth-landing-form .recover-box strong { color: var(--auth-ink); }
+.auth-landing .auth-landing-form .recover-box input { accent-color: var(--auth-teal); flex: none; }
+.auth-landing .auth-landing-form .gate-error { margin: 0; color: #982f1d; background: #fae9df; border-radius: 9px; overflow-wrap: anywhere; }
+.auth-landing .auth-landing-form .muted { font-size: 12px; margin: 0; color: var(--auth-muted); }
+.auth-landing .auth-stage-note { border: 0; padding: 0; margin: 0; min-width: 0; min-height: 120px; }
+.auth-landing .auth-stage-note > legend { font-size: 12px; font-weight: 700; display: block; margin-bottom: 8px; padding: 0; }
+.auth-landing .auth-stage-list { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 9px; }
+.auth-landing .auth-stage-item { position: relative; border: 1px solid var(--auth-line); background: var(--auth-panel); color: var(--auth-muted); display: flex; justify-content: center; align-items: center; gap: 8px; min-height: 68px; padding: 13px 10px; border-radius: 10px; cursor: pointer; }
+.auth-landing .auth-stage-item b { font-size: 18px; line-height: 1; font-weight: 700; }
+.auth-landing .auth-stage-item input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.auth-landing .auth-stage-item.is-selected { border-color: #679083; background: #edf4e8; color: var(--auth-teal); box-shadow: inset 0 0 0 1px #679083; }
+.auth-landing .auth-stage-item:focus-within { outline: 2px solid var(--auth-teal); outline-offset: 2px; }
+.auth-landing .auth-stage-note:disabled .auth-stage-item { opacity: .65; cursor: default; }
+.auth-landing .auth-stage-note:disabled input { cursor: default; }
+.auth-landing .auth-stage-clear { display: block; padding: 5px 0; margin: 3px 0 -2px auto; border: 0; background: transparent; font: 500 11px/1.4 var(--sans); color: var(--auth-teal); text-decoration: underline; cursor: pointer; }
+.auth-landing .auth-stage-clear:disabled { opacity: .6; cursor: default; }
+.auth-landing .auth-landing-form .auth-enter { background: var(--auth-navy); color: #fffdf5; border-radius: 11px; min-height: 47px; box-shadow: none; justify-content: space-between; font-size: 14px; padding: 12px 16px; }
+.auth-landing .auth-landing-form .auth-enter:hover:not(:disabled) { background: #294760; }
+.auth-landing .auth-privacy { display: flex; align-items: flex-start; gap: 7px; font-size: 11px; line-height: 1.5; margin: 0; color: var(--auth-muted); }
+.auth-landing .auth-privacy svg { flex: none; color: var(--auth-teal); }
+.auth-landing > footer { text-align: center; color: var(--auth-muted); font-size: 11px; letter-spacing: .06em; }
+@media (max-width: 760px) {
+  .auth-landing { gap: 15px; }
+  .auth-landing .auth-landing-shell { grid-template-columns: 1fr; grid-template-rows: auto auto; height: auto; margin: 0 auto auto; max-width: 540px; border-radius: 20px; }
+  .auth-landing .auth-landing-top { max-width: 540px; }
+  .auth-landing .auth-site-label { font-size: 9px; letter-spacing: 0; }
+  .auth-landing .logo-text b { font-size: 17px; }
+  .auth-landing .auth-landing-top .mark { width: 30px; height: 30px; }
+  .auth-landing .auth-landing-art { height: clamp(250px, 40vw, 290px); min-height: 250px; }
+  .auth-landing .auth-landing-art-copy { padding: 50px 22px 25px; }
+  .auth-landing .auth-landing-art-copy h1 { font-size: 28px; margin: 8px 0 10px; }
+  .auth-landing .auth-landing-index { left: 17px; top: 17px; font-size: 9px; }
+  .auth-landing .auth-landing-card { padding: 24px; gap: 14px; overflow: visible; scrollbar-gutter: auto; }
+  .auth-landing .auth-landing-card > .auth-overline { margin-top: 0; }
+  .auth-landing .auth-landing-card > .auth-privacy { margin-bottom: 0; }
+  .auth-landing .auth-landing-card h2 { font-size: 25px; }
+  .auth-landing .auth-landing-art-copy > span { font-size: 11px; }
+  /* 16px avoids automatic form-input zoom on iOS; no global zoom override. */
+  .auth-landing .auth-landing-form .gate-field input { font-size: 16px; }
+}
+@media (max-width: 360px) {
+  .auth-landing .auth-landing-card { padding: 18px; }
+  .auth-landing .auth-stage-item { padding: 10px 6px; gap: 3px 5px; }
+  .auth-landing .auth-landing-art-copy h1 { font-size: 24px; }
+}

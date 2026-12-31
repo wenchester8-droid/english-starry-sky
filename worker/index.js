@@ -59,37 +59,69 @@ async function studentSession(request, db, now) {
   return session ? { key, session } : null;
 }
 
-// Static Assets may return the full MP3 even when Safari requests a single range.
-async function audioRange(file, range) {
+// Static Assets may return the full media file even when Safari requests a single range.
+async function mediaRange(file, range) {
   const match = /^bytes=(\d*)-(\d*)$/i.exec(range);
   if (!match || (!match[1] && !match[2])) return new Response(file.body, file);
-  const bytes = await file.arrayBuffer();
-  const size = bytes.byteLength;
+  const bytes = file.headers.has("Content-Length") ? null : await file.arrayBuffer();
+  const size = bytes ? bytes.byteLength : Number(file.headers.get("Content-Length"));
   const start = match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2]));
   const end = match[1] && match[2] ? Math.min(size - 1, Number(match[2])) : size - 1;
-  if (start > end)
+  if (start > end) {
+    if (!bytes) await file.body.cancel();
     return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${size}` } });
+  }
   const headers = new Headers(file.headers);
   headers.set("Content-Range", `bytes ${start}-${end}/${size}`);
   headers.set("Content-Length", String(end - start + 1));
-  return new Response(bytes.slice(start, end + 1), { status: 206, headers });
+  if (bytes) return new Response(bytes.slice(start, end + 1), { status: 206, headers });
+  if (start === 0 && end === size - 1) return new Response(file.body, { status: 206, headers });
+  // Only keep the current chunk in memory, even for a seek near the end.
+  const reader = file.body.getReader();
+  let offset = 0;
+  const body = new ReadableStream({
+    async pull(controller) {
+      while (offset <= end) {
+        const { done, value } = await reader.read();
+        if (done) return controller.close();
+        const prior = offset;
+        offset += value.byteLength;
+        if (offset <= start) continue;
+        controller.enqueue(value.subarray(Math.max(0, start - prior), end + 1 - prior));
+        if (offset > end) {
+          controller.close();
+          await reader.cancel();
+        }
+        return;
+      }
+    },
+    cancel: reason => reader.cancel(reason),
+  });
+  if (typeof FixedLengthStream !== "undefined") {
+    const stream = new FixedLengthStream(end - start + 1);
+    body.pipeTo(stream.writable).catch(() => {}); // Client may cancel on seek.
+    return new Response(stream.readable, { status: 206, headers });
+  }
+  return new Response(body, { status: 206, headers });
 }
 
-async function primaryAsset(request, env, service, path) {
-  if (!["GET", "HEAD"].includes(request.method) ||
-      !/^\/(?:book\.json|pages\/[a-z0-9_-]+\.webp|audio\/[a-z0-9_-]+\.mp3)$/.test(path))
+async function primaryAsset(request, env, service, path, video = false) {
+  const allowed = video
+    ? /^\/[3-6][ab]\/(?:index\.json|u[1-7]-[0-9]{2}\.mp4)$/
+    : /^\/(?:book\.json|pages\/[a-z0-9_-]+\.webp|audio\/[A-Za-z0-9_-]+\.mp3)$/;
+  if (!["GET", "HEAD"].includes(request.method) || !allowed.test(path))
     return fail(404, "地址不存在");
   if (!(await studentSession(request, env.DB, Date.now()))) return expired();
   const headers = new Headers();
   const range = request.headers.get("Range");
   if (range) headers.set("Range", range);
   const file = await service.fetch(new URL(path, request.url).href, { method: request.method, headers });
-  const audio = path.startsWith("/audio/");
-  const res = audio && range && request.method === "GET" && file.status === 200
-    ? await audioRange(file, range)
+  const media = path.startsWith("/audio/") || path.endsWith(".mp4");
+  const res = media && range && request.method === "GET" && file.status === 200
+    ? await mediaRange(file, range)
     : new Response(file.body, file);
-  if (audio) res.headers.set("Accept-Ranges", "bytes");
-  res.headers.set("Cache-Control", path === "/book.json" ? "private, no-store" : "private, max-age=3600");
+  if (media) res.headers.set("Accept-Ranges", "bytes");
+  res.headers.set("Cache-Control", path.endsWith(".json") ? "private, no-store" : "private, max-age=3600");
   res.headers.set("Cross-Origin-Resource-Policy", "same-origin");
   res.headers.set("X-Robots-Tag", "noindex");
   return res;
@@ -97,13 +129,40 @@ async function primaryAsset(request, env, service, path) {
 
 async function handle(request, env) {
   const url = new URL(request.url);
-  const primary = /^\/api\/primary\/(3a|3b|4a|5a|6a)(\/.*)$/.exec(url.pathname);
+  const local = /^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/.test(url.hostname);
+  if (url.protocol === "http:" && !local) {
+    if (request.method === "GET" || request.method === "HEAD") {
+      url.protocol = "https:";
+      return Response.redirect(url.toString(), 301);
+    }
+    return fail(426, "请使用加密网址 https://" + url.host + " 打开");
+  }
+  if (!url.pathname.startsWith("/api/")) {
+    if (!env.ASSETS) return fail(404, "地址不存在");
+    const res = await env.ASSETS.fetch(request);
+    if (
+      url.protocol === "https:" &&
+      (url.pathname === "/" || url.pathname === "/index.html")
+    ) {
+      const headers = new Headers(res.headers);
+      headers.set("Strict-Transport-Security", "max-age=31536000");
+      return new Response(res.body, {
+        status: res.status,
+        statusText: res.statusText,
+        headers,
+      });
+    }
+    return res;
+  }
+  if (url.pathname.startsWith("/api/book-videos/"))
+    return primaryAsset(request, env, env.PRIMARY_VIDEOS, url.pathname.slice("/api/book-videos".length), true);
+  const primary = /^\/api\/primary\/(3a|3b|4a|4b|5a|5b|6a|6b)(\/.*)$/.exec(url.pathname);
   if (primary) return primaryAsset(request, env, env[`PRIMARY_${primary[1].toUpperCase()}`], primary[2]);
   if (url.pathname !== "/api/student") return fail(404, "地址不存在");
   if (
     request.method !== "POST" ||
     request.headers.get("Origin") !== url.origin ||
-    request.headers.get("Content-Type")?.split(";")[0] !== "application/json"
+    request.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase() !== "application/json"
   )
     return fail(403, "请从本站打开");
   if (Number(request.headers.get("Content-Length")) > 1950000)

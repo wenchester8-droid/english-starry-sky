@@ -8,7 +8,7 @@ import { burst } from "../lib/burst";
 import { cue } from "../lib/sound";
 import { go } from "../lib/router";
 import { gap, normalize } from "../lib/text";
-import { answer, advance, buildSession, cutWord, gradeFor, sessionStats } from "../store/session";
+import { answer, advance, buildSession, cutWord, gradeFor, isSessionForBook, sessionStats } from "../store/session";
 import { Rating } from "../store/srs";
 import { store, useStore, type ActiveSession, type QuizKind, type Step } from "../store/store";
 import { EntryView, Highlight } from "../ui/EntryView";
@@ -17,7 +17,9 @@ import { Galaxy } from "../galaxy/Galaxy";
 import { AmbiencePicker } from "../ui/Ambience";
 import { Ring } from "../ui/Ring";
 import { Speak } from "../ui/Speak";
-import { toast } from "../ui/Toast";
+import { achievementToast, toast } from "../ui/Toast";
+import { StudyAchievement, StudyAnswerMark } from "../ui/StudyMarks";
+import "../styles/study-polish.css";
 import { shareSession } from "../ui/shareSession";
 
 export function Learn() {
@@ -27,7 +29,7 @@ export function Learn() {
 
   useEffect(() => {
     const { progress, settings } = store.get();
-    if (!progress.session) {
+    if (!progress.session || !isSessionForBook(progress.session, atlas)) {
       const s = buildSession(atlas, progress, settings);
       if (!s.steps.length) {
         go({ page: "today" }, null, true);
@@ -37,7 +39,8 @@ export function Learn() {
     }
   }, [atlas]);
 
-  const ids = useMemo(() => [...new Set(session?.steps.map((s) => s.id) ?? [])], [session?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const currentSession = isSessionForBook(session, atlas) ? session : null;
+  const ids = useMemo(() => [...new Set(currentSession?.steps.map((s) => s.id) ?? [])], [currentSession?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!ids.length) return;
     let live = true;
@@ -51,9 +54,18 @@ export function Learn() {
 
   useEffect(() => () => stopAudio(), []);
 
-  if (!session || !ready) return <div className="learn learn-loading"><span className="spinner" /></div>;
-  if (session.finished || session.index >= session.steps.length) return <Summary session={session} />;
-  return <Runner session={session} />;
+  if (!currentSession || !ready) return <div className="learn learn-loading"><span className="spinner" /></div>;
+  if (currentSession.finished || currentSession.index >= currentSession.steps.length) return <Summary session={currentSession} />;
+  // A saved cross-book session can resume before its textbook index has arrived.
+  // Do not advance/clear the session or grade with missing choices.
+  const next = currentSession.steps[currentSession.index];
+  if ([next.id, ...(next.kind === "intro" ? [] : next.options ?? [])].some(id => !atlas.byId.has(id))) return (
+    <div className="learn learn-loading" role="status">
+      <p>这道题的词库还未加载，练习进度已保留。请稍候；如提示加载失败，可重试对应册。</p>
+      <button className="btn" onClick={() => go({ page: "today" })}>返回今日</button>
+    </div>
+  );
+  return <Runner session={currentSession} />;
 }
 
 function Runner({ session }: { session: ActiveSession }) {
@@ -119,7 +131,7 @@ function Intro({ step }: { step: Step }) {
     stopAudio();
     if (store.get().settings.sfx) void cue("flip");
     const undo = cutWord(step.id);
-    toast(`「${entry.w}」已标为熟词，7 天后抽查`, "ok", { label: "撤销", run: undo });
+    achievementToast(`「${entry.w}」已标为熟词，7 天后抽查`, { label: "撤销", run: undo });
   };
   useKeys({ Enter: next, " ": next });
   if (!entry) return <span className="spinner" />;
@@ -179,7 +191,7 @@ function Quiz({ step, session }: { step: Step & { kind: QuizKind }; session: Act
       }
       if (settings.sfx) void cue(correct ? "correct" : "wrong");
       answer(atlas, step, correct, gradeFor(step.kind, correct, ms, hints > 0), value);
-      if (checkingCut) toast(correct ? "抽查通过，已掌握" : "已恢复智能复习", correct ? "ok" : "info");
+      if (checkingCut) { if (correct) achievementToast("抽查通过，已掌握"); else toast("已恢复智能复习", "info"); }
       spoken.current = entry ? play(atlas.audio(entry, settings.accent), entry.w, settings.accent) : null;
     },
     [pending, elapsed, settings, atlas, step, hints, entry],
@@ -390,7 +402,7 @@ function Feedback({ entry, refw, correct, onNext, spoken }: { entry: Entry; refw
       <div className="feedback-inner">
         <Illustration src={atlas.img(entry, "thumb")} word={entry.w} topic={refw.topic} className="feedback-art" />
         <div className="feedback-text">
-          <p className="feedback-verdict">{correct ? "答对了" : "没关系，记住它"}</p>
+          <p className="feedback-verdict"><span className="study-verdict-row"><StudyAnswerMark correct={correct} />{correct ? "答对了" : "没关系，记住它"}</span></p>
           <p className="feedback-word">
             <b lang="en">{entry.w}</b>
             <span className="ipa">{entry.uk || entry.us}</span>
@@ -444,7 +456,7 @@ function Summary({ session }: { session: ActiveSession }) {
           <Galaxy mode="mini" highlight={words.map((w) => w.id)} ignite />
           <p>今天点亮了 {words.length} 颗星</p>
         </div>
-        <p className="eyebrow">这一程结束了</p>
+        <p className="eyebrow study-completion-title"><StudyAchievement trophy animate={!!session.finished && Date.now() - session.finished < 6000} />这一程结束了</p>
         <h1 className="display">{stats.accuracy >= 90 ? "漂亮的一程。" : stats.accuracy >= 60 ? "稳稳向前。" : "错过的，会再相遇。"}</h1>
         <div className="summary-stats">
           <Ring value={stats.accuracy / 100} size={128} tone={stats.accuracy >= 60 ? "sage" : "terra"}>

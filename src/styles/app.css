@@ -646,6 +646,31 @@ code {
   align-items: center;
   gap: 4px;
 }
+.contact-btn {
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--ink-2);
+  white-space: nowrap;
+  flex: none;
+  margin-right: 4px;
+  transition: background-color 0.2s, color 0.2s, transform 0.25s var(--spring);
+}
+.contact-btn .contact-ico {
+  display: none;
+}
+.contact-btn:hover {
+  background: var(--paper-2);
+  color: var(--ink);
+}
+.contact-btn:active {
+  transform: scale(0.94);
+}
 .search-pill {
   display: none;
   align-items: center;
@@ -686,6 +711,19 @@ code {
   .search-pill span,
   .search-pill kbd {
     display: none;
+  }
+  .contact-btn {
+    order: 99;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    margin: 0;
+  }
+  .contact-btn .contact-label {
+    display: none;
+  }
+  .contact-btn .contact-ico {
+    display: block;
   }
   .hide-sm {
     display: none;
@@ -6815,10 +6853,10 @@ a:hover .mark-needle,
   .topbar { padding-inline: 10px; gap: 4px; }
   .topbar .book-switch { margin-left: 0; }
   .topbar-tools { gap: 0; }
-  .topbar-tools .icon-btn, .topbar-tools .search-pill { width: 36px; }
+  .topbar-tools .icon-btn, .topbar-tools .search-pill, .topbar-tools .contact-btn { width: 36px; }
 }
 @media (max-width: 349px) {
-  .topbar-tools .icon-btn, .topbar-tools .search-pill { width: 32px; }
+  .topbar-tools .icon-btn, .topbar-tools .search-pill, .topbar-tools .contact-btn { width: 32px; }
 }
 @media (min-width: 760px) and (max-width: 829px) {
   .topbar .topnav a { padding-inline: 6px; }
@@ -7148,6 +7186,11 @@ a:hover .mark-needle,
 /* 管理员微信二维码：注册页「没有邀请码？」、设置中心「意见反馈」（和小程序一样） */
 .admin-contact { display: grid; justify-items: center; gap: 8px; justify-self: stretch; padding: 16px; border-radius: var(--r); background: var(--paper-2); text-align: center; }
 .admin-contact img { width: 200px; max-width: 70%; height: auto; border-radius: 12px; background: #fff; }
+.sheet.contact-sheet { max-width: 380px; }
+.contact-modal { display: grid; justify-items: center; gap: 14px; text-align: center; padding-top: 6px; }
+.contact-modal h2 { margin: 0; font: 700 20px/1.3 var(--serif); color: var(--ink); }
+.contact-modal img { width: 240px; max-width: 82%; height: auto; border-radius: 16px; background: #fff; box-shadow: var(--shadow-sm); }
+.contact-modal .admin-how { line-height: 1.6; text-wrap: balance; }
 .admin-tip { margin: 0; font-size: 17px; line-height: 1.6; color: var(--ink-2); }
 .admin-tip b { color: var(--ink); }
 .admin-how { margin: 0; font-size: 14px; color: var(--ink-3); }

@@ -9,6 +9,7 @@ const MIME: Record<string, string> = {
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
   ".png": "image/png",
+  ".mp4": "video/mp4",
   ".mp3": "audio/mpeg",
 };
 
@@ -19,7 +20,7 @@ function servePrimaryDir(prefix: string, dir: string) {
     if (!cleanUrl.startsWith(prefix)) return next();
     const rel = decodeURIComponent(cleanUrl.slice(prefix.length)).replace(/^\/+/, "");
     const filePath = resolve(root, rel);
-    if (!filePath.startsWith(root) || !existsSync(filePath) || !statSync(filePath).isFile()) {
+    if (!filePath.startsWith(root + "/") || !existsSync(filePath) || !statSync(filePath).isFile()) {
       res.statusCode = 404;
       return res.end("Not Found");
     }
@@ -61,11 +62,15 @@ export default defineConfig({
     {
       name: "primary-local-assets",
       configureServer(server) {
+        server.middlewares.use(servePrimaryDir("/_book-videos/", "./local/book-videos"));
         server.middlewares.use(servePrimaryDir("/_primary1/primary/3a/", "./local/primary/3a/full"));
         server.middlewares.use(servePrimaryDir("/_primary1/primary/3b/", "./local/primary/3b/full"));
         server.middlewares.use(servePrimaryDir("/_primary1/primary/4a/", "./local/primary/4a/full"));
+        server.middlewares.use(servePrimaryDir("/_primary1/primary/4b/", "./local/primary/4b/full"));
         server.middlewares.use(servePrimaryDir("/_primary2/primary/5a/", "./local/primary/5a/full"));
+        server.middlewares.use(servePrimaryDir("/_primary2/primary/5b/", "./local/primary/5b/full"));
         server.middlewares.use(servePrimaryDir("/_primary2/primary/6a/", "./local/primary/6a/full"));
+        server.middlewares.use(servePrimaryDir("/_primary2/primary/6b/", "./local/primary/6b/full"));
         server.middlewares.use(servePrimaryDir("/_primary1/", "./primary1/public"));
         server.middlewares.use(servePrimaryDir("/_primary2/", "./primary2/public"));
       },
@@ -73,8 +78,11 @@ export default defineConfig({
         server.middlewares.use(servePrimaryDir("/_primary1/primary/3a/", "./local/primary/3a/full"));
         server.middlewares.use(servePrimaryDir("/_primary1/primary/3b/", "./local/primary/3b/full"));
         server.middlewares.use(servePrimaryDir("/_primary1/primary/4a/", "./local/primary/4a/full"));
+        server.middlewares.use(servePrimaryDir("/_primary1/primary/4b/", "./local/primary/4b/full"));
         server.middlewares.use(servePrimaryDir("/_primary2/primary/5a/", "./local/primary/5a/full"));
+        server.middlewares.use(servePrimaryDir("/_primary2/primary/5b/", "./local/primary/5b/full"));
         server.middlewares.use(servePrimaryDir("/_primary2/primary/6a/", "./local/primary/6a/full"));
+        server.middlewares.use(servePrimaryDir("/_primary2/primary/6b/", "./local/primary/6b/full"));
         server.middlewares.use(servePrimaryDir("/_primary1/", "./primary1/public"));
         server.middlewares.use(servePrimaryDir("/_primary2/", "./primary2/public"));
       },

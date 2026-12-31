@@ -1,8 +1,8 @@
 {
   "name": "english-starry-sky",
-  "version": "2.12.1",
+  "version": "3.1.2",
   "type": "module",
-  "description": "英语星空：人教版初中英语单词、课文点读、语法考点、主题皮肤、中考真题练习与小学点读前端",
+  "description": "英语星空：人教版小学八册电子课本点读与视频前端 + 初中五册单词插画、课文点读、语法考点、河南中考真题与十套主题皮肤",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "tsc -b && vite build",

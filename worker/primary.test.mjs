@@ -63,7 +63,7 @@ test("三下单独读取私有教材，未登录不能读取", async () => {
   assert.deepEqual(await (await worker.fetch(new Request(url, { headers }), env)).json(), { id: "3b" });
 });
 
-for (const id of ["5a", "6a"]) {
+for (const id of ["4b", "5a", "5b", "6a", "6b"]) {
   test(`${id} 登录后只读取对应的私有教材`, async () => {
     const url = `https://example.org/api/primary/${id}/book.json`;
     const env = {
@@ -75,3 +75,36 @@ for (const id of ["5a", "6a"]) {
     assert.deepEqual(await (await worker.fetch(new Request(url, { headers }), env)).json(), { id });
   });
 }
+
+test("课本视频目录和分段播放必须登录，不能读取未开放的文件", async () => {
+  const env = {
+    DB: { prepare: () => ({ bind: () => ({ first: async () => ({ student: "test" }) }) }) },
+    PRIMARY_VIDEOS: { fetch: async (url, init) => {
+      const path = new URL(url).pathname;
+      if (path === "/3a/index.json") return Response.json({});
+      assert.equal(path, "/3a/u1-02.mp4");
+      return new Response(init.method === "HEAD" ? null : "0123456789", {
+        headers: { "Content-Type": "video/mp4", "Content-Length": "10" },
+      });
+    } },
+  };
+  const get = (path, range, auth = true, method = "GET") => {
+    const headers = new Headers();
+    if (auth) headers.set("Cookie", "__Host-student=" + "a".repeat(64));
+    if (range) headers.set("Range", range);
+    return worker.fetch(new Request("https://example.org/api/book-videos/" + path, { headers, method }), env);
+  };
+  const video = "3a/u1-02.mp4";
+  assert.equal((await get("3a/index.json", null, false)).status, 401);
+  assert.equal((await get(video, "bytes=0-1", false)).status, 401);
+  assert.equal((await get("3a/index.json")).headers.get("Cache-Control"), "private, no-store");
+  assert.equal((await get("3a/other.mp4")).status, 404);
+  assert.equal((await get(video, null, true, "HEAD")).headers.get("Content-Length"), "10");
+  for (const [range, result] of [["0-1", "01"], ["3-6", "3456"], ["-2", "89"], ["7-", "789"]]) {
+    const res = await get(video, "bytes=" + range);
+    assert.equal(res.status, 206);
+    assert.equal(res.headers.get("Content-Type"), "video/mp4");
+    assert.equal(await res.text(), result);
+  }
+  assert.equal((await get(video, "bytes=15-")).status, 416);
+});

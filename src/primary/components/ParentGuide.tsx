@@ -1,6 +1,6 @@
 import { Check, ChevronRight, Drama, Eraser, Headphones, LogOut, Mic, Pointer, Volume2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { pageStatus, total } from "../progress";
+import { clipStats, pageStatus, total } from "../progress";
 import { primaryAudio } from "../audio";
 import {
   DAILY_TASKS,
@@ -43,7 +43,9 @@ export function ParentGuide({
   const sections = book.units.filter(u => u.ready);
   const rec = getDayRecord(progress, today);
   const streak = primaryStreak(progress, today);
-  const remainMins = DAILY_TASKS.filter((t) => !rec.tasks.includes(t.id)).reduce((s, t) => s + t.minutes, 0);
+  const doneToday = (id: string) => !!rec.bookTasks?.includes(book.id + ":" + id);
+  const doneCount = DAILY_TASKS.filter(t => doneToday(t.id)).length;
+  const remainMins = DAILY_TASKS.filter((t) => !doneToday(t.id)).reduce((s, t) => s + t.minutes, 0);
 
   useEffect(() => {
     return () => {
@@ -62,26 +64,21 @@ export function ParentGuide({
   }, [book]);
 
   const watchList = useMemo(() => {
-    const ids = new Set([...Object.keys(progress.errors), ...Object.keys(progress.taps)]);
-    return Array.from(ids)
-      .map((id) => {
-        const meta = clipMap.get(id);
-        if (!meta) return null;
-        const errs = progress.errors[id] ?? 0;
-        const taps = progress.taps[id] ?? 0;
+    return Array.from(clipMap, ([id, meta]) => {
+        const { errs, taps } = clipStats(progress, book.id, id);
         const score = errs * 4 + (taps >= 3 ? taps : 0);
         return score > 0 ? { ...meta, errs, taps, score } : null;
       })
       .filter((x): x is NonNullable<typeof x> => !!x)
       .sort((a, b) => b.score - a.score)
       .slice(0, 6);
-  }, [clipMap, progress.errors, progress.taps]);
+  }, [clipMap, book.id, progress]);
 
   const count = (key: string) => total(progress, book.id + ":" + key);
   const seconds = count("time:" + today);
-  const pagesToday = book.pages.filter(p => rec.pages.includes(p.id)).map(p => p.pageNo);
+  const pagesToday = book.pages.filter(p => rec.pages.includes(book.id + ":" + p.id)).map(p => p.pageNo);
   const pageLabel = (n: number) => n ? `第 ${n} 页` : "目录";
-  const lastPage = book.pages.find((p) => p.id === (progress.marks[book.id]?.page ?? progress.lastPage)) ?? book.pages.find(p => p.pageNo === 4) ?? book.pages[2] ?? book.pages[0];
+  const lastPage = book.pages.find((p) => p.id === (progress.marks[book.id]?.page ?? (progress.lastBook === book.id ? progress.lastPage : undefined))) ?? book.pages.find(p => p.pageNo === 4) ?? book.pages[2] ?? book.pages[0];
   const unit = book.units.find(u => u.id === lastPage.unitId) ?? book.units[0];
   const [logUnit, setLogUnit] = useState(unit.id);
   const tasks = DAILY_TASKS.map(task => {
@@ -96,7 +93,7 @@ export function ParentGuide({
     const savedAt = (id: string) => progress.steps[book.id + ":" + id + ":" + task.id]?.at ?? 0;
     const recent = available.filter(p => savedAt(p.id)).sort((a,b) => savedAt(b.id) - savedAt(a.id))[0];
     const page = recent ?? available.find(p => p.id === lastPage.id) ?? available[0];
-    return { ...task, page, done: rec.tasks.includes(task.id) };
+    return { ...task, page, done: doneToday(task.id) };
   }).sort((a, b) => Number(a.done) - Number(b.done));
   const items = Array.from(clipMap.values()).filter(x => x.clip.kind === "item" && x.clip.box);
   const currentItems = items.filter(x => x.pageId.startsWith(unit.id + "-"));
@@ -135,10 +132,10 @@ export function ParentGuide({
       <section className="p-card p-plan">
         <div className="p-section-head">
           <h2 className="p-section-title">{remainMins ? "一起练一练" : "今天都完成了"}</h2>
-          <span className="p-badge-pill is-ok">已完成 {rec.tasks.length} / {tasks.length}</span>
+          <span className="p-badge-pill is-ok">已完成 {doneCount} / {tasks.length}</span>
         </div>
         <div className="p-track" aria-hidden="true">
-          {tasks.map((task, i) => <i key={task.id} className={i < rec.tasks.length ? "filled" : ""} />)}
+          {tasks.map((task, i) => <i key={task.id} className={i < doneCount ? "filled" : ""} />)}
         </div>
         <div>
           {tasks.map(({ id, page, title, desc, done }, i) => {
@@ -196,7 +193,7 @@ export function ParentGuide({
               const roles = page.clips.filter(c => c.role && count("role:" + c.id))
                 .map(c => c.role + " " + count("role:" + c.id) + " 次");
               const level = [4,3,2].find(n => count("level:" + page.id + "-" + n));
-              const wrong = page.clips.reduce((n,c) => n + (progress.errors[c.id] ?? 0), 0);
+              const wrong = page.clips.reduce((n,c) => n + clipStats(progress, book.id, c.id).errs, 0);
               const right = sum("right");
               return <button key={page.id} onClick={() => onStartTask(page.id, "read")}>
                 <b>{page.pageNo > 0 ? `第 ${page.pageNo} 页 · ` : ""}{page.title}</b> <span>{pageStatus(progress, book.id, [page])} ›</span>

@@ -1,3 +1,5 @@
+import { duringActivity } from "../lib/updateGuard";
+import { duck } from "../lib/sound";
 import type { PrimaryClip } from "./types";
 
 /**
@@ -9,6 +11,7 @@ import type { PrimaryClip } from "./types";
 class PrimaryAudioEngine {
   private pool = new Map<string, HTMLAudioElement>();
   private active: HTMLAudioElement | null = null;
+  get isPlaying() { return this.active !== null; }
   private raf = 0;
   private token = 0;
   private settleActive: ((completed: boolean) => void) | null = null;
@@ -24,8 +27,10 @@ class PrimaryAudioEngine {
   }
 
   private sequenceSpeed = 1;
+  private activeRate = 1;
   setSpeed(rate: number) {
     this.sequenceSpeed = rate;
+    this.activeRate = rate;
     if (this.active) this.active.playbackRate = rate;
   }
 
@@ -37,6 +42,7 @@ class PrimaryAudioEngine {
       this.active.onerror = null;
       this.active.pause();
       this.active = null;
+      duck(false);
     }
     const settle = this.settleActive;
     this.settleActive = null;
@@ -45,44 +51,72 @@ class PrimaryAudioEngine {
 
   /** 返回 true 表示自然播完，false 表示被中途打断或失败 */
   playClip(clip: PrimaryClip, rate = 1): Promise<boolean> {
+    return duringActivity(() => this.runClip(clip, rate));
+  }
+  private runClip(clip: PrimaryClip, rate: number): Promise<boolean> {
     this.stop();
     const myToken = this.token;
     const el = this.getEl(clip.audio);
     this.active = el;
+    this.activeRate = rate;
+    duck(true);
 
     const start = Math.max(0, clip.start ?? 0);
     const end = clip.end;
 
     return new Promise<boolean>((resolve) => {
       let done = false;
+      let begun = false;
+      let lastTime = start;
+      let lastProgress = performance.now();
+      const stallMs = 12000;
+      let watchdog: ReturnType<typeof setInterval>;
+      let onMeta: () => void;
+      let beginAfterSeek: () => void;
+
+      const completeRange = () => end === undefined || el.currentTime >= end - 0.10;
       const finish = (completed: boolean) => {
         if (done) return;
         done = true;
+        clearInterval(watchdog);
         cancelAnimationFrame(this.raf);
         el.onended = null;
         el.onerror = null;
+        el.removeEventListener("loadedmetadata", onMeta);
+        el.removeEventListener("seeked", beginAfterSeek);
         if (this.active === el) {
           el.pause();
           this.active = null;
+          duck(false);
         }
         if (this.settleActive === finish) this.settleActive = null;
+        // 真正失败的资源不能留在缓存中；下一次明确重试重新建立 Audio。
+        // 用户主动停止/切句时 token 已更改，保留正常缓存。
+        if (!completed && myToken === this.token && this.pool.get(clip.audio) === el) {
+          this.pool.delete(clip.audio);
+          el.removeAttribute("src");
+          el.load();
+        }
         resolve(completed);
       };
       this.settleActive = finish;
-
       const watch = () => {
         if (done || myToken !== this.token) return finish(false);
-        if (!el.seeking && end !== undefined && el.currentTime >= end - 0.025) {
-          return finish(true);
+        if (!el.seeking && Math.abs(el.currentTime - lastTime) > 0.015) {
+          lastTime = el.currentTime;
+          lastProgress = performance.now();
         }
-        if (el.ended) return finish(true);
+        if (!el.seeking && end !== undefined && el.currentTime >= end - 0.025) return finish(true);
+        if (el.ended) return finish(completeRange());
         this.raf = requestAnimationFrame(watch);
       };
 
-      const beginAfterSeek = () => {
+      beginAfterSeek = () => {
         if (done || myToken !== this.token) return finish(false);
-        el.onended = () => finish(true);
-        el.onerror = () => finish(false);
+        if (begun) return;
+        begun = true;
+        lastProgress = performance.now();
+        el.onended = () => finish(completeRange());
         el.play()
           .then(() => {
             if (done || myToken !== this.token) return finish(false);
@@ -90,42 +124,35 @@ class PrimaryAudioEngine {
           })
           .catch(() => finish(false));
       };
-
       const seekAndPlay = () => {
         if (done || myToken !== this.token) return finish(false);
         try {
-          el.playbackRate = rate;
-          if (Math.abs(el.currentTime - start) > 0.04) {
+          if (!Number.isFinite(el.duration) || start >= el.duration || (end !== undefined && end > el.duration + 0.10)) return finish(false);
+          el.playbackRate = this.activeRate;
+          if (Math.abs(el.currentTime - start) > 0.04 || el.ended) {
             el.addEventListener("seeked", beginAfterSeek, { once: true });
             el.currentTime = start;
-            // 若浏览器同步完成 seek 且未触发 seeked，加一个小兜底检查
             if (!el.seeking) {
               el.removeEventListener("seeked", beginAfterSeek);
               beginAfterSeek();
             }
             return;
           }
-        } catch {
-          /* ignore */
-        }
+        } catch { return finish(false); }
         beginAfterSeek();
       };
-
-      if (el.readyState >= 1) {
+      onMeta = () => {
+        el.removeEventListener("loadedmetadata", onMeta);
         seekAndPlay();
-      } else {
-        const onMeta = () => {
-          el.removeEventListener("loadedmetadata", onMeta);
-          el.removeEventListener("error", onErr);
-          seekAndPlay();
-        };
-        const onErr = () => {
-          el.removeEventListener("loadedmetadata", onMeta);
-          el.removeEventListener("error", onErr);
-          finish(false);
-        };
+      };
+      el.onerror = () => finish(false);
+      watchdog = setInterval(() => {
+        if (!done && performance.now() - lastProgress >= stallMs) finish(false);
+      }, 1000);
+      if (el.error) return finish(false);
+      if (el.readyState >= 1) seekAndPlay();
+      else {
         el.addEventListener("loadedmetadata", onMeta);
-        el.addEventListener("error", onErr);
         el.load();
       }
     });
@@ -133,10 +160,14 @@ class PrimaryAudioEngine {
 
   /** 播放本机录音 Blob URL，纳入统一停播管控 */
   playUrl(url: string): Promise<boolean> {
+    return duringActivity(() => this.runUrl(url));
+  }
+  private runUrl(url: string): Promise<boolean> {
     this.stop();
     const myToken = this.token;
     const el = new Audio(url);
     this.active = el;
+    duck(true);
 
     return new Promise<boolean>((resolve) => {
       let done = false;
@@ -148,6 +179,7 @@ class PrimaryAudioEngine {
         if (this.active === el) {
           el.pause();
           this.active = null;
+          duck(false);
         }
         if (this.settleActive === finish) this.settleActive = null;
         resolve(completed);
@@ -160,7 +192,10 @@ class PrimaryAudioEngine {
     });
   }
 
-  async playSequence(
+  playSequence(clips: PrimaryClip[], rate: number, onStep: (index: number) => void, onHeard?: (index: number) => void) {
+    return duringActivity(() => this.runSequence(clips, rate, onStep, onHeard));
+  }
+  private async runSequence(
     clips: PrimaryClip[],
     rate: number,
     onStep: (index: number) => void,
@@ -229,6 +264,7 @@ export class LocalVoiceRecorder {
       if (e.data.size > 0) this.chunks.push(e.data);
     };
     this.startedAt = Date.now();
+    duck(true);
     this.recorder.start();
   }
 
@@ -251,6 +287,7 @@ export class LocalVoiceRecorder {
   }
 
   cleanup() {
+    const active = !!(this.recorder || this.stream);
     if (this.recorder && this.recorder.state !== "inactive") {
       try {
         this.recorder.onstop = null;
@@ -263,6 +300,7 @@ export class LocalVoiceRecorder {
       this.stream = null;
     }
     this.chunks = [];
+    if (active) duck(false);
   }
 }
 

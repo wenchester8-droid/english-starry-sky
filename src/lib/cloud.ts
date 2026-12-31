@@ -2,8 +2,9 @@ import { useSyncExternalStore } from "react";
 import { mergePrimary } from "../primary/progress";
 import { sanitizePrimaryProgress } from "../primary/types";
 import { flush, onEdit, sanitizeProgress, sanitizeSettings, store } from "../store/store";
-import { exportQa, openStudentQa, onQaChange } from "../pages/Points";
+import { exportQa, openStudentQa, onQaChange } from "../store/qa";
 import { datasetId, legacyRecord, recoveredKey } from "./recovery";
+import { loginStagePatch, type LoginStage } from "./loginStage";
 
 // 独立 Mac 助手仍使用本机模式。
 export const CLOUD_ENV = "";
@@ -156,7 +157,16 @@ export async function enter(
   name: string,
   pass: string,
   restore: boolean,
+  stage?: LoginStage | null,
 ) {
+  if (
+    typeof location !== "undefined" &&
+    location.protocol === "http:" &&
+    !/^(localhost|127\.0\.0\.1|0\.0\.0\.0|192\.168\.|10\.)/.test(location.hostname)
+  ) {
+    location.replace("https:" + location.href.slice(5));
+    throw new CloudError("正在切换到安全连接，请稍候重新登录");
+  }
   const record = restore ? legacyRecord() : null;
   if (restore && !record) throw new CloudError("本机记录已变化，请刷新后重试");
   const r = (await callApi({
@@ -181,6 +191,17 @@ export async function enter(
   local("qishang:account", null);
   open(r);
   local("student:active", r.code);
+  // Explicit login preference is applied only after the real login (including
+  // WeChat's session check) and any legacy-record recovery have succeeded.
+  // Registration, automatic session refresh and login without a choice retain
+  // their original behavior. Reset the URL so an old book share link cannot
+  // override the explicitly chosen stage.
+  if (action === "login" && stage) {
+    const { settings, progress } = store.get();
+    const patch = loginStagePatch(stage, settings, progress.primary?.lastBook);
+    history.replaceState(history.state, "", "#/");
+    if (patch) store.settings(patch);
+  }
 }
 
 export async function changePassword(current: string, pass: string) {

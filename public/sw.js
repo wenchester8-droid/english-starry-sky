@@ -24,6 +24,8 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET" || req.headers.has("range")) return;
   const url = new URL(req.url);
   if (url.origin !== location.origin || url.pathname.startsWith("/api/")) return;
+  // 站点发现文件不能读取之前 SPA 回退留下的离线首页。
+  if (url.pathname === "/robots.txt" || url.pathname === "/sitemap.xml") return;
   // 版本号文件每次都要问服务器，不能用缓存（见 src/lib/update.ts）
   if (url.pathname.endsWith("/version.json") || url.pathname.endsWith("/manifest.webmanifest")) return;
   const isShell = req.mode === "navigate" || url.pathname.endsWith("/index.json") || url.pathname.endsWith("/book.json");
@@ -31,7 +33,10 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          if (res.ok) caches.open(SHELL).then((c) => c.put(req, res.clone()));
+          if (res.ok) {
+            const copy = res.clone();
+            event.waitUntil(caches.open(SHELL).then(c => c.put(req, copy)).catch(() => {}));
+          }
           return res;
         })
         .catch(() => caches.match(req).then((hit) => hit || caches.match(new URL("./", self.registration.scope).href))),

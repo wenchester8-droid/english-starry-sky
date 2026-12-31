@@ -24,8 +24,8 @@ export function ReadingSky() {
       </svg>
       <svg className="pb-horizon" viewBox="0 0 1440 240" preserveAspectRatio="none">
         <path d="M0 73Q42 30 63 86Q108 68 128 111Q220 103 233 172H1175Q1216 78 1283 102Q1322 47 1360 85Q1396 27 1440 46V240H0Z" fill="#fffdf3"/>
-        <path d="M0 117Q89 118 225 198T613 240H0ZM1440 112Q1339 116 1235 189T890 240H1440Z" fill="#dcead3"/>
-        <path d="M0 203Q127 109 328 240H0ZM1440 188Q1292 124 1120 240H1440Z" fill="#b7daca"/>
+        <path d="M0 117Q89 118 225 198T613 240H0ZM1440 112Q1339 116 1235 189T890 240H1440Z" fill="#bdd6e5"/>
+        <path d="M0 203Q127 109 328 240H0ZM1440 188Q1292 124 1120 240H1440Z" fill="#8eb3cd"/>
       </svg>
     </div>
   );

@@ -7,29 +7,33 @@ import {
   HeartHandshake,
   Bookmark,
   CircleCheck,
-  Star,
   User,
   Volume2,
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { BOOKS, bookById } from "../lib/books";
 import { logout, queuePrimaryEdit, save, resolveConflict, useAccount, useSync } from "../lib/cloud";
+import { transition } from "../lib/motion";
 import { cue } from "../lib/sound";
 import { dayKey, exportBackup, store, useStore } from "../store/store";
-import { FeedbackPanel } from "../ui/AdminContact";
+import { ContactButton, FeedbackPanel } from "../ui/AdminContact";
 import { AccountBar } from "../ui/AccountBar";
+import { AmbiencePicker } from "../ui/Ambience";
 import { PageSlider, pageLabel } from "./components/PageSlider";
+import { PrimaryAbout } from "./components/PrimaryAbout";
 import { ReadingRecord } from "./components/ReadingRecord";
 import { Logo } from "../ui/Logo";
-import { Toasts, toast } from "../ui/Toast";
+import { Toasts, achievementToast, toast } from "../ui/Toast";
 import { primaryAudio } from "./audio";
 import { BookStage, resolveVisiblePages } from "./components/BookStage";
 import { ParentGuide } from "./components/ParentGuide";
 import { Treasure } from "./components/Treasure";
-import { loadPrimaryBook } from "./loader";
+import { loadPrimaryBook, primaryAssetRoot } from "./loader";
 import { deviceId, pageStatus, study, type StudyEvent } from "./progress";
 import "./styles.css";
+import "./picturebook.css";
 import {
   EMPTY_PRIMARY,
   PRIMARY_BOOKS,
@@ -69,6 +73,60 @@ const NAV_ITEMS: { id: PrimaryRoute; href: string; label: string; icon: typeof B
   { id: "me", href: "#/me", label: "我的", icon: User },
 ];
 
+const PRIMARY_COVERS: Record<string, string> = {
+  "3b": "cover-7b",
+  "4a": "cover-8a",
+  "4b": "cover-8b",
+  "5a": "cover-9",
+  "5b": "cover-8b",
+  "6a": "cover-8a",
+  "6b": "cover-8b",
+};
+
+/** 切册时 PrimaryApp 会按册号重新挂载，暂存目标册号以在新实例里播放 1:1 换册过场 */
+let pendingFlipBook: string | null = null;
+
+function PrimaryBookFlip({ id, book, onDone }: { id: string; book: PrimaryBook | null; onDone: () => void }) {
+  const ready = book?.id === id;
+  const [leaving, setLeaving] = useState(false);
+  const [noImg, setNoImg] = useState(false);
+  const done = useRef(onDone);
+  done.current = onDone;
+  const name = primaryBookMeta(id).name;
+  const unitCount = ready ? book.units.filter((u) => u.ready && u.number > 0).length : 0;
+
+  useEffect(() => {
+    const quiet = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const t1 = setTimeout(() => setLeaving(true), quiet ? 700 : 1150);
+    const t2 = setTimeout(() => done.current(), quiet ? 900 : 1450);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, []);
+
+  return createPortal(
+    <div className={`book-flip ${leaving ? "is-leaving" : ""}`} role="status" aria-live="polite" onClick={() => done.current()}>
+      <div className={`book-flip-cover ${noImg ? (PRIMARY_COVERS[id] ?? "") : "has-img"}`}>
+        {noImg ? (
+          <>
+            <small>人教版 · 英语</small>
+            <b>{name}</b>
+          </>
+        ) : (
+          <img src={primaryAssetRoot(id) + "pages/cover.webp"} alt={`人教版英语${name}课本封面`} onError={() => setNoImg(true)} />
+        )}
+        <span className="book-flip-spine" aria-hidden="true" />
+      </div>
+      <p className="book-flip-tip">
+        <b>已切换到{name}</b>
+        <small>{ready ? `${book.pages.length} 页 · ${unitCount} 个单元` : "正在翻开…"}</small>
+      </p>
+    </div>,
+    document.body,
+  );
+}
+
 export function PrimaryApp({ sampleBook }: { sampleBook?: PrimaryBook }) {
   const account = useAccount();
   const sync = useSync();
@@ -93,6 +151,17 @@ export function PrimaryApp({ sampleBook }: { sampleBook?: PrimaryBook }) {
   const [tocOpen, setTocOpen] = useState(false);
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const switcherRef = useRef<HTMLDivElement>(null);
+  const [flipBook, setFlipBook] = useState<string | null>(() => {
+    const target = pendingFlipBook === bookId ? pendingFlipBook : null;
+    pendingFlipBook = null;
+    return target;
+  });
+  const [pulse, setPulse] = useState(0);
+  const flipDone = useCallback(() => {
+    setFlipBook(null);
+    window.scrollTo({ top: 0 });
+    setPulse((n) => n + 1);
+  }, []);
 
   const [wideLandscape, setWideLandscape] = useState<boolean>(canAutoSpread);
   const [preferSpread, setPreferSpread] = useState<boolean>(true);
@@ -114,13 +183,19 @@ export function PrimaryApp({ sampleBook }: { sampleBook?: PrimaryBook }) {
   }, [bookId]);
 
   // 同步原站哈希网址（#/、#/treasure、#/parent、#/me、#/about）
+  const routeRef = useRef(route);
+  routeRef.current = route;
   useEffect(() => {
     const onHash = () => {
       const parsed = parsePrimaryHash(location.hash);
       primaryAudio.stop();
-      setPlayMode("read");
-      setRoute(parsed.route);
-      if (parsed.page) setPageId(parsed.page);
+      const apply = () => {
+        setPlayMode("read");
+        setRoute(parsed.route);
+        if (parsed.page) setPageId(parsed.page);
+      };
+      if (parsed.route !== routeRef.current) transition(apply);
+      else apply();
     };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
@@ -128,13 +203,20 @@ export function PrimaryApp({ sampleBook }: { sampleBook?: PrimaryBook }) {
 
   const navigate = useCallback((nextRoute: PrimaryRoute, nextPage?: string) => {
     primaryAudio.stop();
-    setPlayMode("read");
     if (nextRoute !== "book") void save();
-    setRoute(nextRoute);
-    if (nextPage) setPageId(nextPage);
     const targetHash = buildPrimaryHash(nextRoute, nextPage ?? (nextRoute === "book" ? pageId : undefined));
     if (location.hash !== targetHash) {
       history.pushState(null, "", targetHash);
+    }
+    const apply = () => {
+      setPlayMode("read");
+      setRoute(nextRoute);
+      if (nextPage) setPageId(nextPage);
+    };
+    if (nextRoute !== routeRef.current) {
+      transition(apply);
+    } else {
+      apply();
     }
     if (nextRoute !== "book") window.scrollTo({ top: 0 });
   }, [pageId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -248,10 +330,25 @@ export function PrimaryApp({ sampleBook }: { sampleBook?: PrimaryBook }) {
       const hash = buildPrimaryHash("book", page.id);
       if (location.hash !== hash) history.replaceState(null, "", hash);
     }
-    if (earned) toast("太棒了，点亮 1 颗今日小星星 ⭐", "ok");
+    if (earned) achievementToast("太棒了，点亮 1 颗今日小星星 ⭐");
     if (!prev.stickers.includes(unit.sticker.id) && next.stickers.includes(unit.sticker.id)) {
-      toast("恭喜解锁 " + unit.sticker.name + unit.sticker.emoji, "ok");
+      achievementToast("恭喜解锁 " + unit.sticker.name + unit.sticker.emoji);
     }
+  };
+
+  const selectBook = (id: string) => {
+    setSwitcherOpen(false);
+    if (id === bookId) return openPage(pageId);
+    primaryAudio.stop();
+    const next = progress.marks[id]?.page ?? "u1-p04";
+    pendingFlipBook = id;
+    setBook(null);
+    setPageId(next);
+    setRoute("book");
+    setPlayMode("read");
+    history.replaceState(null, "", buildPrimaryHash("book", next));
+    store.settings({ book: id });
+    if (sfxEnabled) void cue("book");
   };
 
   const switchToJunior = () => {
@@ -324,13 +421,12 @@ export function PrimaryApp({ sampleBook }: { sampleBook?: PrimaryBook }) {
 
   return (
     <div className={`app pb-app ${route === "book" ? "is-book-view" : ""}`} data-reading={route === "book" && focus || undefined}>
-      {/* 沿用「英语星空」原站顶栏结构：Logo + 选册菜单 + 主导航 + 工具区 */}
       <header className="topbar">
         <div className="topbar-brand">
           <a
             className="topbar-logo"
             href="#/"
-            aria-label="课本首页"
+            aria-label="首页"
             onClick={(e) => {
               e.preventDefault();
               navigate("book");
@@ -338,10 +434,10 @@ export function PrimaryApp({ sampleBook }: { sampleBook?: PrimaryBook }) {
           >
             <Logo compact />
           </a>
-
           <div className="book-switch" ref={switcherRef}>
             <button
-              className="book-switch-btn"
+              key={pulse}
+              className={`book-switch-btn ${pulse ? "is-pulse" : ""}`}
               onClick={() => setSwitcherOpen((o) => !o)}
               aria-haspopup="menu"
               aria-expanded={switcherOpen}
@@ -351,31 +447,24 @@ export function PrimaryApp({ sampleBook }: { sampleBook?: PrimaryBook }) {
             </button>
             {switcherOpen && (
               <div className="book-switch-pop" role="menu">
-                <p className="eyebrow">人教版 · 吴欣主编 · 小学英语（点读版）</p>
+                <p className="eyebrow">小学英语</p>
                 <ul>
-                  {PRIMARY_BOOKS.filter(b => !sampleBook || b.id === sampleBook.id).map((b) => (
-                    <li key={b.id}>
-                      <button
-                        role="menuitemradio"
-                        aria-checked={b.id === bookId}
-                        className={`${b.id === bookId ? "is-on" : ""} ${b.ready || sampleBook ? "" : "is-soon"}`}
-                        onClick={() => {
-                          if (!b.ready && !sampleBook) toast(`${b.name}正在整理中，敬请期待`, "warn");
-                          else if (b.id !== bookId) {
-                            const next = progress.marks[b.id]?.page ?? "u1-p04";
-                            setPageId(next);
-                            history.replaceState(null, "", buildPrimaryHash(route, next));
-                            store.settings({ book: b.id });
-                            if (sfxEnabled) void cue("book");
-                          }
-                          setSwitcherOpen(false);
-                        }}
-                      >
-                        <span>{b.name}</span>
-                        {b.id === bookId ? <Check size={18} /> : !b.ready && <small>整理中</small>}
-                      </button>
-                    </li>
-                  ))}
+                  {PRIMARY_BOOKS.filter((b) => sampleBook ? b.id === bookId : b.ready).map(({ id, name }) => {
+                    const current = id === bookId;
+                    const page = current ? pageId : progress.marks[id]?.page;
+                    const number = page?.match(/-p(\d+)$/)?.[1];
+                    return (
+                      <li key={id}>
+                        <button role="menuitemradio" aria-checked={current} className={current ? "is-on" : ""}
+                          onClick={() => selectBook(id)}>
+                          {!sampleBook && <img src={primaryAssetRoot(id) + "pages/cover.webp"} alt="" />}
+                          <span>{name}</span>
+                          {number && <small>{Number(number) === 0 ? "目录" : `第 ${Number(number)} 页`}</small>}
+                          {current && <Check size={17} />}
+                        </button>
+                      </li>
+                    );
+                  })}
                   {!sampleBook && (
                     <li className="is-zk">
                       <button role="menuitem" onClick={switchToJunior}>
@@ -390,20 +479,24 @@ export function PrimaryApp({ sampleBook }: { sampleBook?: PrimaryBook }) {
           </div>
         </div>
         <nav className="topnav" aria-label="主导航">
-          {NAV_ITEMS.map(({ id, href, label }) => (
-            <a
-              key={id}
-              href={href}
-              className={activeTab === id ? "is-on" : ""}
-              aria-current={activeTab === id ? "page" : undefined}
-              onClick={(e) => {
-                e.preventDefault();
-                navigate(id);
-              }}
-            >
-              {label}
-            </a>
-          ))}
+          {NAV_ITEMS.map(({ id, href, label }) => {
+            const on = activeTab === id;
+            return (
+              <a
+                key={id}
+                href={href}
+                className={on ? "is-on" : ""}
+                aria-current={on ? "page" : undefined}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate(id);
+                }}
+              >
+                {on && <span className="pb-nav-pill" aria-hidden="true" />}
+                <span>{label}</span>
+              </a>
+            );
+          })}
         </nav>
 
         <div className="topbar-tools">
@@ -414,37 +507,8 @@ export function PrimaryApp({ sampleBook }: { sampleBook?: PrimaryBook }) {
             </button>
           )}
 
-          {route === "book" && wideLandscape && (
-            <button
-              className="pb-reading-btn pb-view-btn"
-              onClick={() => setPreferSpread((v) => !v)}
-              title={spreadMode ? "切换为单页特大视图" : "切换为左右双页摊开"}
-            >
-              {spreadMode ? "单页" : "双页"}
-            </button>
-          )}
-
-          {route === "book" && (
-            <button
-              className="pb-reading-btn pb-focus-btn"
-              title={focus ? "退出全屏（Esc）" : "全屏阅读"}
-              onClick={toggleFullscreen}
-            >
-              {focus ? "退出全屏" : "全屏"}
-            </button>
-          )}
-
-          <button
-            className="pb-star-chip"
-            onClick={() => navigate("me")}
-            title="查看我的学习记录"
-          >
-            <Star size={17} fill="#ffc343" stroke="#c97909" /> {progress.totalStars}
-          </button>
-          {!sampleBook && <a className="icon-btn pb-about" href="#/about" onClick={(e) => {
-            e.preventDefault();
-            navigate("about");
-          }}>关于</a>}
+          {!sampleBook && <ContactButton />}
+          {!sampleBook && <AmbiencePicker unlockAll />}
         </div>
       </header>
 
@@ -466,15 +530,20 @@ export function PrimaryApp({ sampleBook }: { sampleBook?: PrimaryBook }) {
           </div>
         ) : !book ? (
           <div className="pb-stage">
-            <div className="p-card" style={{ padding: "22px 32px", fontWeight: 800 }}>
-              正在翻开{primaryBookMeta(bookId).name}…
-            </div>
+            {!flipBook && (
+              <div className="p-card" style={{ padding: "22px 32px", fontWeight: 800 }}>
+                正在翻开{primaryBookMeta(bookId).name}…
+              </div>
+            )}
           </div>
         ) : (
           <BookStage
             book={book}
             pageId={pageId}
             spreadMode={spreadMode}
+            onToggleSpread={wideLandscape ? () => setPreferSpread((v) => !v) : undefined}
+            focus={focus}
+            onToggleFullscreen={toggleFullscreen}
             mode={playMode}
             onChangePage={(nextId) => {
               primaryAudio.stop();
@@ -486,10 +555,16 @@ export function PrimaryApp({ sampleBook }: { sampleBook?: PrimaryBook }) {
             }}
             progress={progress}
             onStudy={handleStudy}
+            pager={current >= 0 && <PageSlider key={spreads.length} spreads={spreads} current={current} units={sections}
+              onJump={openPage} onContents={() => { primaryAudio.stop(); setPlayMode("read"); setTocOpen(true); }} />}
           />
         )
+      ) : route === "about" ? (
+        <main key="about" className="main">
+          <PrimaryAbout />
+        </main>
       ) : (
-        <main className="main pb-subpage">
+        <main key={route} className="main pb-subpage">
           {route === "treasure" && book && (
             <Treasure book={book} currentUnit={unit?.id} progress={progress} today={today} onStartUnit={openPage} />
           )}
@@ -506,18 +581,6 @@ export function PrimaryApp({ sampleBook }: { sampleBook?: PrimaryBook }) {
               onSwitchJunior={switchToJunior}
               onLogout={preview ? undefined : () => void handleLogout()}
             />
-          )}
-
-          {route === "about" && (
-            <div className="p-home p-profile">
-              <header>
-                <p className="eyebrow">小学英语 · 点读版</p>
-                <h1 className="display">关于英语星空</h1>
-                <p className="muted">点课文听原声，点书角翻页。键盘上的 ← ↑ 翻到上一页，→ ↓ 翻到下一页。</p>
-              </header>
-              <FeedbackPanel />
-              <button className="btn btn-ghost" onClick={() => navigate("book")}>回到课本</button>
-            </div>
           )}
 
           {route === "me" && (
@@ -559,32 +622,32 @@ export function PrimaryApp({ sampleBook }: { sampleBook?: PrimaryBook }) {
 
       {/* 手机端沿用原站底部 .tabbar 结构 */}
       <nav className="tabbar" aria-label="主导航">
-        {NAV_ITEMS.map(({ id, href, label, icon: Icon }) => (
-          <a
-            key={id}
-            href={href}
-            className={activeTab === id ? "is-on" : ""}
-            aria-current={activeTab === id ? "page" : undefined}
-            onClick={(e) => {
-              e.preventDefault();
-              navigate(id);
-            }}
-          >
-            <Icon size={21} strokeWidth={route === id ? 2.2 : 1.7} />
-            <span>{label}</span>
-          </a>
-        ))}
+        {NAV_ITEMS.map(({ id, href, label, icon: Icon }) => {
+          const on = activeTab === id;
+          const icoClass = id === "book" ? "tab-ico-atlas" : id === "parent" ? "tab-ico-parent" : "tab-ico-me";
+          return (
+            <a
+              key={id}
+              href={href}
+              className={on ? "is-on" : ""}
+              aria-current={on ? "page" : undefined}
+              onClick={(e) => {
+                e.preventDefault();
+                navigate(id);
+              }}
+            >
+              {on && <span className="pb-tab-pill" aria-hidden="true" />}
+              <Icon size={21} strokeWidth={on ? 2.2 : 1.7} className={`tab-ico ${icoClass}`} />
+              <span>{label}</span>
+            </a>
+          );
+        })}
       </nav>
-
-      {route === "book" && book && current >= 0 && (
-        <PageSlider key={spreads.length} spreads={spreads} current={current} units={sections}
-          onJump={openPage} onContents={() => { primaryAudio.stop(); setPlayMode("read"); setTocOpen(true); }} />
-      )}
 
       {tocOpen && book && (
         <dialog ref={toc} className="pb-sheet-mask" aria-label="课本目录"
           onCancel={() => setTocOpen(false)} onClick={e => { if (e.target === e.currentTarget) setTocOpen(false); }}>
-          <div className="pb-sheet">
+          <div className="pb-sheet pb-sheet-fused">
             <div className="pb-sheet-head">
               <h2>全册目录</h2>
               <button onClick={() => setTocOpen(false)} aria-label="关闭"><X size={21} /></button>
@@ -600,9 +663,9 @@ export function PrimaryApp({ sampleBook }: { sampleBook?: PrimaryBook }) {
                 const active = i === current;
                 const status = pageStatus(progress, bookId, pages);
                 return (
-                  <div key={first.id}>
+                  <div key={first.id} className="pb-chapter-row">
                     {first.unitId !== spreads[i - 1]?.[0].unitId && (
-                      <h3>{section?.number ? `Unit ${section.number} · ` : ""}{section?.zh}</h3>
+                      <h3 className="pb-chapter-group-title">{section?.number ? `Unit ${section.number} · ` : ""}{section?.zh}</h3>
                     )}
                     <button className={`pb-opt ${active ? "is-on" : ""}`}
                       aria-current={active ? "page" : undefined}
@@ -627,6 +690,7 @@ export function PrimaryApp({ sampleBook }: { sampleBook?: PrimaryBook }) {
         </dialog>
       )}
 
+      {flipBook && <PrimaryBookFlip id={flipBook} book={book} onDone={flipDone} />}
       <Toasts />
     </div>
   );

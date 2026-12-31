@@ -1,3 +1,4 @@
+import { signalUpdateSafePoint } from "./updateGuard";
 import { useSyncExternalStore } from "react";
 import { transition } from "./motion";
 
@@ -48,18 +49,33 @@ export function href(route: Route, word?: string | null) {
   return `#/${route.page === "today" ? "" : route.page}${q ? `?${q}` : ""}`;
 }
 
-let loc = parse(location.hash);
+// The primary app owns its URL while the junior tree is unmounted and writes
+// with history.replaceState (which deliberately does not dispatch hashchange).
+// A re-mounted junior tree must therefore read the *actual* hash, not that
+// tree's old module-level snapshot. Cache by hash so React sees a stable
+// snapshot reference whenever the URL is unchanged.
+let lastHash = location.hash;
+let loc = parse(lastHash);
 const subs = new Set<() => void>();
+function readLocation() {
+  if (location.hash !== lastHash) {
+    lastHash = location.hash;
+    loc = parse(lastHash);
+  }
+  return loc;
+}
+function notifyLocation() {
+  readLocation();
+  signalUpdateSafePoint();
+  subs.forEach(f => f());
+}
 window.addEventListener("hashchange", () => {
+  const pageChange = parse(location.hash).route.page !== loc.route.page;
+  // Read the current hash in the transition callback, not a route captured
+  // before the user navigated again.
   const next = parse(location.hash);
-  const pageChange = next.route.page !== loc.route.page;
-  const update = () => {
-    loc = next;
-    subs.forEach((f) => f());
-  };
-  // Crossfade between pages; the word sheet animates on its own.
-  if (pageChange && !next.word) transition(update);
-  else update();
+  if (pageChange && !next.word) transition(notifyLocation);
+  else notifyLocation();
 });
 
 export const useLocation = () =>
@@ -68,23 +84,18 @@ export const useLocation = () =>
       subs.add(f);
       return () => subs.delete(f);
     },
-    () => loc,
+    readLocation,
   );
 
 export function go(route: Route, word?: string | null, replace = false) {
+  const prior = readLocation();
   const h = href(route, word);
   if (replace) history.replaceState(null, "", h);
   else history.pushState(null, "", h);
-  const next = parse(h);
-  const pageChange = next.route.page !== loc.route.page;
-  const update = () => {
-    loc = next;
-    subs.forEach((f) => f());
-  };
-  if (pageChange && !replace) transition(update);
-  else update();
+  if (route.page !== prior.route.page && !replace) transition(notifyLocation);
+  else notifyLocation();
 }
 
-export const openWord = (id: string) => go(loc.route, id);
-export const closeWord = () => go(loc.route, null);
-export const currentLocation = () => loc;
+export const openWord = (id: string) => go(readLocation().route, id);
+export const closeWord = () => go(readLocation().route, null);
+export const currentLocation = readLocation;

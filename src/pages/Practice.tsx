@@ -12,14 +12,18 @@ import { brandImg, fallbackBrandImg } from "../lib/brand";
 import { Illustration } from "../ui/Illustration";
 import { Quiz, WrongPanel, type Item } from "./Points";
 import { ChallengeSwitch } from "./Challenge";
+import { StudySegmented } from "../ui/StudyPolish";
+import { StudyAchievement } from "../ui/StudyMarks";
+import { HugeHeadphones } from "../ui/HugeStudyIcons";
+import type { ComponentType } from "react";
 
 /** 三种听写都写在本子上：屏幕出题、给答案，学生自己判对错（考试是手写，不练打字） */
 type Mode = "word" | "dictation" | "sentence";
 type Source = "recent" | "mistakes" | "saved" | "path";
 
-const MODES: [Mode, string, string, typeof Type][] = [
+const MODES: [Mode, string, string, ComponentType<{ size?: number; strokeWidth?: number }>][] = [
   ["word", "单词听写", "听发音、看图，写出单词", Type],
-  ["dictation", "短句听写", "听英文短句，写下整句", Headphones],
+  ["dictation", "短句听写", "听英文短句，写下整句", HugeHeadphones],
   ["sentence", "中文听写", "看中文意思，写出英文句子", Languages],
 ];
 const SOURCES: [Source, string][] = [
@@ -193,13 +197,8 @@ export function Practice() {
           </div>
           {/* 短句、中文听写写的是这些词的例句，标题和说明跟着改，免得学生以为还是写单词 */}
           <h3 className="eyebrow">{mode === "word" ? "词来自" : "句子来自（用这些词的例句出题）"}</h3>
-          <div className="segmented segmented-wide segmented-wrap">
-            {SOURCES.map(([k, label]) => (
-              <button key={k} className={source === k ? "is-on" : ""} onClick={() => setSource(k)} aria-pressed={source === k}>
-                {label}
-              </button>
-            ))}
-          </div>
+          <StudySegmented choices={SOURCES.map(([value, label]) => ({ value, label }))} value={source}
+            onChange={setSource} label={mode === "word" ? "单词来源" : "例句来源"} wrap />
           {source === "path" && <UnitRange units={atlas.cefr} value={range} onChange={setRange} />}
           <p className="muted">
             {pool.length
@@ -312,7 +311,7 @@ function PaperRound({ mode, entries, onExit, onAgain }: { mode: Mode; entries: E
     return (
       <div className="page practice">
         <section className="panel typing-done">
-          <p className="eyebrow">{MODES.find((m) => m[0] === mode)?.[1]}完成</p>
+          <p className="eyebrow study-completion-title"><StudyAchievement trophy />{MODES.find((m) => m[0] === mode)?.[1]}完成</p>
           <h1 className="display">
             {right}
             <small>

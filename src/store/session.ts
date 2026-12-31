@@ -30,8 +30,18 @@ export function nextNew(atlas: Atlas, p: Progress, settings: Settings, count: nu
   return out;
 }
 
+/** 判断当前保存的学习轮次是否属于正在学的这一册。 */
+export function isSessionForBook(session: ActiveSession | null | undefined, atlas: Atlas): boolean {
+  if (!session) return false;
+  if (session.book) return session.book === atlas.book;
+  const bookIds = new Set(atlas.words.map((w) => w.id));
+  const ids = session.steps.length ? session.steps.map((s) => s.id) : [...session.reviewIds, ...session.newIds];
+  return ids.length > 0 && ids.every((id) => bookIds.has(id));
+}
+
 export function todayPlan(atlas: Atlas, p: Progress, s: Settings) {
-  const due = dueIds(p).filter((id) => atlas.byId.has(id));
+  const bookIds = new Set(atlas.words.map((w) => w.id));
+  const due = dueIds(p).filter((id) => bookIds.has(id));
   const newLeft = Math.max(0, s.dailyNew - newToday(p));
   const fresh = nextNew(atlas, p, s, newLeft);
   return { due, fresh, minutes: Math.max(1, Math.round(due.length * 0.25 + fresh.length * 0.9)) };
@@ -102,7 +112,7 @@ export function buildSession(atlas: Atlas, p: Progress, s: Settings, opts?: { id
     group.forEach((id) => steps.push({ id, kind: "intro" }));
     shuffle(group, seed + g).forEach((id, i) => steps.push(quiz(id, 1000 + g + i)));
   }
-  return { id: `s${seed}`, started: seed, steps, index: 0, graded: {}, newIds, reviewIds };
+  return { id: `s${seed}`, book: atlas.book, started: seed, steps, index: 0, graded: {}, newIds, reviewIds };
 }
 
 export function gradeFor(kind: QuizKind, correct: boolean, ms: number, hinted: boolean): Grade {

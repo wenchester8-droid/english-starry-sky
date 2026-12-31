@@ -24,11 +24,22 @@ export interface PrimaryClip {
   keywords?: string[];
 }
 
+export interface PrimaryVideo {
+  title: string;
+  src: string;
+  label: string;
+  area: Box;
+  /** 播放标记中心在书页上的百分比坐标 */
+  badge?: [number, number];
+  iconOnly?: boolean;
+}
+
 export interface PrimaryPage {
   id: string;
   unitId: string;
   unitTitle: string;
   pageNo: number;
+  videos?: PrimaryVideo[];
   section: string;
   title: string;
   image: string;
@@ -78,11 +89,11 @@ export const PRIMARY_BOOKS: PrimaryBookMeta[] = [
   { id: "3a", grade: 3, term: "a", name: "三年级上册", short: "三上", ready: true, note: "全册已开放" },
   { id: "3b", grade: 3, term: "b", name: "三年级下册", short: "三下", ready: true, note: "全册已开放" },
   { id: "4a", grade: 4, term: "a", name: "四年级上册", short: "四上", ready: true, note: "全册已开放" },
-  { id: "4b", grade: 4, term: "b", name: "四年级下册", short: "四下", ready: false },
+  { id: "4b", grade: 4, term: "b", name: "四年级下册", short: "四下", ready: true, note: "全册已开放" },
   { id: "5a", grade: 5, term: "a", name: "五年级上册", short: "五上", ready: true, note: "全册已开放" },
-  { id: "5b", grade: 5, term: "b", name: "五年级下册", short: "五下", ready: false },
+  { id: "5b", grade: 5, term: "b", name: "五年级下册", short: "五下", ready: true },
   { id: "6a", grade: 6, term: "a", name: "六年级上册", short: "六上", ready: true, note: "全册已开放" },
-  { id: "6b", grade: 6, term: "b", name: "六年级下册", short: "六下", ready: false },
+  { id: "6b", grade: 6, term: "b", name: "六年级下册", short: "六下", ready: true },
 ];
 
 export const isPrimaryBookId = (id: string) => /^[3-6][ab]$/.test(id);
@@ -111,7 +122,9 @@ export interface PrimaryDayRecord {
   tasks: TaskId[];
   pages: string[];
   stars: number;
+  /** New entries: book:unit:clip. Unattributed legacy IDs are retained, never projected onto a book. */
   reads?: string[];
+  bookTasks?: string[]; // book:task, while today's five stars remain shared across books.
 }
 
 export interface Bookmark {
@@ -211,13 +224,17 @@ export function sanitizePrimaryProgress(v: unknown): PrimaryProgress {
         ? Array.from(new Set(d.tasks.filter((t): t is TaskId => typeof t === "string" && validTasks.has(t))))
         : [];
       const pages = Array.isArray(d.pages)
-        ? Array.from(new Set(d.pages.filter((p): p is string => typeof p === "string" && /^[\w-]{1,24}$/.test(p)))).slice(0, 120)
+        ? Array.from(new Set(d.pages.filter((p): p is string => typeof p === "string" && /^(?:[3-6][ab]:)?[\w-]{1,24}$/.test(p)))).slice(0, 960)
         : [];
       const stars =
         typeof d.stars === "number" && Number.isSafeInteger(d.stars) && d.stars >= 0
           ? Math.min(d.stars, 999)
           : tasks.length;
-      out.days[k] = { tasks, pages, stars, reads: ids(d.reads, 36) };
+      const reads = Array.isArray(d.reads) ? [...new Set(d.reads.filter((r): r is string =>
+        typeof r === "string" && /^(?:[3-6][ab]:[\w-]{1,24}:)?[a-z0-9][\w-]{0,47}$/i.test(r)))].slice(0, 432) : [];
+      const bookTasks = Array.isArray(d.bookTasks) ? [...new Set(d.bookTasks.filter((r): r is string =>
+        typeof r === "string" && /^[3-6][ab]:(read|find|role|shadow|eraser)$/.test(r)))].slice(0, 40) : [];
+      out.days[k] = { tasks, pages, stars, reads, bookTasks };
     }
   }
   if (isObj(v.unitTasks)) {
@@ -231,15 +248,27 @@ export function sanitizePrimaryProgress(v: unknown): PrimaryProgress {
   const cleanCountMap = (raw: unknown) => {
     const res: Record<string, number> = {};
     if (!isObj(raw)) return res;
-    for (const [k, n] of Object.entries(raw).slice(0, 3000)) {
-      if (/^[\w-]{1,32}$/.test(k) && typeof n === "number" && Number.isSafeInteger(n) && n > 0) {
-        res[k] = Math.min(n, 9999);
+    for (const [k, n] of Object.entries(raw).slice(0, 24000)) {
+      if (/^(?:[3-6][ab]:)?[a-z0-9][\w-]{0,47}$/i.test(k) && typeof n === "number" && Number.isSafeInteger(n) && n > 0) {
+        res[k] = Math.min(n, 399999960);
       }
     }
     return res;
   };
   out.taps = cleanCountMap(v.taps);
   out.errors = cleanCountMap(v.errors);
+  // Old clients also stored book-qualified, per-device counters. These alone prove
+  // attribution; keep flat legacy totals intact rather than guessing from lastBook.
+  const proven: { tap: Record<string, number>; error: Record<string, number> } = { tap: {}, error: {} };
+  for (const stats of Object.values(out.counts)) for (const [key, n] of Object.entries(stats)) {
+    const hit = /^([3-6][ab]):(tap|error):([\w-]+)$/.exec(key);
+    if (!hit) continue;
+    const counts = proven[hit[2] as "tap" | "error"], scoped = hit[1] + ":" + hit[3];
+    counts[scoped] = (counts[scoped] ?? 0) + n;
+  }
+  for (const [target, known] of [[out.taps, proven.tap], [out.errors, proven.error]]) {
+    for (const [key, n] of Object.entries(known)) target[key] = Math.max(target[key] ?? 0, n);
+  }
   return out;
 }
 
@@ -348,14 +377,19 @@ export function pagePracticeLines(page: PrimaryPage): PrimaryClip[] {
   return page.clips.filter((c) => c.kind === "line" && !!c.box);
 }
 
-/** 整页连读顺序：包含本页所有单词/字母与课文句子（排除与对话重复的人物快捷框） */
+/** 额外整项教材原声仅保留为源数据，不作为本册额外热区或逐句连读项目。 */
+export function isWholeSourceShortcut(c: PrimaryClip): boolean {
+  return c.playLabel === "播放整项教材原声";
+}
+
+/** 整页连读顺序：包含本页所有单词/字母与课文句子（排除重复的整项和人物快捷框） */
 export function pagePlayAllClips(page: PrimaryPage): PrimaryClip[] {
-  return page.clips.filter((c) => !c.shortcut);
+  return page.clips.filter((c) => !c.shortcut && !isWholeSourceShortcut(c));
 }
 
 /** 从选中处开始。独立词卡先读完同组剩余词，再接回正文，避免从头重复。 */
 export function readingSequence(pages: PrimaryPage[], selected?: string) {
-  const all = pages.flatMap(page => page.clips.map(clip => ({ page, clip })));
+  const all = pages.flatMap(page => page.clips.filter(clip => !!clip.audio && !isWholeSourceShortcut(clip)).map(clip => ({ page, clip })));
   const start = all.findIndex(x => x.clip.id === selected);
   const first = all[start];
   const group = first?.clip.shortcut ? first.clip.id.replace(/\d+$/, "") : undefined;

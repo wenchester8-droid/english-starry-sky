@@ -1,0 +1,58 @@
+/* Original, local UI motion for existing learning surfaces. No external
+   service, animation package, background redesign, or global/login reset. */
+.study-segmented {
+  position: relative; isolation: isolate; display: grid;
+  grid-template-columns: repeat(var(--study-count), minmax(0, 1fr));
+  width: 100%; padding: 3px; border: 1px solid var(--line); border-radius: 15px;
+  background: var(--paper-2); overflow: visible;
+}
+.study-segment-thumb {
+  position: absolute; z-index: -1; pointer-events: none;
+  left: 3px; top: 3px; width: calc((100% - 6px) / var(--study-count)); height: calc(100% - 6px);
+  border-radius: 12px; background: var(--card); box-shadow: var(--shadow-sm);
+  transform: translateX(calc(var(--study-index) * 100%));
+  transition: transform 200ms cubic-bezier(.22,.8,.3,1);
+}
+.study-segmented button {
+  position: relative; min-width: 0; min-height: 40px; padding: 6px 4px; border: 0; border-radius: 12px;
+  background: transparent; color: var(--ink-3); font: 550 13.5px/1.35 var(--sans);
+  transition: color 160ms ease; white-space: normal; text-align: center;
+}
+.study-segmented button.is-on { color: var(--ink); font-weight: 700; }
+.study-segmented button:hover, .study-segmented button:focus-visible { color: var(--ink); }
+@media (max-width: 420px) {
+  .study-segmented-wrap { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .study-segmented-wrap .study-segment-thumb {
+    width: calc((100% - 6px) / 2); height: calc((100% - 6px) / 2);
+    transform: translate(calc(var(--study-col) * 100%),calc(var(--study-row) * 100%));
+  }
+}
+.study-progress { margin: 16px 0 4px; width: min(100%, 340px); }
+.study-progress-caption { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12px; color: inherit; }
+.study-progress-caption span { opacity: .87; }
+.study-progress-caption strong { font-weight: 700; font-variant-numeric: tabular-nums; }
+.study-progress-rail { margin-top: 7px; height: 5px; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, currentColor 28%, transparent); }
+.study-progress-rail > span {
+  display: block; height: 100%; border-radius: inherit; transform-origin: left center; background: currentColor;
+  transition: transform 230ms cubic-bezier(.2,.75,.25,1);
+}
+.journey .study-progress-caption { color: inherit; }
+.study-verdict-row { display: inline-flex; align-items: center; gap: 5px; vertical-align: middle; }
+.study-answer-mark { flex: none; vertical-align: middle; }
+.study-answer-mark.is-correct { color: var(--sage-ink, #21725f); }
+.study-answer-mark.is-retry { color: var(--terra-ink, #a64920); }
+.study-answer-path { stroke-dasharray: 1; stroke-dashoffset: 0; animation: study-answer-draw 220ms ease-out both; }
+@keyframes study-answer-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.study-achievement-mark { color: var(--ochre, #c18a32); display: inline-block; flex: none; vertical-align: middle; margin-inline: 2px; }
+.toast.has-achievement { display: flex; align-items: center; gap: 6px; }
+.toast .study-achievement-mark { color: #f6d085; }
+.study-achievement-mark.is-celebrating .study-achievement-star { transform-origin: 16px 16px; animation: study-star-pop 850ms cubic-bezier(.3,.8,.35,1) both; }
+.study-achievement-mark.is-celebrating .study-achievement-rays { transform-origin: 16px 16px; animation: study-star-rays 900ms ease-out both; }
+@keyframes study-star-pop { 0% { transform: scale(.65) rotate(-12deg); opacity: .5; } 28% { transform: scale(1.15) rotate(6deg); opacity: 1; } 55%,100% { transform: scale(1) rotate(0); opacity: 1; } }
+@keyframes study-star-rays { 0%,12% { opacity: 0; transform: scale(.6); } 42% { opacity: 1; transform: scale(1); } 100% { opacity: .65; transform: scale(1); } }
+.study-completion-title { display: flex; align-items: center; justify-content: center; gap: 7px; flex-wrap: wrap; }
+.learn .feedback { animation-duration: 220ms; }
+@media (prefers-reduced-motion: reduce) {
+  .study-segment-thumb, .study-segmented button, .study-progress-rail > span { transition: none; }
+  .study-answer-path, .study-achievement-mark.is-celebrating .study-achievement-star, .study-achievement-mark.is-celebrating .study-achievement-rays { animation: none; }
+}

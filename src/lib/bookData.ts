@@ -10,18 +10,17 @@ const key = (book: string, name: string) => `${book}-${name}`;
 
 export function loadBookData<T>(name: string, book = store.get().settings.book): Promise<T | null> {
   const k = key(book, name);
+  if (cache.has(k)) return Promise.resolve(cache.get(k) as T);
   let p = pending.get(k);
   if (!p) {
     p = fetch(`${bookBase(book)}data/${k}.json`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        cache.set(k, d);
+        if (d != null) cache.set(k, d);
         return d;
       })
-      .catch(() => {
-        pending.delete(k);
-        return null;
-      });
+      .catch(() => null)
+      .finally(() => { pending.delete(k); });
     pending.set(k, p);
   }
   return p as Promise<T | null>;

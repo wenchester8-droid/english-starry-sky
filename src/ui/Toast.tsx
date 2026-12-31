@@ -1,9 +1,11 @@
 import { useSyncExternalStore } from "react";
+import { StudyAchievement } from "./StudyMarks";
 
 interface T {
   id: number;
   text: string;
   tone: "info" | "ok" | "warn";
+  achievement?: boolean;
   /** 提示里带一个按钮（如「撤销」，借鉴 sonner 的做法）：点了执行、提示消失 */
   action?: { label: string; run: () => void };
 }
@@ -16,12 +18,17 @@ const drop = (id: number) => {
   emit();
 };
 
-export function toast(text: string, tone: T["tone"] = "info", action?: T["action"]) {
+export function toast(text: string, tone: T["tone"] = "info", action?: T["action"], achievement = false) {
   const id = Date.now() + Math.random();
-  items = [...items.slice(-2), { id, text, tone, action }];
+  items = [...items.slice(-2), { id, text, tone, action, achievement }];
   emit();
   // 带按钮的多留一会儿，来得及点
   window.setTimeout(() => drop(id), action ? 6000 : 3200);
+}
+
+/** Only genuine completion/mastery/reward events opt into this accent. */
+export function achievementToast(text: string, action?: T["action"]) {
+  toast(text, "ok", action, true);
 }
 
 export function Toasts() {
@@ -35,7 +42,8 @@ export function Toasts() {
   return (
     <div className="toasts" role="status" aria-live="polite">
       {list.map((t) => (
-        <div key={t.id} className={`toast toast-${t.tone} ${t.action ? "has-action" : ""}`}>
+        <div key={t.id} className={`toast toast-${t.tone} ${t.action ? "has-action" : ""} ${t.achievement ? "has-achievement" : ""}`}>
+          {t.achievement && <StudyAchievement />}
           <span>{t.text}</span>
           {t.action && (
             <button

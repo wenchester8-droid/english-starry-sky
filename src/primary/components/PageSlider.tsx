@@ -1,4 +1,4 @@
-import { List } from "lucide-react";
+import { HugeBookOpen } from "../../ui/HugeStudyIcons";
 import { useState, type PointerEvent } from "react";
 import type { PrimaryPage, PrimaryUnit } from "../types";
 
@@ -38,7 +38,7 @@ export function PageSlider({ spreads, current, units, onJump, onContents }: {
   return (
     <div className="pb-pager">
       <button className="pb-toc" onClick={onContents} aria-haspopup="dialog" title="打开全册目录">
-        <List size={16} />目录
+        <HugeBookOpen size={16} />目录
       </button>
       <div className="pb-scrub"
         onPointerDown={e => {

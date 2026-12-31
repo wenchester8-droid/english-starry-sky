@@ -1,4 +1,41 @@
+import { MessageCircle } from "lucide-react";
 import { useState } from "react";
+import { Sheet } from "./Sheet";
+
+/* 顶栏「联系我」按钮：电脑端显示文字，手机端收成小气泡图标排在最右侧；点击弹出管理员微信二维码。 */
+export function ContactButton() {
+  const [open, setOpen] = useState(false);
+  const [ok, setOk] = useState(true);
+  if (!ok) return null;
+  return (
+    <>
+      <button
+        type="button"
+        className="contact-btn"
+        onClick={() => setOpen(true)}
+        aria-label="联系我"
+        title="联系我"
+      >
+        <MessageCircle size={19} className="contact-ico" aria-hidden="true" />
+        <span className="contact-label">联系我</span>
+      </button>
+      <Sheet open={open} onClose={() => setOpen(false)} label="联系我" className="contact-sheet">
+        <div className="contact-modal">
+          <h2>联系我</h2>
+          <img
+            src={`${import.meta.env.BASE_URL}brand/admin-qr.jpg`}
+            alt="微信二维码"
+            onError={() => {
+              setOk(false);
+              setOpen(false);
+            }}
+          />
+          <p className="admin-how">电脑上：用手机微信「扫一扫」；手机上：长按二维码识别</p>
+        </div>
+      </Sheet>
+    </>
+  );
+}
 
 /* 管理员的微信二维码（和小程序一样）：老师注册要邀请码、有问题提建议，都扫码加管理员微信。
    图在 public/brand/admin-qr.jpg，开源导出时拿掉；没有这张图就整块不显示。 */

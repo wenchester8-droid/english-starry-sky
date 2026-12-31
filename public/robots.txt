@@ -1,0 +1,10 @@
+User-agent: *
+Disallow: /
+Allow: /$
+Allow: /assets/
+Allow: /brand/
+Allow: /favicon.png$
+Allow: /favicon.svg$
+Allow: /manifest.webmanifest$
+Allow: /sitemap.xml$
+Sitemap: https://gjenglish.com/sitemap.xml

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { Accent } from "../atlas/types";
 import { CUT_DAYS, type CardState, type Grade } from "./srs";
-import { emptyGame, sanitizeGame, type GameState } from "./gameState";
+import { emptyGame, sanitizeGame, PRIMARY_SKINS, type GameState } from "./gameState";
 import { AMBIENCE, type AmbienceId } from "../lib/ambience";
 import { sanitizePrimaryProgress, type PrimaryProgress } from "../primary/types";
 
@@ -78,6 +78,7 @@ export interface Settings {
   book: string;
   /** 切去小学前所在的初中册号，方便从小学一键切回原来的年级 */
   lastJuniorBook?: string;
+  primarySkin?: string;
   /** 每一册从第几个单元开始；没有记录的册数，第一次切换过去时会问 */
   starts: Record<string, number>;
   onboarded: boolean;
@@ -213,6 +214,7 @@ export function sanitizeSettings(v: unknown): Settings {
   if (typeof v.spell === "boolean") s.spell = v.spell;
   if (num(v.startLevel, 0, 30)) s.startLevel = Math.round(v.startLevel as number);
   if (typeof v.book === "string" && /^[\w-]{1,8}$/.test(v.book)) s.book = v.book;
+  if (typeof v.primarySkin === "string" && PRIMARY_SKINS.some(k => k.id === v.primarySkin)) s.primarySkin = v.primarySkin;
   if (typeof v.lastJuniorBook === "string" && /^(7a|7b|8a|8b|9|9b)$/.test(v.lastJuniorBook)) s.lastJuniorBook = v.lastJuniorBook;
   if (isObj(v.starts))
     s.starts = Object.fromEntries(Object.entries(v.starts).filter(([k, n]) => /^[\w-]{1,8}$/.test(k) && num(n, 0, 30)).map(([k, n]) => [k, Math.round(n as number)]));

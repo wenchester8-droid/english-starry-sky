@@ -169,6 +169,7 @@ export const LoginHeroCarousel = memo(function LoginHeroCarousel({ busy }: { bus
       onBlurCapture={e => { if (!(e.relatedTarget instanceof Node) || !e.currentTarget.contains(e.relatedTarget)) setFocused(false); }}>
       <div className="auth-hero-slides" aria-hidden="true">
         <img className="auth-hero-original" src={LOGIN_HERO_SLIDES[0]} alt="" fetchPriority="high" loading="eager" width={1600} height={900}
+          srcSet={`./brand/hero-960.webp 960w, ${LOGIN_HERO_SLIDES[0]} 1600w`} sizes="(max-width: 490px) 480px, 1600px"
           onLoad={() => setInitialReady(true)} onError={() => setInitialReady(true)} />
         {images.map(index => {
           const r = pending?.index === index ? pending : null;

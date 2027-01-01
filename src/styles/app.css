@@ -30,7 +30,8 @@
   --shadow-sm: 0 1px 2px rgba(30, 38, 64, 0.06), 0 2px 6px -2px rgba(30, 38, 64, 0.06);
   --shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 1px 2px rgba(30, 38, 64, 0.05), 0 18px 40px -24px rgba(30, 38, 64, 0.28);
   --shadow-lg: 0 30px 80px -30px rgba(20, 26, 46, 0.45), 0 8px 24px -12px rgba(20, 26, 46, 0.2);
-  --serif: "Fraunces Variable", "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", Georgia, serif;
+  --serif-zh: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", Georgia, serif;
+  --serif: "Fraunces Variable", var(--serif-zh);
   --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Segoe UI", "Microsoft YaHei", "Noto Sans SC", Roboto, sans-serif;
   --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
   --r-sm: 10px;
@@ -861,6 +862,12 @@ code {
 }
 .boot .spinner {
   margin: 0;
+}
+/* 纯中文标题不用先下载拉丁字体。保留每套皮肤自己的选册按钮字体。 */
+.boot .logo-text small,
+.auth-landing,
+:root:not([data-skin]) .book-switch-btn {
+  --serif: var(--serif-zh);
 }
 @keyframes spin {
   to {
@@ -5372,57 +5379,57 @@ a:hover .mark-needle,
   border-radius: var(--r-xl);
   animation-name: sheet-pop;
 }
-.sheet.skin-sheet { max-width: 640px; }
-.sheet-centered.treasury-sheet { max-width: 960px; }
-.skin-sheet .treasury-title { text-align: center; margin-bottom: 20px; }
-.skins { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-.skins .skin { width: 100%; }
-@media (min-width: 560px) {
-  .skins .skin { width: calc(50% - 5px); }
-}
-.skin {
+.sheet.skin-sheet, .sheet-centered.treasury-sheet { max-width: 960px; }
+.skin-sheet { text-align: center; }
+.skin-sheet .treasury-title { margin: 0 28px 6px; font-size: clamp(20px, 4vw, 28px); }
+.skin-grid {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 8px 12px;
-  padding: 12px;
-  border-radius: var(--r);
-  border: 1px solid var(--line);
-  background: var(--paper);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+  margin: 20px 0 12px;
 }
-.skin.is-on { border-color: var(--sage); box-shadow: 0 0 0 2px var(--sage-soft); }
-.skin > .btn, .skin > .skin-progress { grid-column: 1 / -1; }
-.skin-swatch {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  display: grid;
-  place-items: center;
-  color: #fff;
-  background: linear-gradient(135deg, #f3e6cf, #c4573a);
-}
-.skin-swatch svg { filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.35)); }
-.skin-fantasy .skin-swatch { background: linear-gradient(135deg, #bfe3ff, #8a7cf0 55%, #ffd36e); }
-.skin-agent .skin-swatch { background: linear-gradient(135deg, #47533f, #22282f 60%, #c9a35a); }
-/* 三角洲：沙漠迷彩 + 战术橙 */
-.skin-delta .skin-swatch { background: linear-gradient(135deg, #c8b07a, #6b5a3a 55%, #e2702e); }
-/* 原神：天青 + 金 */
-.skin-genshin .skin-swatch { background: linear-gradient(135deg, #7fd6d2, #3f6fb4 55%, #e9c46a); }
-.skin.is-locked .skin-swatch { filter: grayscale(0.7); opacity: 0.7; }
-.skin-text { display: grid; gap: 2px; }
-.skin-text small { color: var(--ink-3); font-size: 12.5px; }
-.skin .btn { height: 36px; justify-content: center; }
-.skin-progress {
-  position: relative;
-  height: 28px;
-  border-radius: 999px;
-  background: var(--paper-3);
+.skin-grid > * {
   overflow: hidden;
-  display: grid;
-  place-items: center;
+  border-radius: 16px;
+  background: var(--card-2);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  padding: 0;
 }
-.skin-progress i { position: absolute; inset: 0 auto 0 0; background: var(--sky-soft); border-right: 2px solid var(--sky); }
-.skin-progress small { position: relative; display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: var(--ink-2); }
+.skin-grid > button:is(:hover, [aria-pressed="true"]) { outline: 2px solid var(--terra); }
+.skin-grid img { display: block; width: 100%; aspect-ratio: 1.55; object-fit: cover; object-position: 76% center; }
+.skin-grid span { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 10px 0; font-size: 14px; font-weight: 700; }
+@media (min-width: 761px) and (max-width: 840px) {
+  .sheet.skin-sheet { padding-inline: 20px; }
+  .skin-sheet .skin-grid { gap: 10px; }
+  .skin-sheet .skin-grid span { font-size: 13px; }
+}
+@media (max-width: 760px) {
+  .skin-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .skin-grid img { aspect-ratio: 2.3; }
+  .skin-grid:has(.skin-unlock) { margin: 12px 0 0; gap: 8px; }
+  .skin-grid:has(.skin-unlock) img { aspect-ratio: 2.6; }
+}
+.skin { position: relative; display: flex; flex-direction: column; }
+.skin span { flex: 1; padding-inline: 2px; }
+.skin-lock {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 5px;
+  border-radius: 50%;
+  background: rgba(13, 17, 32, 0.8);
+  color: white;
+}
+.skin:has(.skin-unlock) span { padding-block: 4px; }
+.skin-unlock {
+  background: var(--terra-soft);
+  color: var(--terra-ink);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 0;
+}
+.skin-unlock:hover { text-decoration: underline; }
 .coupons { display: grid; gap: 8px; }
 .coupon {
   display: flex;
@@ -6951,13 +6958,11 @@ a:hover .mark-needle,
 
 /* ---------- 挑战模式 · 真题阅读馆 ---------- */
 
-.challenge-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.challenge-head { display: flex; align-items: center; justify-content: flex-start; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
 .challenge-head .eyebrow { margin: 0; }
-.challenge-switch { display: inline-flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--card); font-size: 14px; color: var(--ink-2); }
+.challenge-switch { display: inline-flex; align-items: center; gap: 10px; padding: 8px 12px 8px 16px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--card); font-size: 16px; color: var(--ink-2); box-shadow: var(--shadow-sm); }
+.challenge-switch svg { flex: none; }
 .challenge-switch b { font-weight: 600; }
-.challenge-switch .switch { width: 40px; height: 24px; }
-.challenge-switch .switch::after { width: 18px; height: 18px; }
-.challenge-switch input:checked + .switch::after { transform: translateX(16px); }
 .challenge-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 0; padding-top: 0; margin-bottom: 16px; }
 .challenge-chest-state { font-size: 18px !important; }
 .challenge-tabs { margin-bottom: 14px; }

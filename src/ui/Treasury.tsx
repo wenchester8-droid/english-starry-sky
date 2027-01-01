@@ -1,5 +1,6 @@
 import { CalendarCheck, Check, Crown, Lightbulb, Lock, Music, Shirt, Sparkles } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
+import { SkinPreview } from "./SkinPreview";
 import { burst } from "../lib/burst";
 import { ChestArt, ChestPanel, useChests } from "./Chest";
 import { Sheet } from "./Sheet";
@@ -36,68 +37,74 @@ const INTRO: Record<Shelf, string> = {
 
 export function SkinButton() {
   const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
   return (
     <>
       <button className="icon-btn skin-btn" onClick={() => setOpen(true)} aria-label="切换皮肤" title="切换皮肤" aria-haspopup="dialog">
         <Shirt size={22} fill="#779df5" stroke="#b6d9ff" strokeWidth={1.6} />
       </button>
-      <Sheet open={open} onClose={() => setOpen(false)} label="切换皮肤" className="sheet-centered skin-sheet">
+      <Sheet open={open} onClose={close} label="切换皮肤" className="sheet-centered skin-sheet">
         <h2 className="treasury-title">切换皮肤</h2>
-        <SkinList />
+        <SkinList onClose={close} />
       </Sheet>
     </>
   );
 }
 
-function SkinList() {
+function SkinList({ onClose }: { onClose: () => void }) {
   const g = useStore((s) => s.progress.game);
   return (
-    <ul className="skins">
-      {SKINS.map((k) => {
-        const owned = g.skins.includes(k.id);
-        const on = g.skin === k.id;
-        const pct = Math.min(1, g.shards / SKIN_COST);
-        return (
-          <li key={k.id} className={`skin skin-${k.id} ${on ? "is-on" : ""} ${owned ? "" : "is-locked"}`}>
-            <span className="skin-swatch" aria-hidden="true">
-              <SkinIcon id={k.id} />
-            </span>
-            <span className="skin-text">
-              <b>{k.name}</b>
-              <small>{k.desc}</small>
-            </span>
-            {owned ? (
-              <button className={`btn ${on ? "btn-sage" : "btn-ghost"}`} onClick={() => pickSkin(k.id)} disabled={on}>
-                {on ? (
-                  <>
-                    <Check size={16} /> 使用中
-                  </>
-                ) : (
-                  "换上"
-                )}
-              </button>
-            ) : g.shards >= SKIN_COST ? (
-              <button
-                className="btn btn-primary"
-                onClick={() => {
-                  unlockSkin(k.id);
-                  toast(`${k.name}已装备`, "ok");
-                }}
-              >
-                用 {SKIN_COST} 碎片解锁
-              </button>
-            ) : (
-              <span className="skin-progress" title={`${g.shards}/${SKIN_COST}`}>
-                {pct > 0 && <i style={{ width: `${pct * 100}%` }} />}
-                <small>
-                  <Lock size={12} /> {g.shards}/{SKIN_COST}
-                </small>
-              </span>
-            )}
-          </li>
-        );
-      })}
-    </ul>
+    <>
+      {g.skins.length < SKINS.length && (
+        <p className="muted">现有 {g.shards} 个碎片 · {SKIN_COST} 个解锁一款</p>
+      )}
+      <div className="skin-grid">
+        {SKINS.map((k) => {
+          const on = g.skin === k.id;
+          const preview = (
+            <>
+              <SkinPreview id={k.id} />
+              <span>{k.name}{on && <Check size={16} />}</span>
+            </>
+          );
+          if (g.skins.includes(k.id)) return (
+            <button
+              key={k.id}
+              className={on ? "skin is-on" : "skin"}
+              title={k.desc}
+              aria-label={k.name}
+              aria-pressed={on}
+              onClick={() => {
+                if (!on) pickSkin(k.id);
+                onClose();
+              }}
+            >
+              {preview}
+            </button>
+          );
+          return (
+            <div key={k.id} className="skin" title={k.desc}>
+              {preview}
+              {g.shards >= SKIN_COST ? (
+                <button
+                  className="skin-unlock"
+                  aria-label={`用 ${SKIN_COST} 碎片解锁${k.name}`}
+                  onClick={() => {
+                    unlockSkin(k.id);
+                    onClose();
+                    toast(`${k.name}已装备`, "ok");
+                  }}
+                >
+                  用 {SKIN_COST} 碎片解锁
+                </button>
+              ) : (
+                <Lock className="skin-lock" size={24} aria-label="未解锁" />
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </>
   );
 }
 
@@ -411,60 +418,4 @@ export function TreasurySheet() {
       <Treasury />
     </Sheet>
   );
-}
-
-/** 插画主题方框里的小图标：每个主题一种风格，白线条画在主题色块上 */
-function SkinIcon({ id }: { id: string }) {
-  const p = { width: 28, height: 28, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
-  switch (id) {
-    // 幻想冒险：城堡加一颗星
-    case "pixel":
-      return <svg {...p} strokeLinejoin="miter"><path d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M8 5l9 5" /></svg>;
-    case "cafe":
-      return <svg {...p}><path d="M3 9h14v5a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6zM17 10h2a3 3 0 0 1 0 6h-2M7 6Q4 4 7 2M12 6q-3-2 0-4M2 22h18"/></svg>;
-    case "fantasy":
-      return (
-        <svg {...p}>
-          <path d="M4 21V11l2-1.5L8 11v-3l2-1.5L12 8l2-1.5L16 8v3l2-1.5 2 1.5v10z" />
-          <path d="M10 21v-4a2 2 0 0 1 4 0v4" />
-          <path d="M12 1.5l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z" fill="currentColor" stroke="none" />
-        </svg>
-      );
-    // 特工任务：瞄准镜
-    case "agent":
-      return (
-        <svg {...p}>
-          <circle cx="12" cy="12" r="7.5" />
-          <circle cx="12" cy="12" r="2" />
-          <path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5" />
-        </svg>
-      );
-    // 三角洲：三角徽章加军衔折线
-    case "delta":
-      return (
-        <svg {...p}>
-          <path d="M12 2.5L22 20H2z" />
-          <path d="M7.5 15.5L12 12l4.5 3.5" />
-          <path d="M9 18.5l3-2.3 3 2.3" />
-        </svg>
-      );
-    // 原神：八角星罗盘，奇幻元素感
-    case "genshin":
-      return (
-        <svg {...p}>
-          <path d="M12 1.5l2 7.3 7.5 3.2-7.5 3.2-2 7.3-2-7.3L2.5 12l7.5-3.2z" />
-          <path d="M5.5 5.5l3.2 3.2M18.5 5.5l-3.2 3.2M5.5 18.5l3.2-3.2M18.5 18.5l-3.2-3.2" strokeWidth={1.2} />
-          <circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none" />
-        </svg>
-      );
-    // 默认：打开的课本加一点笔触
-    default:
-      return (
-        <svg {...p}>
-          <path d="M2.5 5.5c3-1.2 6.5-1.2 9.5 1 3-2.2 6.5-2.2 9.5-1v13c-3-1.2-6.5-1.2-9.5 1-3-2.2-6.5-2.2-9.5-1z" />
-          <path d="M12 6.5v13" />
-          <path d="M17.5 2.5l.6 1.3 1.3.6-1.3.6-.6 1.3-.6-1.3-1.3-.6 1.3-.6z" fill="currentColor" stroke="none" />
-        </svg>
-      );
-  }
 }

@@ -9,7 +9,7 @@
   .mark svg {display:none}
   .mark {background:var(--tool-art) right center/500% 100% no-repeat}
 }
-:root:is([data-skin=agent],[data-skin=fantasy],[data-skin=genshin],[data-skin=delta],[data-skin=pixel],[data-skin=cafe]) {
+:root:is([data-skin=agent],[data-skin=fantasy],[data-skin=genshin],[data-skin=delta],[data-skin=pixel],[data-skin=cafe],[data-skin=frozen],[data-skin=mixue]) {
   .topbar :is(.search-pill,.badge-btn,.amb-btn,.skin-btn) > svg {display:none}
   .topbar :is(.search-pill,.badge-btn,.amb-btn,.skin-btn)::before {
     content:"";display:block;flex:none;width:23px;height:23px;

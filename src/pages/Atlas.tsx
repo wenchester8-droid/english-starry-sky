@@ -1,3 +1,4 @@
+import { useScopedStore as useStore, useLearningScope } from "../ui/LearningScope";
 import { unitShort } from "../lib/unit";
 import { Grid3x3, List, Search, Sparkles, X } from "lucide-react";
 import { Galaxy } from "../galaxy/Galaxy";
@@ -7,7 +8,6 @@ import type { WordRef } from "../atlas/types";
 import { morphFrom } from "../lib/motion";
 import { go, openWord, type Route } from "../lib/router";
 import { isMastered } from "../store/srs";
-import { useStore } from "../store/store";
 import { brandImg, fallbackBrandImg } from "../lib/brand";
 import { Illustration } from "../ui/Illustration";
 import { searchAtlas } from "../ui/Palette";
@@ -23,9 +23,9 @@ const STATUS: [Status, string][] = [
 ];
 
 type View = "grid" | "list" | "galaxy";
-function readView(): View {
+function readView(key = "word-atlas:view"): View {
   try {
-    const v = localStorage.getItem("word-atlas:view");
+    const v = localStorage.getItem(key);
     return v === "list" || v === "galaxy" ? v : "grid";
   } catch {
     return "grid";
@@ -37,6 +37,9 @@ export function AtlasPage({
 }: {
   route: Extract<Route, { page: "atlas" }>;
 }) {
+  const scope = useLearningScope();
+  const routeGo = scope?.go ?? go;
+  const viewKey = scope ? "primary-atlas:view" : "word-atlas:view";
   const atlas = useAtlas();
   const skin = useStore((s) => s.progress.game.skin);
   const cards = useStore((s) => s.progress.cards);
@@ -46,7 +49,7 @@ export function AtlasPage({
   const [view, setViewState] = useState<View>(() =>
     route.view === "galaxy" || route.view === "list" || route.view === "grid"
       ? route.view
-      : readView(),
+      : readView(viewKey),
   );
   // Follow the URL when a link switches views while this page is already open.
   useEffect(() => {
@@ -54,7 +57,7 @@ export function AtlasPage({
   }, [route.view]);
   const setView = (v: View) => {
     setViewState(v);
-    go(
+    routeGo(
       {
         page: "atlas",
         topic: route.topic,
@@ -70,11 +73,11 @@ export function AtlasPage({
 
   useEffect(() => {
     try {
-      localStorage.setItem("word-atlas:view", view);
+      localStorage.setItem(viewKey, view);
     } catch {
       /* optional */
     }
-  }, [view]);
+  }, [view, viewKey]);
 
   const list = useMemo(() => {
     const saved = new Set(bookmarks);
@@ -94,16 +97,16 @@ export function AtlasPage({
   }, [atlas, q, topic, level, status, cards, bookmarks]);
 
   const setFilter = (patch: Partial<Extract<Route, { page: "atlas" }>>) =>
-    go({ page: "atlas", topic, level, view: route.view, ...patch }, null, true);
+    routeGo({ page: "atlas", topic, level, view: route.view, ...patch }, null, true);
 
   return (
     <div className={`page atlas ${view === "galaxy" ? "is-galaxy" : ""}`}>
       <header className="atlas-head">
         <div>
-          <p className="eyebrow">图鉴 · {atlas.count.toLocaleString()} 词</p>
-          <h1 className="display">每个词，都有一幅画。</h1>
+          <p className="eyebrow">{scope ? "单词" : "图鉴"} · {atlas.count.toLocaleString()} 词</p>
+          <h1 className="display">{scope ? "跟着课本学单词" : "每个词，都有一幅画。"}</h1>
           <p className="lede">
-            课本单词 · 课本原声 · 按 {atlas.cefr.length} 个单元整理
+            课本单词 · {scope ? "点词听读" : "课本原声"} · 按 {atlas.cefr.length} 个单元整理
           </p>
         </div>
         <label className="search">
@@ -149,7 +152,7 @@ export function AtlasPage({
                 </button>
               ))}
             </div>
-            <div className="chips chips-scroll" role="group" aria-label="类型">
+            {!scope && <div className="chips chips-scroll" role="group" aria-label="类型">
               <button
                 className={`chip-btn ${!topic ? "is-on" : ""}`}
                 onClick={() => setFilter({ topic: undefined })}
@@ -167,7 +170,7 @@ export function AtlasPage({
                   {name}
                 </button>
               ))}
-            </div>
+            </div>}
           </>
         )}
         <div className="filters-row">
@@ -300,6 +303,8 @@ function VirtualGrid({
   items: WordRef[];
   cards: Record<string, { s: number; st: number }>;
 }) {
+  const scope = useLearningScope();
+  const open = scope?.openWord ?? openWord;
   const atlas = useAtlas();
   const box = useRef<HTMLDivElement>(null);
   const width = useWidth(box);
@@ -333,7 +338,7 @@ function VirtualGrid({
               width: cell,
               height: rowH - gap,
             }}
-            onClick={(e) => morphFrom(e.currentTarget.querySelector<HTMLElement>(".illo"), () => openWord(w.id))}
+            onClick={(e) => morphFrom(e.currentTarget.querySelector<HTMLElement>(".illo"), () => open(w.id))}
           >
             <Illustration
               src={atlas.img(w, "thumb")}
@@ -369,6 +374,8 @@ function VirtualList({
   items: WordRef[];
   cards: Record<string, { s: number; st: number }>;
 }) {
+  const scope = useLearningScope();
+  const open = scope?.openWord ?? openWord;
   const atlas = useAtlas();
   const accent = useStore((s) => s.settings.accent);
   const box = useRef<HTMLDivElement>(null);
@@ -383,10 +390,10 @@ function VirtualList({
             key={w.id}
             className="row"
             style={{ transform: `translateY(${(a + i) * rowH}px)` }}
-            onClick={() => openWord(w.id)}
+            onClick={() => open(w.id)}
             role="button"
             tabIndex={0}
-            onKeyDown={(e) => e.key === "Enter" && openWord(w.id)}
+            onKeyDown={(e) => e.key === "Enter" && open(w.id)}
           >
             <Illustration
               src={atlas.img(w, "thumb")}

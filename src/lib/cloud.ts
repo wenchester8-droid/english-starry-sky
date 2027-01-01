@@ -32,16 +32,18 @@ export class CloudError extends Error {
 }
 export async function callApi(
   data: Record<string, unknown>,
+  request?: Promise<Response | null>,
 ): Promise<Record<string, unknown>> {
   try {
-    const response = await fetch("/api/student", {
+    const response = await (request ?? fetch("/api/student", {
       method: "POST",
       credentials: "same-origin",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
       cache: "no-store",
       signal: AbortSignal.timeout?.(20000),
-    });
+    }));
+    if (!response) throw new CloudError("暂时连不上服务器，请检查网络后重试");
     const body = await response.json();
     if (!response.ok) throw new CloudError(body.error, response.status);
     return body;
@@ -123,6 +125,11 @@ function open(r: Remote) {
       ? (r.data ?? { progress: null, settings: null, qa: {} })
       : undefined;
   store.openStudent(r.code, datasetId, data);
+  // Restore vocabulary omitted by an offline client before its first save.
+  if (base !== null && Number(base) === r.updated && r.data && !store.get().progress.primary?.wordStudy) {
+    const { wordStudy } = sanitizeProgress(r.data.progress, datasetId).primary ?? {};
+    if (wordStudy) store.progress(p => ({ ...p, primary: { ...(p.primary ?? sanitizePrimaryProgress(null)), wordStudy } }), false);
+  }
   openStudentQa(r.code, data?.qa);
   loginExpired = false;
   account = { code: r.code, name: r.name, cls: FREE_CLASS };
@@ -134,8 +141,10 @@ function open(r: Remote) {
 }
 
 export async function refresh() {
+  const request = window.studentSync;
+  delete window.studentSync;
   try {
-    open((await callApi({ action: "sync" })) as unknown as Remote);
+    open((await callApi({ action: "sync" }, request)) as unknown as Remote);
   } catch (e) {
     if (!(e instanceof CloudError && e.status === 401)) throw e;
   }
@@ -228,6 +237,7 @@ export async function logout() {
   await callApi({ action: "logout", code });
   for (const key of ["qa", "word-atlas:settings", "word-atlas:v2:" + datasetId])
     local("student:" + code + ":" + key, null);
+  for (const book of ["3a","3b","4a","4b","5a","5b","6a","6b"]) local("student:"+code+":primary-word-session:"+book, null);
   lock(false);
   local("student:active", null);
   location.hash = "#/";
@@ -250,7 +260,7 @@ export async function save(retryMerge = true): Promise<void> {
   flush();
   setSync("saving");
   let merged = false;
-  inflight = sessionRequest({ action: "save", code: a.code, updated: sync.at, data })
+  inflight = sessionRequest({ action: "save", code: a.code, updated: sync.at, data, primaryWordStudy: true })
     .then((r) => {
       if (account !== a) return;
       saved = version;

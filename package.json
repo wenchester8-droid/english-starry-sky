@@ -1,8 +1,8 @@
 {
   "name": "english-starry-sky",
-  "version": "3.1.2",
+  "version": "3.2.7",
   "type": "module",
-  "description": "英语星空：人教版小学八册电子课本点读与视频前端 + 初中五册单词插画、课文点读、语法考点、河南中考真题与十套主题皮肤",
+  "description": "英语星空 English Galaxy：人教版小学八册背词绘本（980词+例句）、点读与视频前端 + 初中五册单词插画（2,284词）、课文点读、语法考点、河南中考真题与12套主题皮肤",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "tsc -b && vite build",

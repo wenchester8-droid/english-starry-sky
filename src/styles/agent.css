@@ -45,10 +45,8 @@
   .journey-lede { color:#d2def4; }
   .btn,.chip { border-radius:999px; }
   .option,.chest-slot { border-radius:var(--r); }
-  .skin { border-radius:24px; padding:14px; }
-  .skin-swatch { border-radius:50%; }
+  .skin { border-radius:24px; }
   .skin.is-on { background:linear-gradient(120deg,#263953,#132039); border-color:#ffcf7980; box-shadow:none; }
-  .skin.is-on .btn:disabled { background:#ffcf7921; color:var(--ochre); opacity:1; }
   .btn-primary,.journey .btn-primary { background:linear-gradient(110deg,#ffbe61,#ffdd95); color:#10182b; font-weight:800; }
   .btn-primary:hover:not(:disabled) { background:#ffe3a8; color:#10182b; }
   .journey .btn-primary { min-width:190px; justify-content:space-between; padding-inline:24px 10px; box-shadow:0 9px 26px -10px #ffb34b80,inset 0 1px 1px #fff7; }

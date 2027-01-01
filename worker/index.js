@@ -146,6 +146,7 @@ async function handle(request, env) {
     ) {
       const headers = new Headers(res.headers);
       headers.set("Strict-Transport-Security", "max-age=31536000");
+      headers.set("Cache-Control", "no-cache, no-store, must-revalidate");
       return new Response(res.body, {
         status: res.status,
         statusText: res.statusText,
@@ -153,6 +154,13 @@ async function handle(request, env) {
       });
     }
     return res;
+  }
+  if (url.pathname === "/api/primary/search.json" && request.method === "GET") {
+    if (!(await studentSession(request, env.DB, Date.now()))) return expired();
+    if (!env.PRIMARY_SEARCH) return fail(404, "暂无跨册索引");
+    return Response.json(env.PRIMARY_SEARCH, { headers: {
+      "Cache-Control": "private, no-store", "Cross-Origin-Resource-Policy": "same-origin", "X-Robots-Tag": "noindex",
+    } });
   }
   if (url.pathname.startsWith("/api/book-videos/"))
     return primaryAsset(request, env, env.PRIMARY_VIDEOS, url.pathname.slice("/api/book-videos".length), true);
@@ -280,9 +288,22 @@ async function handle(request, env) {
   if (action === "save") {
     if (!Number.isSafeInteger(b.updated)) return fail(400, "请刷新后重试");
     const updated = Math.max(now, b.updated + 1);
+    // A newer client may replay an older offline save. Only an explicit
+    // wordStudy object (including an empty study) replaces the stored one.
+    let outgoing = data;
+    if (b.primaryWordStudy !== true || data.progress.primary?.wordStudy == null) {
+      const previous = await sql("SELECT updated,data FROM students WHERE id=?", id).first();
+      if (!previous || previous.updated !== b.updated) return fail(409, "其他设备已有新进度");
+      const wordStudy = previous.data && JSON.parse(previous.data)?.progress?.primary?.wordStudy;
+      if (wordStudy && typeof wordStudy === "object" && !Array.isArray(wordStudy)) {
+        outgoing = { ...data, progress: { ...data.progress, primary: { ...data.progress.primary, wordStudy } } };
+        if (encode(JSON.stringify(outgoing)).length > 1900000)
+          return fail(413, "记录过大，请保留本机数据并联系老师");
+      }
+    }
     const r = await sql(
       "UPDATE students SET data=?,updated=? WHERE id=? AND updated=?",
-      JSON.stringify(data),
+      JSON.stringify(outgoing),
       updated,
       id,
       b.updated,

@@ -1,6 +1,4 @@
-.skin-pixel .skin-swatch {background:linear-gradient(#57b979 45%,#965838 45%);border-radius:5px}
-.skin-cafe .skin-swatch {background:linear-gradient(135deg,#ffba94,#bd5960)}
-:root:is([data-skin="pixel"],[data-skin="cafe"],[data-skin="shanhai"],[data-skin="sakura"],[data-skin="ocean"]) {
+:root:is([data-skin="frozen"],[data-skin="mixue"],[data-skin="pixel"],[data-skin="cafe"],[data-skin="shanhai"],[data-skin="sakura"],[data-skin="ocean"]) {
   .topnav a > :is(svg,.mark) {display:none}
   @media(min-width:1100px) and (max-width:1199px) {
     .search-pill {min-width:0;width:40px;padding:0;justify-content:center}
@@ -13,7 +11,6 @@
     .topbar {padding-inline:3vw}
     .topbar-tools {margin-left:0}
   }
-  .skin-sheet .skin:is(.skin-cafe,.skin-pixel) {order:-1}
   .chest-sheet .prize .prize-text {color:#482c29}
   .chest-sheet .prize .prize-text small {color:#6e5047}
   .mark > svg {display:none}

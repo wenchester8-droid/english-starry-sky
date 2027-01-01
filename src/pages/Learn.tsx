@@ -1,3 +1,4 @@
+import { useScopedStore as useStore, useLearningScope } from "../ui/LearningScope";
 import { skinFor } from "../store/gameState";
 import { ArrowRight, Check, Lightbulb, RotateCcw, Share2, Volume2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -10,7 +11,7 @@ import { go } from "../lib/router";
 import { gap, normalize } from "../lib/text";
 import { answer, advance, buildSession, cutWord, gradeFor, isSessionForBook, sessionStats } from "../store/session";
 import { Rating } from "../store/srs";
-import { store, useStore, type ActiveSession, type QuizKind, type Step } from "../store/store";
+import { store, type ActiveSession, type QuizKind, type Step } from "../store/store";
 import { EntryView, Highlight } from "../ui/EntryView";
 import { Illustration } from "../ui/Illustration";
 import { Galaxy } from "../galaxy/Galaxy";
@@ -23,24 +24,26 @@ import "../styles/study-polish.css";
 import { shareSession } from "../ui/shareSession";
 
 export function Learn() {
+  const scope=useLearningScope();const routeGo=scope?.go??go;
   const atlas = useAtlas();
-  const session = useStore((s) => s.progress.session);
+  const saved = useStore((s) => s.progress.session);
+  const session = scope || isSessionForBook(saved, atlas) ? saved : null;
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
+    if(scope){if(!scope.progress.session)scope.start();return;}
     const { progress, settings } = store.get();
     if (!progress.session || !isSessionForBook(progress.session, atlas)) {
       const s = buildSession(atlas, progress, settings);
       if (!s.steps.length) {
-        go({ page: "today" }, null, true);
+        routeGo({ page: "today" }, null, true);
         return;
       }
       store.progress((p) => ({ ...p, session: s }));
     }
   }, [atlas]);
 
-  const currentSession = isSessionForBook(session, atlas) ? session : null;
-  const ids = useMemo(() => [...new Set(currentSession?.steps.map((s) => s.id) ?? [])], [currentSession?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ids = useMemo(() => [...new Set(session?.steps.map((s) => s.id) ?? [])], [session?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!ids.length) return;
     let live = true;
@@ -54,21 +57,22 @@ export function Learn() {
 
   useEffect(() => () => stopAudio(), []);
 
-  if (!currentSession || !ready) return <div className="learn learn-loading"><span className="spinner" /></div>;
-  if (currentSession.finished || currentSession.index >= currentSession.steps.length) return <Summary session={currentSession} />;
+  if (!session || !ready) return <div className="learn learn-loading"><span className="spinner" /></div>;
+  if (session.finished || session.index >= session.steps.length) return <Summary session={session} />;
   // A saved cross-book session can resume before its textbook index has arrived.
   // Do not advance/clear the session or grade with missing choices.
-  const next = currentSession.steps[currentSession.index];
+  const next = session.steps[session.index];
   if ([next.id, ...(next.kind === "intro" ? [] : next.options ?? [])].some(id => !atlas.byId.has(id))) return (
     <div className="learn learn-loading" role="status">
       <p>这道题的词库还未加载，练习进度已保留。请稍候；如提示加载失败，可重试对应册。</p>
-      <button className="btn" onClick={() => go({ page: "today" })}>返回今日</button>
+      <button className="btn" onClick={() => routeGo({ page: "today" })}>返回今日</button>
     </div>
   );
-  return <Runner session={currentSession} />;
+  return <Runner session={session} />;
 }
 
 function Runner({ session }: { session: ActiveSession }) {
+  const scope=useLearningScope();const routeGo=scope?.go??go;
   const atlas = useAtlas();
   const accent = useStore((s) => s.settings.accent);
   const step = session.steps[session.index];
@@ -82,7 +86,7 @@ function Runner({ session }: { session: ActiveSession }) {
   }, [atlas, accent, session.steps, session.index]);
   const exit = () => {
     stopAudio();
-    go({ page: "today" });
+    routeGo({ page: "today" });
   };
   return (
     <div className="learn">
@@ -97,7 +101,7 @@ function Runner({ session }: { session: ActiveSession }) {
           {session.index + 1}
           <small>/{total}</small>
         </span>
-        <AmbiencePicker />
+        <AmbiencePicker unlockAll={!!scope}/>
       </header>
       <main className="learn-stage" key={`${session.id}-${session.index}`}>
         {step.kind === "intro" ? <Intro step={step} /> : <Quiz step={step as Step & { kind: QuizKind }} session={session} />}
@@ -112,6 +116,7 @@ function useStepTimer() {
 }
 
 function Intro({ step }: { step: Step }) {
+  const scope=useLearningScope();const advanceNow=scope?.advance??advance;
   const atlas = useAtlas();
   const { entry } = useEntry(step.id);
   const settings = useStore((s) => s.settings);
@@ -123,14 +128,14 @@ function Intro({ step }: { step: Step }) {
   const next = useCallback(() => {
     stopAudio();
     if (store.get().settings.sfx) void cue("flip");
-    advance(elapsed());
-  }, [elapsed]);
+    advanceNow(elapsed());
+  }, [elapsed,advanceNow]);
   // 早就会了：太熟了，先记为自认掌握，这一轮不再考它；6 秒内可以撤销
   const cut = () => {
     if (!entry) return;
     stopAudio();
     if (store.get().settings.sfx) void cue("flip");
-    const undo = cutWord(step.id);
+    const undo = (scope?.cutWord??cutWord)(step.id);
     achievementToast(`「${entry.w}」已标为熟词，7 天后抽查`, { label: "撤销", run: undo });
   };
   useKeys({ Enter: next, " ": next });
@@ -142,7 +147,7 @@ function Intro({ step }: { step: Step }) {
       </p>
       <EntryView entry={entry} mode="intro" />
       <footer className="learn-actions">
-        <button className="btn btn-ghost btn-xl btn-cut" onClick={cut} aria-label={`${cutLabel}，标为熟词，跳过本轮，7 天后抽查`} title="自认掌握，7 天后抽查。立即计入宝箱和勋章。">
+        <button className="btn btn-ghost btn-xl btn-cut" onClick={cut} aria-label={`${cutLabel}，标为熟词，跳过本轮，7 天后抽查`} title={scope ? "自认熟词，7天后抽查" : "自认掌握，7 天后抽查。立即计入宝箱和勋章。"}>
           {cutLabel}
           {skin === "genshin" && <small>跳过本轮，7 天后抽查</small>}
         </button>
@@ -165,13 +170,14 @@ const KIND_LABEL: Record<QuizKind, string> = {
 };
 
 function Quiz({ step, session }: { step: Step & { kind: QuizKind }; session: ActiveSession }) {
+  const scope=useLearningScope();const advanceNow=scope?.advance??advance;const answerNow=scope?.answer??answer;
   const atlas = useAtlas();
   const ref = atlas.byId.get(step.id)!;
   const { entry } = useEntry(step.id);
   const settings = useStore((s) => s.settings);
   const pending = session.pending;
   const [checkingCut] = useState(() => {
-    const card = store.get().progress.cards[step.id];
+    const card = (scope?.progress??store.get().progress).cards[step.id];
     return !step.retry && card?.cut === 1 && card.due <= Date.now();
   });
   const elapsed = useStepTimer();
@@ -190,17 +196,17 @@ function Quiz({ step, session }: { step: Step & { kind: QuizKind }; session: Act
         if (r) burst(r.left + r.width / 2, r.top + r.height / 2);
       }
       if (settings.sfx) void cue(correct ? "correct" : "wrong");
-      answer(atlas, step, correct, gradeFor(step.kind, correct, ms, hints > 0), value);
+      answerNow(atlas, step, correct, gradeFor(step.kind, correct, ms, hints > 0), value);
       if (checkingCut) { if (correct) achievementToast("抽查通过，已掌握"); else toast("已恢复智能复习", "info"); }
       spoken.current = entry ? play(atlas.audio(entry, settings.accent), entry.w, settings.accent) : null;
     },
-    [pending, elapsed, settings, atlas, step, hints, entry],
+    [pending, elapsed, settings, atlas, step, hints, entry, answerNow, checkingCut],
   );
 
   const next = useCallback(() => {
     stopAudio();
-    advance(elapsed());
-  }, [elapsed]);
+    advanceNow(elapsed());
+  }, [elapsed,advanceNow]);
 
   // 出题时读单词：听音题一定读；「什么意思」「拼写」题在开了自动发音时也读；看图补句不读（一读就把答案说出来了）
   useEffect(() => {
@@ -225,7 +231,7 @@ function Quiz({ step, session }: { step: Step & { kind: QuizKind }; session: Act
       <p className="stage-label">
         <span className={`dot ${step.retry ? "dot-retry" : "dot-review"}`} />
         {checkingCut ? "熟词抽查 · " : step.retry ? "再见一面 · " : ""}
-        {KIND_LABEL[step.kind]}
+        {scope && step.kind === "picture" && !sentence ? "看图和词义，选出单词" : KIND_LABEL[step.kind]}
       </p>
 
       <section className="prompt">
@@ -433,6 +439,7 @@ function Feedback({ entry, refw, correct, onNext, spoken }: { entry: Entry; refw
 }
 
 function Summary({ session }: { session: ActiveSession }) {
+  const scope=useLearningScope();const routeGo=scope?.go??go;
   const atlas = useAtlas();
   useEffect(() => {
     if (store.get().settings.sfx) void cue("complete");
@@ -442,10 +449,11 @@ function Summary({ session }: { session: ActiveSession }) {
   const wrong = words.filter((w) => session.graded[w.id] === Rating.Again);
   const minutes = Math.max(1, Math.round(((session.finished ?? Date.now()) - session.started) / 60000));
   const done = () => {
-    store.progress((p) => ({ ...p, session: null }));
-    go({ page: "today" });
+    if(scope)scope.updateSession(null);else store.progress((p) => ({ ...p, session: null }));
+    routeGo({ page: "today" });
   };
   const again = () => {
+    if(scope){scope.start({ids:wrong.map(w=>w.id)});return;}
     const { progress, settings } = store.get();
     store.progress((p) => ({ ...p, session: buildSession(atlas, progress, settings, { ids: wrong.map((w) => w.id) }) }));
   };
@@ -490,16 +498,16 @@ function Summary({ session }: { session: ActiveSession }) {
             </li>
           ))}
         </ul>
-        <p className="summary-note">FSRS 已为每个词排好下次相遇的时间。答错的词，会更早回来。</p>
+        <p className="summary-note">{scope ? "已按这次的答题情况排好下次复习，答错的词会更早回来。" : "FSRS 已为每个词排好下次相遇的时间。答错的词，会更早回来。"}</p>
         <div className="summary-actions">
           {wrong.length > 0 && (
             <button className="btn btn-ghost" onClick={again}>
               <RotateCcw size={18} /> 再练 {wrong.length} 个错词
             </button>
           )}
-          <button className="btn btn-ghost" onClick={() => shareSession(atlas, session)}>
+          {!scope && <button className="btn btn-ghost" onClick={() => shareSession(atlas, session)}>
             <Share2 size={18} /> 分享成绩卡
-          </button>
+          </button>}
           <button className="btn btn-primary btn-xl" onClick={done} ref={(b) => b?.focus({ preventScroll: true })}>
             完成 <ArrowRight size={20} />
           </button>

@@ -1,5 +1,12 @@
 const BASE = `${import.meta.env?.BASE_URL ?? "./"}brand`;
 
+export const skinPreview = (id: string) => `${BASE}/previews/${id}.webp`;
+
+export function skinArt(id = "base") {
+  const file = id === "base" ? "hero" : id === "delta" ? "delta-lobby" : id;
+  return `${BASE}/${file}.webp`;
+}
+
 /** 已经有主题专属首页分类图与功能页配图的皮肤 */
 export const THEMED_BRAND_SKINS = new Set(["fantasy", "agent", "delta", "genshin", "pixel", "cafe", "shanhai", "sakura", "ocean"]);
 

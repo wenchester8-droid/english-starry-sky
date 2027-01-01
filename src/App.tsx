@@ -4,15 +4,46 @@ import { store, useStore } from "./store/store";
 import { Gate } from "./ui/Gate";
 import { Logo } from "./ui/Logo";
 import { isPrimaryBookId, PRIMARY_BOOKS } from "./primary/types";
+import { loadPrimaryBook } from "./primary/loader";
+import { parsePrimaryHash } from "./primary/route";
+import { warmOpenAtlas } from "./atlas/data";
+import { bookById } from "./lib/books";
 
-// A missing lazy bundle should leave a useful recovery screen (e.g. stale WebView
-// shell immediately after release, or a temporary disconnect), not a blank root.
-const loadFailed = () => ({ default: () => <div className="boot">
-  <Logo /><p role="alert">学习页面暂时没加载成功，请检查网络后重试。</p>
-  <button className="btn btn-primary" onClick={() => location.reload()}>重新加载</button>
-</div> });
-const JuniorApp = lazy(() => import("./JuniorApp").catch(loadFailed));
-const PrimaryEntry = lazy(() => import("./primary/PrimaryEntry").catch(loadFailed));
+const RELOAD_KEY = "app:chunk-reload-at";
+function forceReload() {
+  void navigator.serviceWorker?.getRegistration().then(r => r?.update()).catch(() => {});
+  const u = new URL(location.href);
+  u.searchParams.set("v", String(Date.now()));
+  location.replace(u.toString());
+}
+
+// A missing lazy bundle (usually stale shell right after a release) auto-reloads once
+// with a cache-busting URL; if it still fails (e.g. offline), show a recovery screen.
+export const loadFailed = () => {
+  try {
+    const prev = Number(sessionStorage.getItem(RELOAD_KEY) || "0");
+    if (navigator.onLine !== false && Date.now() - prev > 15000) {
+      sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
+      forceReload();
+      return { default: Boot };
+    }
+  } catch { /* ignore private mode */ }
+  return { default: () => <div className="boot">
+    <Logo /><p role="alert">学习页面暂时没加载成功，请检查网络后重试。</p>
+    <button className="btn btn-primary" onClick={forceReload}>重新加载</button>
+  </div> };
+};
+// 会话及直达链接都已确认。首次加载学段代码时并行读取当前册。
+const JuniorApp = lazy(() => {
+  const book = bookById(store.get().settings.book);
+  warmOpenAtlas(book.ready ? book.id : "7a");
+  return import("./JuniorApp").catch(loadFailed);
+});
+const PrimaryEntry = lazy(() => {
+  void loadPrimaryBook(store.get().settings.book).catch(() => {});
+  if (parsePrimaryHash(location.hash).route === "today") void import("./pages/Today").catch(() => {});
+  return import("./primary/PrimaryEntry").catch(loadFailed);
+});
 const directPrimary = () => {
   const match = /^#\/primary\/([3-6][ab])$/.exec(location.hash);
   return match && PRIMARY_BOOKS.some(b => b.id === match[1] && b.ready) ? match[1] : null;
@@ -21,20 +52,14 @@ const Boot = () => <div className="boot" aria-busy="true"><Logo /><span classNam
 
 function useTheme() {
   const student = useAccount();
-  const skin = useStore((s) => s.progress.game.skin);
+  const skin = useStore((s) => isPrimaryBookId(s.settings.book) ? s.settings.primarySkin : s.progress.game.skin);
   const isPrimary = isPrimaryBookId(useStore((s) => s.settings.book));
-  const activeSkin = student && !isPrimary && skin !== "base" ? skin : null;
-  const theme = useStore((s) => s.settings.theme);
+  const activeSkin = student && skin !== "base" ? skin : null;
+  const theme = useStore((s) => isPrimary ? "light" : s.settings.theme);
   useEffect(() => {
     const root = document.documentElement;
-    if (isPrimary) {
-      delete root.dataset.skin;
-      root.dataset.theme = "light";
-      root.dataset.primary = "1";
-      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#F6F1E7");
-      return;
-    }
-    delete root.dataset.primary;
+    if (isPrimary) root.dataset.primary = "1";
+    else delete root.dataset.primary;
     if (activeSkin) root.dataset.skin = activeSkin;
     else delete root.dataset.skin;
     if (theme === "system") root.removeAttribute("data-theme");
@@ -42,7 +67,7 @@ function useTheme() {
     const mq = matchMedia("(prefers-color-scheme: dark)");
     const paint = () => {
       const dark = theme === "dark" || (theme === "system" && mq.matches);
-      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", activeSkin === "ocean" ? "#041936" : activeSkin === "shanhai" ? (dark ? "#162f31" : "#faf1da") : activeSkin === "sakura" ? (dark ? "#322739" : "#fff3f7") : activeSkin === "pixel" ? (dark ? "#102633" : "#eef6dd") : activeSkin === "cafe" ? (dark ? "#301f20" : "#fff5e6") : activeSkin === "agent" ? "#0b1426" : activeSkin === "genshin" ? "#213852" : activeSkin === "delta" ? "#0a1214" : activeSkin === "fantasy" ? (dark ? "#141934" : "#eff4ff") : dark ? "#0D1120" : "#F6F1E7");
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", activeSkin === "frozen" ? "#edf7ff" : activeSkin === "mixue" ? "#fff6ed" : activeSkin === "ocean" ? "#041936" : activeSkin === "shanhai" ? (dark ? "#162f31" : "#faf1da") : activeSkin === "sakura" ? (dark ? "#322739" : "#fff3f7") : activeSkin === "pixel" ? (dark ? "#102633" : "#eef6dd") : activeSkin === "cafe" ? (dark ? "#301f20" : "#fff5e6") : activeSkin === "agent" ? "#0b1426" : activeSkin === "genshin" ? "#213852" : activeSkin === "delta" ? "#0a1214" : activeSkin === "fantasy" ? (dark ? "#141934" : "#eff4ff") : isPrimary ? "#F6F1E7" : dark ? "#0D1120" : "#F6F1E7");
     };
     paint();
     // Keep the browser bar in step when the system flips light/dark.

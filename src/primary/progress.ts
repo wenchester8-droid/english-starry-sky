@@ -1,3 +1,4 @@
+import { EMPTY_WORD_STUDY, mergeWordStudy } from "./study/wordStudy";
 import {
   completePrimaryTask, getDayRecord, pagePlayAllClips, recordPrimaryError, recordPrimaryTap,
   sanitizePrimaryProgress, STICKER_TASK_THRESHOLD,
@@ -39,6 +40,18 @@ export function clipStats(p: PrimaryProgress, book: string, clip: string) {
   return { taps: p.taps[key] ?? 0, errs: p.errors[key] ?? 0 };
 }
 
+export const START_PAGE = "u1-p04";
+
+// 旧版切册会自动保存起始页，只有本册有学习痕迹时才展示这类书签。
+export function bookmarkPage(p: PrimaryProgress, book: string) {
+  const mark = p.marks[book];
+  if (mark?.page !== START_PAGE || mark.visited || mark.clip || mark.full) return mark?.page;
+  const prefix = book + ":";
+  const active = [p.taps, p.steps, p.unitTasks, ...Object.values(p.counts)]
+    .some(records => Object.keys(records).some(key => key.startsWith(prefix)));
+  return active ? mark.page : undefined;
+}
+
 export function study(
   prev: PrimaryProgress, book: string, unit: string, sticker: string, day: string,
   device: string, event: StudyEvent, at = Date.now(),
@@ -48,7 +61,7 @@ export function study(
   if (!event.keep) {
     p.lastBook = book;
     p.lastPage = page;
-    p.marks = { ...p.marks, [book]: { page, clip, full, at } };
+    p.marks = { ...p.marks, [book]: { page, clip, full, at, visited: true } };
   }
   if (step) {
     const { mode, ...data } = step;
@@ -120,6 +133,7 @@ const union = <T>(a: T[] = [], b: T[] = []) => Array.from(new Set([...a, ...b]))
 export function mergePrimary(a: PrimaryProgress, b: PrimaryProgress): PrimaryProgress {
   const p = { ...a, marks: newest<Bookmark>(a.marks, b.marks), steps: newest(a.steps, b.steps),
     counts: { ...a.counts }, days: { ...a.days }, unitTasks: { ...a.unitTasks }, stickers: union(a.stickers, b.stickers) };
+  if (a.wordStudy || b.wordStudy) p.wordStudy = mergeWordStudy(a.wordStudy ?? EMPTY_WORD_STUDY, b.wordStudy ?? EMPTY_WORD_STUDY);
   const last = Object.entries(p.marks).sort((x, y) => y[1].at - x[1].at)[0];
   if (last) [p.lastBook, p.lastPage] = [last[0], last[1].page];
   for (const [id, stats] of Object.entries(b.counts)) p.counts[id] = maximum(p.counts[id], stats);

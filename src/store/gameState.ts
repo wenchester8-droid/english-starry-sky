@@ -18,7 +18,12 @@ export const SKINS = [
   { id: "sakura", cutLabel: "已记住", continueLabel: "继续学习", name: "樱花校园", desc: "在海边教室书写樱花手账" },
   { id: "ocean", cutLabel: "已捕获", continueLabel: "继续下潜", name: "深海奇遇", desc: "跟随蓝鲸，探寻发光的海底遗迹" },
 ] as const;
-export const skinFor = (skin: string) => SKINS.find((k) => k.id === skin) ?? SKINS[0];
+export const PRIMARY_SKINS = [
+  ...SKINS,
+  { id: "frozen", name: "冰雪奇缘", cutLabel: "已点亮", continueLabel: "继续探雪", desc: "跟艾莎公主穿过极光，点亮冰晶宫殿" },
+  { id: "mixue", name: "蜜雪冰城", cutLabel: "已记牢", continueLabel: "继续集章", desc: "陪雪王逛甜筒小镇，收集单词印章" },
+] as const;
+export const skinFor = (skin: string) => PRIMARY_SKINS.find((k) => k.id === skin) ?? SKINS[0];
 export const cutLabel = (skin: string) => skinFor(skin).cutLabel;
 /** 环境音乐里免费的那一首，其余靠宝箱解锁。 */
 export const FREE_MUSIC = "stars";

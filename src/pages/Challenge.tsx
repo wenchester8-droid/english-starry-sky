@@ -19,7 +19,7 @@ export function ChallengeSwitch() {
   const on = useStore((s) => s.settings.challenge);
   return (
     <label className="challenge-switch toggle">
-      <Trophy size={16} />
+      <Trophy size={20} />
       <b>挑战模式</b>
       <input
         type="checkbox"

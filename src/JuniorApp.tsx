@@ -8,7 +8,7 @@ import "./styles/tools.css";
 import { DeltaTabIcon } from "./ui/DeltaTabIcon";
 import { Backpack, Blocks, BookHeart, Cat, NotebookPen, NotebookTabs, PencilRuler, BookOpen, BookText, ChevronLeft, ChevronRight, PenLine, Search, Trophy, User, type LucideIcon } from "lucide-react";
 import { useConstellations } from "./galaxy/useConstellations";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { AtlasContext, useAtlas, useEntry } from "./atlas/context";
 
 import { loadOpenAtlas, loadPrivateAtlas, withShelf } from "./atlas/data";
@@ -17,14 +17,8 @@ import { BOOKS, bookById, bookTag } from "./lib/books";
 import type { Atlas } from "./atlas/types";
 import { holdUpdate } from "./lib/updateGuard";
 import { closeWord, currentLocation, go, openWord, useLocation, type Route } from "./lib/router";
-import { AtlasPage } from "./pages/Atlas";
-import { About } from "./pages/About";
-import { Learn } from "./pages/Learn";
-import { Me } from "./pages/Me";
+import { loadFailed } from "./App";
 import { Onboarding } from "./pages/Onboarding";
-import { Practice } from "./pages/Practice";
-import { Challenge } from "./pages/Challenge";
-import { PointsPage } from "./pages/Points";
 import { Today } from "./pages/Today";
 import { datasetId as PROGRESS_ID } from "./lib/recovery";
 import { noTeacher, useAccount } from "./lib/cloud";
@@ -44,6 +38,14 @@ import { Toasts } from "./ui/Toast";
 import { ChestAutoPop, useEarnDaily, useEggChest } from "./ui/Chest";
 import { SkinButton, TreasuryButton, TreasurySheet } from "./ui/Treasury";
 import { BadgeButton, BadgeSheet, useBadgeToasts } from "./ui/Badges";
+
+const AtlasPage = lazy(() => import("./pages/Atlas").then(m => ({ default: m.AtlasPage })).catch(loadFailed));
+const About = lazy(() => import("./pages/About").then(m => ({ default: m.About })).catch(loadFailed));
+const Learn = lazy(() => import("./pages/Learn").then(m => ({ default: m.Learn })).catch(loadFailed));
+const Me = lazy(() => import("./pages/Me").then(m => ({ default: m.Me })).catch(loadFailed));
+const Practice = lazy(() => import("./pages/Practice").then(m => ({ default: m.Practice })).catch(loadFailed));
+const Challenge = lazy(() => import("./pages/Challenge").then(m => ({ default: m.Challenge })).catch(loadFailed));
+const PointsPage = lazy(() => import("./pages/Points").then(m => ({ default: m.PointsPage })).catch(loadFailed));
 
 // 「今日」用标志当图标，和左上角的标志一致
 const TodayIcon = ({ size }: { size?: number; strokeWidth?: number; className?: string }) => <Mark size={size} />;
@@ -214,13 +216,15 @@ function Shell({ privateAvailable }: { privateAvailable: boolean }) {
       )}
 
       <main className="main" id="main">
-        {route.page === "today" && <Today />}
-        {route.page === "atlas" && <AtlasPage route={route} />}
-        {route.page === "learn" && <Learn />}
-        {route.page === "practice" && (challenge ? <Challenge /> : <Practice />)}
-        {route.page === "points" && <PointsPage />}
-        {route.page === "me" && <Me privateAvailable={privateAvailable} />}
-        {route.page === "about" && <About />}
+        <Suspense fallback={<div className="boot" aria-busy="true"><span className="spinner" /></div>}>
+          {route.page === "today" && <Today />}
+          {route.page === "atlas" && <AtlasPage route={route} />}
+          {route.page === "learn" && <Learn />}
+          {route.page === "practice" && (challenge ? <Challenge /> : <Practice />)}
+          {route.page === "points" && <PointsPage />}
+          {route.page === "me" && <Me privateAvailable={privateAvailable} />}
+          {route.page === "about" && <About />}
+        </Suspense>
       </main>
 
       {!focus && (

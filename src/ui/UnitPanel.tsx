@@ -1,3 +1,4 @@
+import { useScopedStore as useStore, useLearningScope } from "./LearningScope";
 import { cutLabel } from "../store/gameState";
 import { BookOpen, Headphones, ListChecks, RotateCcw, Sparkles } from "lucide-react";
 import { useAtlas } from "../atlas/context";
@@ -7,7 +8,7 @@ import { unitId, unitKey } from "../lib/unit";
 import { isPassed, unitPassNeed } from "../store/game";
 import { buildSession } from "../store/session";
 import { isMastered } from "../store/srs";
-import { store, useStore } from "../store/store";
+import { store } from "../store/store";
 import { Sheet } from "./Sheet";
 
 const ROUND = 10;
@@ -22,6 +23,7 @@ export function UnitSheet({ index, onClose }: { index: number | null; onClose: (
 }
 
 function UnitPanel({ index, onDone }: { index: number; onDone: () => void }) {
+  const scope=useLearningScope();const routeGo=scope?.go??go;
   const atlas = useAtlas();
   const progress = useStore((s) => s.progress);
   const settings = useStore((s) => s.settings);
@@ -37,12 +39,13 @@ function UnitPanel({ index, onDone }: { index: number; onDone: () => void }) {
   const reviewIds = (due.length ? due : learned).slice(0, 30).map((w) => w.id);
 
   const startWith = (ids: string[]) => {
+    if(scope){onDone();scope.start({ids});return;}
     const s = buildSession(atlas, progress, settings, { ids });
     if (!s.steps.length) return;
     store.progress((p) => ({ ...p, session: s }));
     if (settings.sfx) void cue("start");
     onDone();
-    go({ page: "learn" });
+    routeGo({ page: "learn" });
   };
   const open = (fn: () => void) => () => {
     onDone();
@@ -82,17 +85,17 @@ function UnitPanel({ index, onDone }: { index: number; onDone: () => void }) {
         <button className="btn btn-ghost btn-xl" disabled={!learned.length} onClick={() => startWith(reviewIds)}>
           <RotateCcw size={19} /> {learned.length ? `复习这个单元（${reviewIds.length} 个）` : "还没学过，先学新词"}
         </button>
-        <button className="btn btn-ghost btn-xl" onClick={open(() => go({ page: "points", unit: unitId(title) }))}>
+        {(!scope || /^Unit \d+$/i.test(title)) && <button className="btn btn-ghost btn-xl" onClick={open(() => routeGo({ page: "points", unit: unitId(title) }))}>
           <Headphones size={19} /> 读这个单元的课文
-        </button>
-        <button className="btn btn-ghost btn-xl" onClick={open(() => go({ page: "points", unit: unitId(title), sec: "points" }))}>
+        </button>}
+        {!scope && <button className="btn btn-ghost btn-xl" onClick={open(() => routeGo({ page: "points", unit: unitId(title), sec: "points" }))}>
           <ListChecks size={19} /> 看这个单元的考点
-        </button>
-        <button className="btn btn-ghost btn-xl" onClick={open(() => go({ page: "atlas", level: title, view: "grid" }))}>
+        </button>}
+        <button className="btn btn-ghost btn-xl" onClick={open(() => routeGo({ page: "atlas", level: title, view: "grid" }))}>
           <BookOpen size={19} /> 查看词表
         </button>
       </div>
-      {!chestDone && words.length > 0 && (
+      {!scope && !chestDone && words.length > 0 && (
         <p className="muted unit-panel-note">
           单元宝箱：复习答对或点「{cutLabel(progress.game.skin)}」都算记住。已记住 {passed} / {need} 个就能领{passed >= need && fresh.length ? "（还要先把新词学完）" : ""}。
         </p>

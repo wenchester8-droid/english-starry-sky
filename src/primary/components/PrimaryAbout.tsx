@@ -3,13 +3,16 @@ import { REPO_URL, SOURCE_URL } from "../../config";
 import { AMBIENCE } from "../../lib/ambience";
 import { APP_NAME } from "../../lib/unit";
 import { FeedbackPanel } from "../../ui/AdminContact";
+import wordMapJson from "../study/word-map.json";
 import { PRIMARY_BOOKS } from "../types";
 
 const BASE = import.meta.env.BASE_URL;
+const WORD_MAP: Record<string, string[][]> = wordMapJson;
 
 export function PrimaryAbout() {
   const ready = PRIMARY_BOOKS.filter((b) => b.ready);
   const readyNames = ready.map((b) => b.short).join("、");
+  const totalWords = ready.reduce((sum, b) => sum + (WORD_MAP[b.id]?.length ?? 0), 0);
   return (
     <div className="page about">
       <header className="about-hero">
@@ -18,13 +21,13 @@ export function PrimaryAbout() {
           <p className="eyebrow">关于{APP_NAME} · 小学站</p>
           <h1 className="display">
             <span className="nowrap">翻开课本，</span>
-            <span className="nowrap">点哪儿读哪儿。</span>
+            <span className="nowrap">记词也听读。</span>
           </h1>
           <p className="lede">
-            小学站收录人教版小学《英语》（吴欣主编）目前已开放的 {ready.length} 册课本（{readyNames}）。保留实体书翻页与双页对开排版，点课本原图即可听朗读、整页连读或 0.75 倍慢速跟读，还配有听音找图、角色扮演、跟着读、盖住背 4 种互动练习和家长陪学清单。
+            小学站收录人教版小学《英语》（吴欣主编）{ready.length} 册课本（{readyNames}）和 {totalWords.toLocaleString()} 个课本单词。可以在「今日」按单元定好每天的新词目标并自动安排复习，在「单词」里看高清绘本插画、点词听读、逛词汇星图和跨册搜词；翻开「课本」即可点原图听朗读、看配套动画，还能玩听音找图、角色扮演、跟着读、盖住背 4 种互动练习，另有「陪学」清单方便家长带读。
           </p>
           <p className="lede">
-            小学和初中共用一个账号。用昵称和密码登录，翻到的页码、点读记录和小星星自动保存到云端，换手机也能接着读，升入初中还能随时切到初中站。
+            小学和初中共用一个账号。用昵称和密码登录，背词进度、翻到的页码、点读记录和小星星自动保存到云端，换手机也能接着学，升入初中随时切到初中站。
           </p>
           <dl className="mini-stats about-books">
             <div>
@@ -35,16 +38,16 @@ export function PrimaryAbout() {
               </dd>
             </div>
             <div>
-              <dt>互动小游戏</dt>
+              <dt>课本单词</dt>
               <dd>
-                4<small>种</small>
+                {totalWords.toLocaleString()}
+                <small>个</small>
               </dd>
             </div>
             <div>
-              <dt>专注环境音乐</dt>
+              <dt>课本小游戏</dt>
               <dd>
-                {AMBIENCE.length}
-                <small>首</small>
+                4<small>种</small>
               </dd>
             </div>
           </dl>
@@ -53,13 +56,31 @@ export function PrimaryAbout() {
 
       <div className="about-grid">
         <section className="panel">
+          <h3 className="eyebrow">今日与单词 · 为什么记得住</h3>
+          <ul className="feature-list">
+            <li>
+              <b>先定今日小目标。</b>在「今日」选好正在学的单元和每天新词量（3、6、10 或 15 个），系统先安排该复习的词，再认识新词，下方直接衔接课本小任务和单元学习路线。
+            </li>
+            <li>
+              <b>每个词都有高清绘本画。</b>全部 {totalWords.toLocaleString()} 个课本单词都配有高清绘本插画或数词卡片，在「单词」页可按单元或学习状态筛选，点开词卡能听读、收藏、标为「早就会了」，也能一键跳回课本词表页。
+            </li>
+            <li>
+              <b>多题型练扎实，复习不盲目。</b>选义、看图补句、听音辨词、拼写轮番巩固；只按第一次作答安排下次复习，答错的词会换个题型再见一面，并更早回来复习。
+            </li>
+            <li>
+              <b>词汇星图与全小学搜词。</b>「单词」支持图片、列表和三维词汇星图三种视图，学完一个单元连成一片星座；顶部搜索框支持中英文搜遍全小学 {ready.length} 册词表。
+            </li>
+          </ul>
+        </section>
+
+        <section className="panel">
           <h3 className="eyebrow">怎么用课本</h3>
           <ul className="feature-list">
             <li>
               <b>点哪儿读哪儿。</b>直接点课本上的对话、单词或插图就能听朗读，点底部「提示」可亮出本页所有可点区域。
             </li>
             <li>
-              <b>连读与慢速。</b>点「连读」按课文顺序整页播放，中途停下可以接着「续读」；听不清就点「慢速」切到 0.75 倍速。
+              <b>连读、慢速与动画。</b>点「连读」按课文顺序整页播放，中途停下可以接着「续读」；听不清可切到 0.75 倍慢速。三上至六上课本还配有同步单元动画，点底栏「视频」即可观看。
             </li>
             <li>
               <b>像真书一样翻。</b>宽屏自动双页对开，点书角或左右箭头翻页，也可以点「放大」看清细节，电脑上支持「全屏」沉浸阅读。
@@ -71,37 +92,19 @@ export function PrimaryAbout() {
         </section>
 
         <section className="panel">
-          <h3 className="eyebrow">玩一玩与每天打卡</h3>
+          <h3 className="eyebrow">玩一玩、陪学与常用功能</h3>
           <ul className="feature-list">
             <li>
-              <b>听音找图。</b>听一句英语，在课本插图里找出对应的画面，边听边认。
+              <b>四种课本小游戏。</b>听音找图、角色扮演、跟着读（支持本机录音回放对比）、盖住背，帮孩子从听懂走到顺口背出来。
             </li>
             <li>
-              <b>角色扮演。</b>选定课本里的一个角色，和示范角色轮流说对话，还可以调台词提示难度。
+              <b>星星与海岛挑战地图。</b>每天点读、做游戏点亮今日小星星，右上角奖杯进入海岛挑战地图，每个单元任选 3 项任务完成即可解锁单元贴纸。
             </li>
             <li>
-              <b>跟着读。</b>听示范读一句、自己跟读一句，支持本机录音回放对比。
+              <b>家长陪学与切换学段。</b>进入「陪学」按 2 分钟小任务带孩子练，点词句直接跳回对应课本页；点左上角册名可切换小学各册，或选「进入初中站」。
             </li>
             <li>
-              <b>盖住背。</b>逐级遮住句子里的关键词，帮孩子从看着读走到顺口背出来。
-            </li>
-            <li>
-              <b>星星与寻宝贴纸。</b>每天完成点读或小游戏点亮今日小星星，每个单元集齐 3 项不同任务解锁一枚单元贴纸。
-            </li>
-          </ul>
-        </section>
-
-        <section className="panel">
-          <h3 className="eyebrow">陪学与常用功能</h3>
-          <ul className="feature-list">
-            <li>
-              <b>切换册数与学段。</b>点左上角的册名，可以在小学各册之间切换，也可以选「进入初中站」打开初中背词与考点练习。
-            </li>
-            <li>
-              <b>家长陪学页。</b>进入「陪学」，按 2 分钟小任务带孩子练，点词句直接跳回课本对应页。
-            </li>
-            <li>
-              <b>专注环境音乐。</b>点右上角的声波图标即可播放背景音乐，小学站全部 {AMBIENCE.length} 首环境音乐均已解锁，点读时会自动压低背景音量。
+              <b>专注环境音乐。</b>点右上角声波图标可播放背景音乐，小学站全部 {AMBIENCE.length} 首环境音乐均已解锁，朗读时自动压低音量。
             </li>
           </ul>
         </section>
@@ -111,15 +114,28 @@ export function PrimaryAbout() {
           <dl className="keys">
             <div>
               <dt>
-                <kbd>←</kbd> <kbd>↑</kbd>
+                <kbd>⌘</kbd>
+                <kbd>K</kbd> 或 <kbd>/</kbd>
               </dt>
-              <dd>翻到上一页</dd>
+              <dd>搜索全小学单词（中英文均可）</dd>
             </div>
             <div>
               <dt>
-                <kbd>→</kbd> <kbd>↓</kbd>
+                <kbd>1</kbd>–<kbd>4</kbd>
               </dt>
-              <dd>翻到下一页</dd>
+              <dd>单词练习时选择答案</dd>
+            </div>
+            <div>
+              <dt>
+                <kbd>Enter</kbd>
+              </dt>
+              <dd>确认 / 继续</dd>
+            </div>
+            <div>
+              <dt>
+                <kbd>←</kbd> <kbd>→</kbd>
+              </dt>
+              <dd>词卡切换上下词 / 课本翻页</dd>
             </div>
             <div>
               <dt>
@@ -133,10 +149,10 @@ export function PrimaryAbout() {
         <section className="panel">
           <h3 className="eyebrow">内容从哪里来</h3>
           <p className="muted">
-            五下使用教材原声和合成补读，六下全部为合成补读。缺失的听力和歌曲原声未补录。小学课本页面、课文原文与配套原声录音均来自人教版《英语》（吴欣主编）教材，版权归人民教育出版社所有，经出版社同意用于非营利教学，禁止商用。
+            小学课本页面、单元词表、课文原文与配套原声录音均来自人教版《英语》（吴欣主编）教材，版权归人民教育出版社所有，经出版社同意用于非营利教学，禁止商用。五下使用教材原声和合成补读，六下全部为合成补读，缺失的听力和歌曲原声未补录。
           </p>
           <p className="muted">
-            部分课本外的补充朗读由语音合成生成，供跟读对照参考；跟读录音仅保存在孩子本机浏览器内存，离开页面即清除，不上传服务器。
+            全部小学单词的高清绘本插画与数词卡片由老师借助 AI 绘图与高清重绘制作，用于辅助记忆词义；部分补充朗读由语音合成生成，跟读录音仅留在孩子本机浏览器，离开页面即清除，不上传服务器。
           </p>
           <p className="muted">
             环境音乐部分由程序合成，部分来自 Pixabay（Pixabay 许可，免署名）。界面架构与部分代码来自开源项目「词光 Word Atlas」（MIT 许可）。

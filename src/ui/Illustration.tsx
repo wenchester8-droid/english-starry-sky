@@ -1,6 +1,6 @@
+import { useScopedStore as useStore } from "./LearningScope";
 import { THEMED_BRAND_SKINS } from "../lib/brand";
 import { useState } from "react";
-import { useStore } from "../store/store";
 
 const HUES = ["#C4573A", "#7F9B77", "#D9A03A", "#5F7FA3", "#A86B8C", "#4E7C76"];
 

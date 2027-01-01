@@ -17,7 +17,21 @@ interface IndexFile {
   words: IndexRow[];
 }
 
-export async function loadOpenAtlas(book = "7a"): Promise<Atlas> {
+let opening: { book: string; data: Promise<Atlas> } | undefined;
+export function warmOpenAtlas(book: string) {
+  const data = fetchAtlas(book);
+  opening = { book, data };
+  void data.catch(() => { if (opening?.data === data) opening = undefined; });
+}
+
+export function loadOpenAtlas(book = "7a"): Promise<Atlas> {
+  if (opening?.book !== book) return fetchAtlas(book);
+  const { data } = opening;
+  opening = undefined;
+  return data;
+}
+
+async function fetchAtlas(book: string): Promise<Atlas> {
   const url = atlasUrl(book);
   const res = await fetch(url("index.json"));
   if (!res.ok) throw new Error(`词库索引加载失败（${res.status}）`);

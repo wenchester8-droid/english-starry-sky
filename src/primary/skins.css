@@ -1,0 +1,184 @@
+.primary-skins.sheet { width:min(960px,100%); text-align:center; }
+.primary-skins h2 { margin:0 28px 6px; font-size:clamp(20px,4vw,28px); }
+html[data-skin] .pb-app {
+  background:transparent;
+  color:var(--ink);
+  --p-ink:var(--ink);
+  --p-ink-2:var(--ink-2);
+  --p-ink-3:var(--ink-3);
+  --p-surface:var(--card);
+  --p-surface-soft:var(--card-2);
+  --p-line:var(--line);
+  --p-primary:var(--terra);
+  --p-sec:var(--sage);
+  --pb-glass:var(--card);
+}
+html[data-skin] .pb-app :is(.topbar,.tabbar,.book-switch-pop,.pb-dock) { background:var(--paper); color:var(--ink); }
+html[data-skin] .pb-app .pb-sky {
+  background:linear-gradient(color-mix(in srgb,var(--paper) 52%,transparent),var(--paper)),var(--primary-art) center/cover;
+}
+html[data-skin] .pb-sky svg, html[data-skin] .pb-app :is(.pb-nav-pill,.pb-tab-pill) { display:none; }
+html[data-skin] .pb-app .pb-dock-btn { color:var(--ink); }
+html[data-skin] .pb-app .pb-dock-btn:is(.is-play,.is-primary,.is-on,[aria-pressed=true]) { background:var(--terra); color:var(--paper); }
+html[data-skin] .pb-app .tabbar a.is-on, html[data-skin] .pb-app .tabbar a.is-on svg { color:var(--terra); }
+html[data-skin] .pb-app :is(.p-card,.p-btn-soft,.pb-tools-panel,.pb-rate-pop,.pb-sheet,.pb-play-pop) {
+  background:var(--card);
+  color:var(--ink);
+  border-color:var(--line);
+}
+html[data-skin] .pb-app :is(.p-task-row.is-next,.pb-sheet-head button,.pb-opt.is-on,.pb-opt:hover,.pb-dock-btn:hover) {
+  background:var(--card-2);
+  color:var(--ink);
+}
+html[data-skin] .pb-app :is(.p-totals b,.pb-opt .pb-progress,.pb-dock-btn[aria-expanded=true],.book-switch-pop li small) { color:var(--terra-ink); }
+html[data-skin] .pb-app .p-btn-primary { color:var(--paper); }
+
+/* 小学路由与初中图鉴、课本、练习的地址不同。 */
+html[data-skin] .pb-app nav a[href="#/words"] { --icon:var(--ico-atlas); }
+html[data-skin] .pb-app nav a[href="#/book"] { --icon:var(--ico-points); }
+html[data-skin] .pb-app nav a[href="#/parent"] { --icon:var(--ico-practice); }
+html:is([data-skin=ocean],[data-skin=shanhai],[data-skin=sakura]) .pb-app .logo .mark {
+  background:var(--emblem) center/contain no-repeat;
+}
+html:is([data-skin=ocean],[data-skin=shanhai],[data-skin=sakura]) .pb-app .logo .mark svg { display:none; }
+
+html[data-skin] .pb-map {
+  --quest-accent:#ffe49b;
+  --quest-ink:#312248;
+  --quest-radius:50%;
+  background:var(--card);
+  color:var(--ink);
+}
+html[data-skin=agent] .pb-map { --quest-accent:#ffca69; --quest-ink:#122038; --quest-radius:16px; }
+html[data-skin=delta] .pb-map { --primary-art:url("/brand/delta-dam.webp"); --quest-accent:#78ffce; --quest-ink:#082629; --quest-radius:12px; border-radius:12px; }
+html[data-skin=genshin] .pb-map { --quest-accent:#ffeab2; --quest-ink:#173b58; --quest-radius:50% 12%; }
+html[data-skin=pixel] .pb-map { --quest-accent:#afff91; --quest-ink:#123d38; --quest-radius:4px; border-radius:6px; }
+html[data-skin=cafe] .pb-map { --quest-accent:#ffe0ad; --quest-ink:#703524; --quest-radius:40% 40% 50% 50%; }
+html[data-skin=shanhai] .pb-map { --quest-accent:#ffe5a6; --quest-ink:#15413e; --quest-radius:24% 50%; }
+html[data-skin=sakura] .pb-map { --quest-accent:#ffd8ed; --quest-ink:#682c52; --quest-radius:45% 45% 16%; }
+html[data-skin=ocean] .pb-map { --quest-accent:#89faff; --quest-ink:#063255; }
+html[data-skin] .pb-land {
+  background:linear-gradient(#07142ad9,transparent 36%,#08112855), var(--primary-art) 72% center/cover;
+}
+html[data-skin] .pb-land > svg { stroke:var(--quest-accent); filter:drop-shadow(0 1px 2px #091329); }
+html[data-skin] .pb-map small { color:var(--quest-accent); }
+html[data-skin] .pb-map header strong { background:var(--quest-ink); border-color:var(--quest-accent); }
+html[data-skin] .pb-map footer span, html[data-skin] .pb-map footer svg { color:var(--terra-ink); }
+html[data-skin] .pb-map footer > svg { display:block; flex:none; }
+.quest-icon {
+  display:grid; place-items:center; width:68px; height:68px; margin-bottom:7px;
+  border:2px solid currentColor; border-radius:var(--quest-radius);
+  background:linear-gradient(145deg,#ffffff30,transparent 62%),var(--quest-ink);
+  color:var(--quest-accent);
+  box-shadow:0 4px 10px #06122366,inset 0 0 0 4px var(--quest-ink),inset 0 0 0 5px #ffffff40;
+}
+html[data-skin] .pb-stop b {
+  background:var(--quest-accent); color:var(--quest-ink);
+  box-shadow:0 3px 0 var(--quest-ink),0 5px 10px #08112655;
+}
+html:is([data-skin=delta],[data-skin=pixel],[data-skin=agent]) .pb-stop b { border-radius:5px; }
+html[data-skin] .pb-stop:is(.is-done,:focus-visible) .quest-icon { background:var(--quest-accent); color:var(--quest-ink); }
+
+@media(min-width:761px) {
+  .primary-skins .skin-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .primary-skins .skin-grid img { aspect-ratio:2.1; }
+}
+:root[data-skin=frozen] {
+  --emblem:url("./frozen.svg"); --tool-art:url("./frozen-tools.svg");
+  --paper:#edf7ff; --paper-2:#deeeff; --paper-3:#cddffb; --card:#fbfeff; --card-2:#eff8ff;
+  --ink:#162f62; --ink-2:#355585; --ink-3:#516991; --line:#3862ad29; --line-strong:#3862ad50;
+  --terra:#345bbe; --terra-ink:#244caa; --terra-soft:#d8e8ff;
+  --sage:#218194; --sage-ink:#10677c; --sage-soft:#ccf6ff;
+  --hero:#1b347d; --title:#fff; --veil:#112d73eb;
+  --winter-button:linear-gradient(120deg,#2463bf,#6347bc);
+  .pb-map { --quest-ink:#203c91; --quest-accent:#bcfbff; --quest-radius:28% 50%; }
+  body { background:radial-gradient(ellipse at 10% 0,#c3f5ff,transparent 48%),linear-gradient(120deg,#eef9ff,#e6e3ff) fixed; }
+}
+:root[data-skin=mixue] {
+  --emblem:url("./mixue.svg"); --tool-art:url("./mixue-tools.svg");
+  --paper:#fff6ed; --paper-2:#ffe9e2; --paper-3:#ffd7cd; --card:#fffdf8; --card-2:#fff4ec;
+  --ink:#51262b; --ink-2:#744349; --ink-3:#8b535a; --line:#bf423429; --line-strong:#bf423449;
+  --terra:#d42035; --terra-ink:#b0132b; --terra-soft:#ffe2e3;
+  --sage:#ad5226; --sage-ink:#9d411e; --sage-soft:#ffe9c5;
+  --hero:#fff4e5; --title:#781528; --veil:#fff4e9;
+  --winter-button:linear-gradient(120deg,#e82235,#c20b28);
+  .pb-map { --quest-ink:#b6122c; --quest-accent:#fff2c1; --quest-radius:50% 50% 32% 32%; }
+  body { background:radial-gradient(ellipse at top right,#ffe0dd,transparent 55%),var(--paper); }
+  .journey, .pb-map { border-top:8px solid transparent; background-image:repeating-linear-gradient(110deg,#e62134 0 20px,#fff 20px 40px); background-origin:border-box; }
+  .pb-map footer { background:var(--card); }
+  @media(max-width:759px) {
+    .journey-body { background:var(--hero); }
+  }
+}
+:root:is([data-skin=frozen],[data-skin=mixue]) {
+  .journey .btn-primary,.btn-primary { background:var(--winter-button); color:white; }
+  .journey h2 b,.journey h2 i,.journey .journey-lede { color:inherit; }
+  .journey-art { object-position:77% center; }
+  .topbar-tools .icon-btn,.tabbar a.is-on svg { color:var(--terra); }
+  .panel,.entry,.p-card,.pb-map { box-shadow:0 6px 24px color-mix(in srgb,var(--terra) 9%,transparent); }
+  .pb-land { background-position:center,78% center; }
+}
+
+:root[data-skin=frozen] .pb-app {
+  --palace:url("/brand/ice-palace.webp");
+  .journey, .pb-land {
+    isolation:isolate;
+    overflow:hidden;
+    background:var(--palace) center top / 100% 100% no-repeat,#132c68;
+  }
+  .journey-art,.pb-land::before {
+    position:absolute;
+    inset:0 auto auto 58%;
+    width:auto;
+    max-width:none;
+    height:100%;
+    aspect-ratio:130 / 73;
+    transform:translateX(-47%);
+    mask:url("./ice-portrait.svg") center / 100% 100% no-repeat;
+    pointer-events:none;
+    z-index:-2;
+  }
+  @media(min-width:760px) { .journey-body { max-width:48%; padding-inline:4%; } }
+  .journey::before { background:linear-gradient(90deg,#091e54ef,#102a67bf 30%,transparent 54%); }
+  .pb-land::before { content:""; background:var(--primary-art) center/cover; left:60%; }
+  .pb-land header { background:linear-gradient(#0c205eb8,transparent); }
+  .journey::after,.pb-land::after {
+    content:"";
+    position:absolute;
+    inset:0;
+    z-index:-1;
+    pointer-events:none;
+    background:url("./snow.svg") 0 0 / 282px 218px,url("./snow.svg") 75px 30px / 170px 132px;
+    opacity:.8;
+    mask-image:linear-gradient(90deg,transparent 25%,black 47%,transparent 55% 61%,black 72%);
+  }
+  @media(prefers-reduced-motion:no-preference) {
+    .journey::after,.pb-land::after { animation:primary-snow 16s linear infinite; }
+  }
+  @media(max-width:759px) {
+    .journey { background-size:100% auto; }
+    .journey-art { position:relative; left:43%; width:100%; height:auto; display:block; }
+    .journey::before { background:none; }
+    .journey::after { bottom:auto; aspect-ratio:130 / 73; mask-image:linear-gradient(90deg,black 23%,transparent 39% 48%,black 60%); }
+  }
+  @media(max-width:680px) {
+    .pb-land { background-size:auto 100%; background-position:77% top; }
+    .pb-land::before { left:45%; top:14%; height:86%; }
+    .pb-land::after { mask-image:linear-gradient(90deg,black 20%,transparent 39% 59%,black 80%); }
+  }
+}
+@keyframes primary-snow {
+  to { background-position:0 436px,75px 162px; }
+}
+.primary-skins .skin-grid button:has(img[src$="/frozen.webp"]) {
+  position:relative;
+  isolation:isolate;
+  img { mask:url("./ice-portrait.svg") center / cover no-repeat; object-position:center; }
+  &::before {
+    content:""; position:absolute; inset:0 0 36px; z-index:-1;
+    background:url("/brand/ice-palace.webp") center / 100% 100% no-repeat;
+  }
+}
+@media(max-width:360px) {
+  :root[data-skin=frozen] .pb-app .pb-stop b { font-size:13px; padding-inline:8px; }
+}

@@ -1,8 +1,8 @@
 import { bookBase } from "../lib/bookAssets";
-import type { PrimaryBook, PrimaryClip, PrimaryPage } from "./types";
+import type { PrimaryBook, PrimaryClip, PrimaryPage, PrimaryVideo } from "./types";
 
 const privateBooks = new Set(["3a", "3b", "4a", "4b", "5a", "5b", "6a", "6b"]);
-const cache = new Map<string, PrimaryBook>();
+const cache = new Map<string, Promise<PrimaryBook>>();
 
 function isLocalHost(): boolean {
   if (typeof location === "undefined") return false;
@@ -12,7 +12,7 @@ function isLocalHost(): boolean {
 /** 计算小学教材根地址：本机开发/预览优先读本地独立资源目录，线上读免费分流资源库 */
 export function primaryAssetRoot(bookId: string): string {
   const localPrefix = /^[34][ab]$/.test(bookId) ? "/_primary1/" : "/_primary2/";
-  if (import.meta.env.DEV || isLocalHost()) {
+  if (import.meta.env?.DEV || isLocalHost()) {
     return `${localPrefix}primary/${bookId}/`;
   }
   if (privateBooks.has(bookId)) return `/api/primary/${bookId}/`;
@@ -49,19 +49,22 @@ export function hydratePrimaryBook(raw: PrimaryBook, base: string): PrimaryBook 
   };
 }
 
-export async function loadPrimaryBook(bookId: string): Promise<PrimaryBook> {
+export function loadPrimaryBook(bookId: string): Promise<PrimaryBook> {
   const hit = cache.get(bookId);
   if (hit) return hit;
+  const pending = fetchBook(bookId).catch(error => {
+    cache.delete(bookId);
+    throw error;
+  });
+  cache.set(bookId, pending);
+  return pending;
+}
 
+async function fetchBook(bookId: string): Promise<PrimaryBook> {
   const roots = [primaryAssetRoot(bookId)];
   const remote = `${bookBase(bookId)}primary/${bookId}/`;
   if (!privateBooks.has(bookId) && !roots.includes(remote)) roots.push(remote);
 
-  const videoBase = import.meta.env.DEV ? "/_book-videos" : "/api/book-videos";
-  const videos = privateBooks.has(bookId) && bookId !== "6b"
-    ? fetch(`${videoBase}/${bookId}/index.json`, { cache: "no-store", signal: AbortSignal.timeout?.(6000) })
-        .then(r => r.ok ? r.json() : null).catch(() => null)
-    : null;
   let lastErr: Error | null = null;
   for (const root of roots) {
     try {
@@ -71,14 +74,43 @@ export async function loadPrimaryBook(bookId: string): Promise<PrimaryBook> {
       }
       if (!res.ok) continue;
       const raw = (await res.json()) as PrimaryBook;
-      const index = await videos;
-      if (index) for (const page of raw.pages) page.videos = index[page.pageNo];
-      const hydrated = hydratePrimaryBook(raw, root);
-      cache.set(bookId, hydrated);
-      return hydrated;
+      if (raw.id !== bookId) throw new Error("教材册号不匹配");
+      return hydratePrimaryBook(raw, root);
     } catch (e) {
       lastErr = e instanceof Error ? e : new Error(String(e));
     }
   }
   throw lastErr ?? new Error("这册小学教材还在整理中，敬请期待");
+}
+
+type VideoIndex = Record<number, PrimaryVideo[]>;
+const videoIndexes = new Map<string, Promise<VideoIndex | null>>();
+
+export function loadPageVideos(bookId: string) {
+  if (!privateBooks.has(bookId) || bookId === "6b") return Promise.resolve(null);
+  const hit = videoIndexes.get(bookId);
+  if (hit) return hit;
+  const base = import.meta.env?.DEV || isLocalHost() ? "/_book-videos" : "/api/book-videos";
+  const pending = fetch(`${base}/${bookId}/index.json`, { cache: "no-store", signal: AbortSignal.timeout?.(6000) })
+    .then(async res => {
+      if (!res.ok) throw Error(String(res.status));
+      const index: VideoIndex = await res.json();
+      for (const videos of Object.values(index)) {
+        for (const video of videos) video.src = resolveAsset(video.src, primaryAssetRoot(bookId));
+      }
+      return index;
+    }).catch(() => {
+      videoIndexes.delete(bookId);
+      return null;
+    });
+  videoIndexes.set(bookId, pending);
+  return pending;
+}
+
+export async function loadSearchIndex(): Promise<Record<string, [string, string, string][]> | null> {
+  const url = import.meta.env?.DEV || isLocalHost() ? "/_primary-search.json" : "/api/primary/search.json";
+  const res = await fetch(url, { cache: "no-store" });
+  if (res.status === 401) return null;
+  if (!res.ok) throw Error(String(res.status));
+  return res.json();
 }

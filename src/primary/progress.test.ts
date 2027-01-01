@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { clipStats, mergePrimary, pageStatus, study, total, type StudyEvent } from "./progress";
+import { bookmarkPage, clipStats, mergePrimary, pageStatus, study, total, type StudyEvent } from "./progress";
 import { emptyPrimaryProgress, sanitizePrimaryProgress, type PrimaryPage, type PrimaryProgress } from "./types";
 
 const day = "2026-12-29";
@@ -170,4 +170,18 @@ test("旧存档只恢复明确带册号的分设备流水，未标册的页、�
   assert.deepEqual(p.days[day].pages, ["u1-p02"]);
   assert.equal(p.totalStars, 0); assert.deepEqual(p.unitTasks, {}); assert.deepEqual(p.stickers, []);
   assert.deepEqual(mergePrimary(p, old), p);
+});
+
+test("切册不显示旧的默认书签，保留真实点读、翻回首页及其他册的进度", () => {
+  const p = emptyPrimaryProgress();
+  p.marks["3a"] = p.marks["4a"] = { page, at: 1 };
+  p.marks["5a"] = { page: "u1-p08", at: 1 };
+  assert.equal(bookmarkPage(p, "3a"), undefined);
+  assert.equal(bookmarkPage(p, "5a"), "u1-p08");
+  assert.equal(bookmarkPage(restore(update(p, pc, { page })), "3a"), page);
+  const read = restore(update(p, pc, { clip, tap: true }));
+  assert.equal(bookmarkPage(read, "3a"), page);
+  assert.equal(bookmarkPage(read, "4a"), undefined);
+  read.marks["3a"] = { page, at: 1 };
+  assert.equal(bookmarkPage(read, "3a"), page);
 });

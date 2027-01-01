@@ -1,7 +1,20 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { bookBase } from "./bookAssets";
-import { loadOpenAtlas } from "../atlas/data";
+import { loadOpenAtlas, warmOpenAtlas } from "../atlas/data";
+
+test("初中首册预读只复用一次，切册不会取错索引", async t => {
+  const paths: string[] = [];
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    paths.push(url);
+    return Response.json({ words: [] });
+  });
+  warmOpenAtlas("7a");
+  assert.equal((await loadOpenAtlas("8a")).book, "8a");
+  assert.equal((await loadOpenAtlas("7a")).book, "7a");
+  await loadOpenAtlas("7a");
+  assert.deepEqual(paths, ["./atlas/index.json", "./atlas/8a/index.json", "./atlas/index.json"]);
+});
 
 test("原有课本与本机资源继续从原路径读取", async (t) => {
   for (const book of ["7a", "7b", "8a", "8b", "9", "9b", "private"]) {

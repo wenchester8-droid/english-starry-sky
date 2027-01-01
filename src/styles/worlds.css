@@ -1,4 +1,4 @@
-:root[data-skin=shanhai],.skin-shanhai {
+:root[data-skin=shanhai] {
   --emblem:url("./shanhai/today.svg");
   --ico-atlas:url("./shanhai/atlas.svg");
   --ico-points:url("./shanhai/points.svg");
@@ -11,7 +11,7 @@
   --ico-search:url("./shanhai/search.svg");
   --ico-medal:url("./shanhai/medal.svg");
 }
-:root[data-skin=sakura],.skin-sakura {
+:root[data-skin=sakura] {
   --emblem:url("./sakura/today.svg");
   --ico-atlas:url("./sakura/atlas.svg");
   --ico-points:url("./sakura/points.svg");
@@ -24,7 +24,7 @@
   --ico-search:url("./sakura/search.svg");
   --ico-medal:url("./sakura/medal.svg");
 }
-:root[data-skin=ocean],.skin-ocean {
+:root[data-skin=ocean] {
   --emblem:url("./ocean/whale.svg");
   --ico-atlas:url("./ocean/atlas.svg");
   --ico-points:url("./ocean/points.svg");
@@ -36,11 +36,6 @@
   --ico-go:url("./ocean/go.svg");
   --ico-search:url("./ocean/search.svg");
   --ico-medal:url("./ocean/medal.svg");
-}
-.skin:is(.skin-shanhai,.skin-sakura,.skin-ocean) {
-  order:-2;
-  .skin-swatch {background:var(--emblem) center/75% no-repeat,var(--card-2);border:1px solid var(--line)}
-  .skin-swatch svg {display:none}
 }
 :root:is([data-skin=shanhai],[data-skin=sakura],[data-skin=ocean]) {
   .topnav a,.tabbar a {--icon:var(--emblem)}

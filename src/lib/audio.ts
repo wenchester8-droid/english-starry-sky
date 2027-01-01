@@ -1,3 +1,4 @@
+import { isSegment, playSegment, stopSegment } from "./segmentMedia";
 import { duck } from "./sound";
 
 let current: HTMLAudioElement | null = null;
@@ -11,7 +12,7 @@ const ready = new Map<string, string>(); // 网址 → 已下载好的 blob 地�
 const loading = new Map<string, Promise<void>>();
 
 export function preloadAudio(url: string | null | undefined) {
-  if (!url || ready.has(url)) return Promise.resolve();
+  if (!url || isSegment(url) || ready.has(url)) return Promise.resolve();
   let p = loading.get(url);
   if (!p) {
     p = fetch(url)
@@ -32,6 +33,7 @@ export function preloadAudio(url: string | null | undefined) {
 }
 
 export function stopAudio() {
+  stopSegment();
   token++;
   current?.pause();
   current = null;
@@ -40,6 +42,7 @@ export function stopAudio() {
 
 /** Play a recording, falling back to the device voice. Resolves when playback ends. */
 export async function play(url: string | null | undefined, text: string, accent: "uk" | "us" = "uk", rate = 1) {
+  if (url && isSegment(url)) { stopAudio(); return playSegment(url, rate); }
   duck(true);
   try {
     return await speak(url, text, accent, rate);

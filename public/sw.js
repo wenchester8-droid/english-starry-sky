@@ -1,5 +1,5 @@
 /* Word Atlas offline cache: app shell network-first, everything else cache-first. */
-const VERSION = "atlas-v10";
+const VERSION = "atlas-v12";
 const SHELL = `${VERSION}-shell`;
 const MEDIA = "atlas-v5-media";
 
@@ -23,7 +23,8 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET" || req.headers.has("range")) return;
   const url = new URL(req.url);
-  if (url.origin !== location.origin || url.pathname.startsWith("/api/")) return;
+  if (url.origin !== location.origin || url.pathname.startsWith("/api/") ||
+      url.pathname.startsWith("/_primary") || url.pathname.startsWith("/_book-videos/")) return;
   // 站点发现文件不能读取之前 SPA 回退留下的离线首页。
   if (url.pathname === "/robots.txt" || url.pathname === "/sitemap.xml") return;
   // 版本号文件每次都要问服务器，不能用缓存（见 src/lib/update.ts）

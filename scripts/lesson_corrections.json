@@ -1,0 +1,1525 @@
+{
+ "7a": {
+  "starter-unit-1-a-2c": [
+   [
+    14,
+    [
+     "Nice to meet you too, Fu Xing!",
+     "I'm Fu Xing."
+    ],
+    [
+     {
+      "t": "Nice to meet you too, Fu Xing!",
+      "s": 56.21,
+      "e": 58.73,
+      "zh": "我也很高兴认识你，付星！"
+     }
+    ]
+   ]
+  ],
+  "starter-unit-1-b-1b": [
+   [
+    1,
+    [
+     "I'm Teng Fei."
+    ],
+    [
+     {
+      "t": "I'm Teng Fei.",
+      "s": 23.17,
+      "e": 24.52,
+      "zh": "我是滕飞。"
+     }
+    ]
+   ],
+   [
+    12,
+    [
+     "Nice to meet you too, Teng Fei."
+    ],
+    [
+     {
+      "t": "Nice to meet you too, Teng Fei.",
+      "s": 49.23,
+      "e": 52.48,
+      "zh": "我也很高兴认识你，滕飞。"
+     }
+    ]
+   ]
+  ],
+  "starter-unit-2-a-2c": [
+   [
+    23,
+    [
+     "That's cool."
+    ],
+    [
+     {
+      "t": "That's cool.",
+      "s": 64.0,
+      "e": 65.09,
+      "zh": "真酷。"
+     }
+    ]
+   ]
+  ],
+  "starter-unit-2-a-2d": [
+   [
+    23,
+    [
+     "That's cool."
+    ],
+    [
+     {
+      "t": "That's cool.",
+      "s": 64.19,
+      "e": 65.34,
+      "zh": "真酷。"
+     }
+    ]
+   ]
+  ],
+  "starter-unit-2-b-1b": [
+   [
+    0,
+    [
+     "find my new cap."
+    ],
+    [
+     {
+      "t": "Mum, I can't find my new cap.",
+      "s": 19.32,
+      "e": 22.5,
+      "zh": "妈妈，我找不到我的新帽子了。"
+     }
+    ]
+   ],
+   [
+    8,
+    [
+     "OK. Sorry, Mum. 10 Starter",
+     "I can't find my new glasses.",
+     "Do you see them, Emma?"
+    ],
+    [
+     {
+      "t": "OK, sorry, Mum.",
+      "s": 39.92,
+      "e": 42.48,
+      "zh": "好的，对不起，妈妈。"
+     },
+     {
+      "t": "I can't find my new glasses.",
+      "s": 47.3,
+      "e": 49.64,
+      "zh": "我找不到我的新眼镜了。"
+     },
+     {
+      "t": "Do you see them, Emma?",
+      "s": 50.14,
+      "e": 51.68,
+      "zh": "你看见了吗，埃玛？"
+     }
+    ]
+   ],
+   [
+    15,
+    [
+     "You're welcome."
+    ],
+    [
+     {
+      "t": "You're welcome.",
+      "s": 62.68,
+      "e": 63.78,
+      "zh": "不客气。"
+     }
+    ]
+   ]
+  ],
+  "starter-unit-3-a-2c": [
+   [
+    0,
+    [
+     "Hello,",
+     "Peter and Helen!"
+    ],
+    [
+     {
+      "t": "Hello, Peter and Helen!",
+      "s": 16.42,
+      "e": 18.8,
+      "zh": "彼得、海伦，你们好！"
+     }
+    ]
+   ],
+   [
+    20,
+    [
+     "What",
+     "kind of tree is this?"
+    ],
+    [
+     {
+      "t": "What kind of tree is this?",
+      "s": 77.45,
+      "e": 79.36,
+      "zh": "这是什么树？"
+     }
+    ]
+   ],
+   [
+    29,
+    [
+     "8 are white and 4 are black."
+    ],
+    [
+     {
+      "t": "8 are white and 4 are black.",
+      "s": 93.57,
+      "e": 96.74,
+      "zh": "8只白的，4只黑的。"
+     }
+    ]
+   ]
+  ],
+  "unit-1-a-1b": [
+   [
+    0,
+    [
+     "Hello, I'm Song Meimei."
+    ],
+    [
+     {
+      "t": "Hello, I'm Song Meimei.",
+      "s": 25.37,
+      "e": 28.2,
+      "zh": "你好，我是宋梅梅。"
+     }
+    ]
+   ]
+  ],
+  "unit-1-a-2a": [
+   [
+    14,
+    [
+     "Oh, Peter, it's Ms Gao, not Ms Hui.",
+     "It's Ms Gao.",
+     "Not Ms Hui."
+    ],
+    [
+     {
+      "t": "Oh, Peter, it's Ms Gao, not Ms Hui.",
+      "s": 50.25,
+      "e": 55.05,
+      "zh": "哦，彼得，是高老师，不是慧老师。"
+     }
+    ]
+   ],
+   [
+    18,
+    [
+     "Oh, sorry.",
+     "My mistake."
+    ],
+    [
+     {
+      "t": "Oh, sorry.",
+      "s": 57.71,
+      "e": 59.22,
+      "zh": "哦，对不起。"
+     },
+     {
+      "t": "My mistake.",
+      "s": 59.53,
+      "e": 60.67,
+      "zh": "是我弄错了。"
+     }
+    ]
+   ]
+  ],
+  "unit-1-a-2d": [
+   [
+    14,
+    [
+     "Oh, Peter, it's Ms Gao, not Ms Hui.",
+     "It's Ms Gao.",
+     "Not Ms Hui."
+    ],
+    [
+     {
+      "t": "Oh, Peter, it's Ms Gao, not Ms Hui.",
+      "s": 53.38,
+      "e": 58.21,
+      "zh": "哦，彼得，是高老师，不是慧老师。"
+     }
+    ]
+   ]
+  ],
+  "unit-1-b-1b": [
+   [
+    1,
+    [
+     "Pauline Lee 11:35"
+    ],
+    [
+     {
+      "t": "Pauline Lee, 11:35",
+      "s": 22.12,
+      "e": 25.86,
+      "zh": "保利娜·李，11点35分。"
+     }
+    ]
+   ],
+   [
+    12,
+    [
+     "Peter Brown 13:40"
+    ],
+    [
+     {
+      "t": "Peter Brown, 13:40",
+      "s": 56.93,
+      "e": 60.89,
+      "zh": "彼得·布朗，13点40分。"
+     }
+    ]
+   ]
+  ],
+  "unit-2-a-1b": [
+   [
+    28,
+    [
+     "What a happy family."
+    ],
+    [
+     {
+      "t": "What a happy family!",
+      "s": 103.9,
+      "e": 105.44,
+      "zh": "多么幸福的一家人啊。"
+     }
+    ]
+   ]
+  ],
+  "unit-2-a-1c": [
+   [
+    27,
+    [
+     "What a happy family."
+    ],
+    [
+     {
+      "t": "What a happy family!",
+      "s": 90.04,
+      "e": 91.65,
+      "zh": "多么幸福的一家人啊。"
+     }
+    ]
+   ]
+  ],
+  "unit-2-a-2a": [
+   [
+    20,
+    [
+     "She can play it really well."
+    ],
+    [
+     {
+      "t": "She can play it really well.",
+      "s": 50.85,
+      "e": 52.7,
+      "zh": "她弹得非常好。"
+     }
+    ]
+   ]
+  ],
+  "unit-2-a-2c": [
+   [
+    20,
+    [
+     "She can play it really well."
+    ],
+    [
+     {
+      "t": "She can play it really well.",
+      "s": 50.43,
+      "e": 52.28,
+      "zh": "她弹得非常好。"
+     }
+    ]
+   ]
+  ],
+  "unit-3-a-1b": [
+   [
+    10,
+    [
+     "Thanks!"
+    ],
+    [
+     {
+      "t": "Thanks!",
+      "s": 52.05,
+      "e": 52.7,
+      "zh": "谢谢！"
+     }
+    ]
+   ],
+   [
+    17,
+    [
+     "Thank you."
+    ],
+    [
+     {
+      "t": "Thank you.",
+      "s": 77.06,
+      "e": 77.78,
+      "zh": "谢谢。"
+     }
+    ]
+   ],
+   [
+    26,
+    [
+     "Thank you."
+    ],
+    [
+     {
+      "t": "Thank you.",
+      "s": 102.23,
+      "e": 103.05,
+      "zh": "谢谢。"
+     }
+    ]
+   ]
+  ],
+  "unit-3-a-1c": [
+   [
+    15,
+    [
+     "Thank you."
+    ],
+    [
+     {
+      "t": "Thank you.",
+      "s": 63.36,
+      "e": 64.05,
+      "zh": "谢谢。"
+     }
+    ]
+   ],
+   [
+    24,
+    [
+     "Thank you."
+    ],
+    [
+     {
+      "t": "Thank you.",
+      "s": 88.56,
+      "e": 89.33,
+      "zh": "谢谢。"
+     }
+    ]
+   ]
+  ],
+  "unit-3-b-1b": [
+   [
+    20,
+    [
+     "Yours, Peter Send 40"
+    ],
+    [
+     {
+      "t": "Yours, Peter",
+      "s": 102.75,
+      "e": 103.87,
+      "zh": "你的朋友，彼得"
+     }
+    ]
+   ]
+  ],
+  "unit-4-a-1b": [
+   [
+    1,
+    [
+     "Are you OK?",
+     "Hi Fu Xing."
+    ],
+    [
+     {
+      "t": "Are you OK?",
+      "s": 29.18,
+      "e": 30.23,
+      "zh": "你还好吗？"
+     },
+     {
+      "t": "Hi, Fu Xing.",
+      "s": 30.62,
+      "e": 31.96,
+      "zh": "嗨，付星。"
+     }
+    ]
+   ]
+  ],
+  "unit-4-a-1c": [
+   [
+    1,
+    [
+     "Are you OK?",
+     "Hi, Fu Xing."
+    ],
+    [
+     {
+      "t": "Are you OK?",
+      "s": 12.91,
+      "e": 13.99,
+      "zh": "你还好吗？"
+     },
+     {
+      "t": "Hi, Fu Xing.",
+      "s": 14.45,
+      "e": 15.94,
+      "zh": "嗨，付星。"
+     }
+    ]
+   ]
+  ],
+  "unit-4-a-2c": [
+   [
+    16,
+    [
+     "Let's go to class."
+    ],
+    [
+     {
+      "t": "Let's go to class.",
+      "s": 57.74,
+      "e": 59.15,
+      "zh": "我们去上课吧。"
+     }
+    ]
+   ]
+  ],
+  "unit-4-b-1b": [
+   [
+    0,
+    [
+     "Mike Davis, at Music Fan, 7:09 PM, the 19th of October."
+    ],
+    [
+     {
+      "t": "Mike Davis, @musicfan, 7:09 PM, the 19th of October.",
+      "s": 18.56,
+      "e": 26.01,
+      "zh": "迈克·戴维斯（@音乐迷），10月19日晚上7:09"
+     }
+    ]
+   ],
+   [
+    12,
+    [
+     "Wu Binbin @mathswhiz 8:12 PM 19 October"
+    ],
+    [
+     {
+      "t": "Wu Binbin, @mathswhiz, 8:12 PM, the 19th of October.",
+      "s": 69.35,
+      "e": 76.45,
+      "zh": "吴斌斌（@数学达人），10月19日晚上8:12"
+     }
+    ]
+   ]
+  ],
+  "unit-5-a-2c": [
+   [
+    18,
+    [
+     "Let's go to the music room after school."
+    ],
+    [
+     {
+      "t": "Let's go to the music room after school!",
+      "s": 54.98,
+      "e": 58.38,
+      "zh": "我们放学后去音乐教室吧！"
+     }
+    ]
+   ]
+  ],
+  "unit-5-b-1b": [
+   [
+    1,
+    [
+     "Cooking Club.",
+     "Do you love Chinese food?",
+     "Can you cook?"
+    ],
+    [
+     {
+      "t": "Cooking Club.",
+      "s": 21.5,
+      "e": 22.81,
+      "zh": "烹饪社团。"
+     },
+     {
+      "t": "Do you love Chinese food?",
+      "s": 23.62,
+      "e": 26.1,
+      "zh": "你爱吃中国菜吗？"
+     },
+     {
+      "t": "Can you cook?",
+      "s": 26.82,
+      "e": 28.0,
+      "zh": "你会做饭吗？"
+     }
+    ]
+   ],
+   [
+    6,
+    [
+     "Mapo tofu,",
+     "beef noodles, jiaozi, baozi",
+     "Jiaozi.",
+     "Baozi."
+    ],
+    [
+     {
+      "t": "Mapo tofu, beef noodles, jiaozi, baozi.",
+      "s": 36.8,
+      "e": 42.25,
+      "zh": "麻婆豆腐、牛肉面、饺子、包子。"
+     }
+    ]
+   ],
+   [
+    14,
+    [
+     "Book Club"
+    ],
+    [
+     {
+      "t": "Book Club.",
+      "s": 66.33,
+      "e": 67.23,
+      "zh": "读书社团。"
+     }
+    ]
+   ],
+   [
+    22,
+    [
+     "Nature Club",
+     "Do you love nature?"
+    ],
+    [
+     {
+      "t": "Nature Club.",
+      "s": 101.18,
+      "e": 102.36,
+      "zh": "自然社团。"
+     },
+     {
+      "t": "Do you love nature?",
+      "s": 102.86,
+      "e": 104.65,
+      "zh": "你热爱大自然吗？"
+     }
+    ]
+   ],
+   [
+    25,
+    [
+     "Come hiking with us every Sunday afternoon!"
+    ],
+    [
+     {
+      "t": "Come hiking with us every Sunday afternoon.",
+      "s": 107.9,
+      "e": 111.06,
+      "zh": "每周日下午和我们一起去徒步吧。"
+     }
+    ]
+   ],
+   [
+    28,
+    [
+     "Discover wildlife right under your nose!"
+    ],
+    [
+     {
+      "t": "Discover wildlife right under your nose.",
+      "s": 121.94,
+      "e": 125.34,
+      "zh": "发现就在你身边的野生动物。"
+     }
+    ]
+   ]
+  ],
+  "unit-6-a-1d": [
+   [
+    8,
+    [
+     "I'm late!",
+     "Eight."
+    ],
+    [
+     {
+      "t": "I'm late!",
+      "s": 27.11,
+      "e": 28.14,
+      "zh": "我要迟到了！"
+     }
+    ]
+   ]
+  ],
+  "unit-6-a-2a": [
+   [
+    17,
+    [
+     "Well, you know the saying,",
+     "\"Early to bed, early to rise!\"",
+     "Early to rise."
+    ],
+    [
+     {
+      "t": "Well, you know the saying, “Early to bed, early to rise!”",
+      "s": 65.11,
+      "e": 70.41,
+      "zh": "嗯，你知道那句谚语吧，“早睡早起！”"
+     }
+    ]
+   ]
+  ],
+  "unit-6-a-2d": [
+   [
+    0,
+    [
+     "Hi, I'm Lu Jiaqi, a school reporter."
+    ],
+    [
+     {
+      "t": "Hi, I'm Lu Jiaqi, a school reporter.",
+      "s": 12.16,
+      "e": 16.5,
+      "zh": "嗨，我是陆佳琪，一名校园小记者。"
+     }
+    ]
+   ],
+   [
+    17,
+    [
+     "Well, you know the saying, \"Early to bed, early to rise!\"",
+     "Early to bed, early to rise."
+    ],
+    [
+     {
+      "t": "Well, you know the saying, “Early to bed, early to rise!”",
+      "s": 68.53,
+      "e": 73.52,
+      "zh": "嗯，你知道那句谚语吧，“早睡早起！”"
+     }
+    ]
+   ]
+  ],
+  "unit-6-b-1b": [
+   [
+    14,
+    [
+     "The afternoon lessons begin at half past 12 and finish at a quarter past two."
+    ],
+    [
+     {
+      "t": "The afternoon lessons begin at half past twelve and finish at a quarter past two.",
+      "s": 69.36,
+      "e": 76.04,
+      "zh": "下午的课十二点半开始，两点一刻结束。"
+     }
+    ]
+   ]
+  ],
+  "unit-7-a-1b": [
+   [
+    0,
+    [
+     "Today is the 3rd of December."
+    ],
+    [
+     {
+      "t": "Today is the 3rd of December.",
+      "s": 13.2,
+      "e": 15.36,
+      "zh": "今天是12月3日。"
+     }
+    ]
+   ],
+   [
+    2,
+    [
+     "Thank you, Fu Xing! Fu Xing"
+    ],
+    [
+     {
+      "t": "Thank you, Fu Xing!",
+      "s": 17.76,
+      "e": 18.82,
+      "zh": "谢谢你，付星！"
+     }
+    ]
+   ],
+   [
+    8,
+    [
+     "Fu Xing : On 22nd August."
+    ],
+    [
+     {
+      "t": "On 22nd August.",
+      "s": 29.4,
+      "e": 31.32,
+      "zh": "8月22日。"
+     }
+    ]
+   ],
+   [
+    11,
+    [
+     "At 6 o'clock this evening. Fu Xing : I'd love to come!"
+    ],
+    [
+     {
+      "t": "At 6 o'clock this evening.",
+      "s": 38.61,
+      "e": 40.51,
+      "zh": "今晚六点。"
+     },
+     {
+      "t": "I'd love to come!",
+      "s": 40.96,
+      "e": 42.13,
+      "zh": "我很乐意去！"
+     }
+    ]
+   ],
+   [
+    27,
+    [
+     "Great idea."
+    ],
+    [
+     {
+      "t": "Great idea.",
+      "s": 93.42,
+      "e": 94.71,
+      "zh": "好主意。"
+     }
+    ]
+   ]
+  ],
+  "unit-7-a-1c": [
+   [
+    0,
+    [
+     "Today is the 3rd of December."
+    ],
+    [
+     {
+      "t": "Today is the 3rd of December.",
+      "s": 10.28,
+      "e": 12.39,
+      "zh": "今天是12月3日。"
+     }
+    ]
+   ],
+   [
+    2,
+    [
+     "Thank you, Fu Xing! Fu Xing"
+    ],
+    [
+     {
+      "t": "Thank you, Fu Xing!",
+      "s": 14.79,
+      "e": 15.83,
+      "zh": "谢谢你，付星！"
+     }
+    ]
+   ],
+   [
+    8,
+    [
+     "Fu Xing : On 22nd August."
+    ],
+    [
+     {
+      "t": "On 22nd August.",
+      "s": 26.39,
+      "e": 28.23,
+      "zh": "8月22日。"
+     }
+    ]
+   ],
+   [
+    12,
+    [
+     "At 6 o'clock this evening. Fu Xing"
+    ],
+    [
+     {
+      "t": "At 6 o'clock this evening.",
+      "s": 35.37,
+      "e": 37.09,
+      "zh": "今晚6点。"
+     }
+    ]
+   ],
+   [
+    29,
+    [
+     "Great idea."
+    ],
+    [
+     {
+      "t": "Great idea.",
+      "s": 89.76,
+      "e": 91.74,
+      "zh": "好主意。"
+     }
+    ]
+   ]
+  ],
+  "unit-7-a-2a": [
+   [
+    10,
+    [
+     "It's 85 yuan,",
+     "and it comes with some candles.",
+     "Good,",
+     "we'll take it."
+    ],
+    [
+     {
+      "t": "It's 85 yuan, and it comes with some candles.",
+      "s": 37.11,
+      "e": 40.85,
+      "zh": "八十五元，还送一些蜡烛。"
+     },
+     {
+      "t": "Good, we'll take it.",
+      "s": 41.17,
+      "e": 43.35,
+      "zh": "好，我们买了。"
+     }
+    ]
+   ],
+   [
+    15,
+    [
+     "Six yuan",
+     "a kilo."
+    ],
+    [
+     {
+      "t": "Six yuan a kilo.",
+      "s": 46.51,
+      "e": 48.48,
+      "zh": "六元一公斤。"
+     }
+    ]
+   ],
+   [
+    18,
+    [
+     "5 kilos please.",
+     "Teng Fei.",
+     "how about some yogurt?"
+    ],
+    [
+     {
+      "t": "Five kilos, please.",
+      "s": 51.29,
+      "e": 53.12,
+      "zh": "请给我五公斤。"
+     },
+     {
+      "t": "Teng Fei, how about some yogurt?",
+      "s": 53.67,
+      "e": 56.4,
+      "zh": "滕飞，买点酸奶怎么样？"
+     }
+    ]
+   ],
+   [
+    23,
+    [
+     "Five yuan",
+     "a bottle."
+    ],
+    [
+     {
+      "t": "Five yuan a bottle.",
+      "s": 59.59,
+      "e": 61.49,
+      "zh": "五元一瓶。"
+     }
+    ]
+   ],
+   [
+    32,
+    [
+     "You too."
+    ],
+    [
+     {
+      "t": "You too.",
+      "s": 73.46,
+      "e": 74.29,
+      "zh": "你也是。"
+     }
+    ]
+   ]
+  ],
+  "unit-7-a-2c": [
+   [
+    10,
+    [
+     "It's 85 yuan,",
+     "and it comes with some candles.",
+     "Good,",
+     "we'll take it."
+    ],
+    [
+     {
+      "t": "It's 85 yuan, and it comes with some candles.",
+      "s": 39.38,
+      "e": 43.14,
+      "zh": "八十五元，还送一些蜡烛。"
+     },
+     {
+      "t": "Good, we'll take it.",
+      "s": 43.72,
+      "e": 45.66,
+      "zh": "好，我们买了。"
+     }
+    ]
+   ],
+   [
+    15,
+    [
+     "Six yuan",
+     "a kilo."
+    ],
+    [
+     {
+      "t": "Six yuan a kilo.",
+      "s": 48.76,
+      "e": 50.78,
+      "zh": "六元一公斤。"
+     }
+    ]
+   ],
+   [
+    18,
+    [
+     "Five kilos, please. Teng Fei,",
+     "how about some yogurt?"
+    ],
+    [
+     {
+      "t": "Five kilos, please.",
+      "s": 53.64,
+      "e": 55.42,
+      "zh": "请给我五公斤。"
+     },
+     {
+      "t": "Teng Fei, how about some yogurt?",
+      "s": 55.96,
+      "e": 58.7,
+      "zh": "滕飞，买点酸奶怎么样？"
+     }
+    ]
+   ],
+   [
+    22,
+    [
+     "Five yuan",
+     "a bottle."
+    ],
+    [
+     {
+      "t": "Five yuan a bottle.",
+      "s": 61.74,
+      "e": 63.78,
+      "zh": "五元一瓶。"
+     }
+    ]
+   ],
+   [
+    31,
+    [
+     "You too."
+    ],
+    [
+     {
+      "t": "You too.",
+      "s": 75.76,
+      "e": 76.59,
+      "zh": "你也是。"
+     }
+    ]
+   ]
+  ],
+  "unit-7-b-1b": [
+   [
+    0,
+    [
+     "ABOUT POSTS CONTACT Yu Xiaoming on 08/06 5:07 PM #1",
+     "Yu Xiaoming.",
+     "On the 8th of June.",
+     "5:07 PM."
+    ],
+    [
+     {
+      "t": "By Yu Xiaoming on 8 June, 5:07 PM",
+      "s": 24.13,
+      "e": 30.87,
+      "zh": "作者于晓明，6月8日下午5点07分。"
+     }
+    ]
+   ],
+   [
+    13,
+    [
+     "Bye.",
+     "Judy Clark on 09/06 7:54 PM #2",
+     "On the 9th of June.",
+     "7:54 PM."
+    ],
+    [
+     {
+      "t": "By Judy Clark on 9 June, 7:54 PM",
+      "s": 71.37,
+      "e": 78.14,
+      "zh": "作者朱迪·克拉克，6月9日晚上7点54分。"
+     }
+    ]
+   ]
+  ]
+ },
+ "7b": {
+  "unit-3-b-1b": [
+   [
+    0,
+    [
+     "skateboarding, or play baseball."
+    ],
+    [
+     {
+      "t": "Fill in the blanks with “use an exercise app”, “skateboarding”, or “play baseball”.",
+      "s": 12.72,
+      "e": 20.75,
+      "zh": "用“使用运动应用”“滑滑板”或“打棒球”填空。"
+     }
+    ]
+   ]
+  ],
+  "unit-6-b-1b": [
+   [
+    6,
+    [
+     "Helen.",
+     "First of May."
+    ],
+    [
+     {
+      "t": "Helen, 7:22, 1st of May.",
+      "s": 31.290000000000003,
+      "e": 35.91,
+      "zh": "海伦，5月1日7:22。"
+     }
+    ]
+   ],
+   [
+    12,
+    [
+     "Helen",
+     "9:18 1 May Helen 7:22 1 May"
+    ],
+    [
+     {
+      "t": "Helen, 9:18, 1st of May.",
+      "s": 58.95,
+      "e": 63.17,
+      "zh": "海伦，5月1日9:18。"
+     }
+    ]
+   ],
+   [
+    17,
+    [
+     "Helen 10:36 1 May Climbing is tiring!",
+     "First of May."
+    ],
+    [
+     {
+      "t": "Helen, 10:36, 1st of May.",
+      "s": 74.72999999999999,
+      "e": 78.15,
+      "zh": "海伦，5月1日10:36。"
+     }
+    ]
+   ],
+   [
+    23,
+    [
+     "Peter.",
+     "First of May."
+    ],
+    [
+     {
+      "t": "Peter, 6:35, 1st of May.",
+      "s": 101.50999999999999,
+      "e": 105.17,
+      "zh": "彼得，5月1日6:35。"
+     }
+    ]
+   ],
+   [
+    30,
+    [
+     "Peter 9:15 1 May Today I'm visiting Mount Huangshan with my family.",
+     "First of May."
+    ],
+    [
+     {
+      "t": "Peter, 9:15, 1st of May.",
+      "s": 130.75,
+      "e": 134.81,
+      "zh": "彼得，5月1日9:15。"
+     }
+    ]
+   ],
+   [
+    35,
+    [
+     "Peter 10:40 1 May 46",
+     "First of May."
+    ],
+    [
+     {
+      "t": "Peter, 10:40, 1st of May.",
+      "s": 150.17,
+      "e": 154.01,
+      "zh": "彼得，5月1日10:40。"
+     }
+    ]
+   ]
+  ]
+ },
+ "8a": {
+  "unit-1-a-2a": [
+   [
+    27,
+    [
+     "I just stayed at home to read, play games, and relax, but it was still fun.",
+     "But it was still fun."
+    ],
+    [
+     {
+      "t": "I just stayed at home to read, play games, and relax, but it was still fun.",
+      "s": 76.74,
+      "e": 82.44,
+      "zh": "我只是待在家里看书、玩游戏、放松，但还是很开心。"
+     }
+    ]
+   ]
+  ],
+  "unit-1-a-2d": [
+   [
+    28,
+    [
+     "I just stayed at home to read, play games, and relax, but it was still fun.",
+     "But it was still fun."
+    ],
+    [
+     {
+      "t": "I just stayed at home to read, play games, and relax, but it was still fun.",
+      "s": 75.62,
+      "e": 81.34,
+      "zh": "我只是待在家里看书、玩游戏、放松，但还是很开心。"
+     }
+    ]
+   ]
+  ],
+  "unit-5-a-1b": [
+   [
+    18,
+    [
+     "Now, let's start mashing Listening Scripts 97 the potatoes."
+    ],
+    [
+     {
+      "t": "Now, let's start mashing the potatoes.",
+      "s": 84.61,
+      "e": 87.27,
+      "zh": "现在，我们开始捣土豆吧。"
+     }
+    ]
+   ]
+  ],
+  "unit-5-a-1c": [
+   [
+    14,
+    [
+     "Now, let's start mashing Listening Scripts 97 the potatoes."
+    ],
+    [
+     {
+      "t": "Now, let's start mashing the potatoes.",
+      "s": 79.19,
+      "e": 82.67,
+      "zh": "现在，我们开始捣土豆吧。"
+     }
+    ]
+   ]
+  ],
+  "unit-6-a-2a": [
+   [
+    21,
+    [
+     "Yeah, you're right.",
+     "You're right."
+    ],
+    [
+     {
+      "t": "Yeah, you're right.",
+      "s": 69.72,
+      "e": 71.4,
+      "zh": "是啊，你说得对。"
+     }
+    ]
+   ]
+  ],
+  "unit-8-a-1b": [
+   [
+    9,
+    [
+     "100 Listening Scripts OK."
+    ],
+    [
+     {
+      "t": "OK.",
+      "s": 36.45,
+      "e": 37.05,
+      "zh": "好的。"
+     }
+    ]
+   ]
+  ],
+  "unit-8-a-1c": [
+   [
+    8,
+    [
+     "100 Listening Scripts OK."
+    ],
+    [
+     {
+      "t": "OK.",
+      "s": 31.96,
+      "e": 32.56,
+      "zh": "好的。"
+     }
+    ]
+   ]
+  ]
+ },
+ "8b": {
+  "unit-1-a-1b": [
+   [
+    17,
+    [
+     "Interview 2 Helen: Adam: Helen: How do you spend your free time, Helen?"
+    ],
+    [
+     {
+      "t": "Interview 2. How do you spend your free time, Helen?",
+      "s": 59.55,
+      "e": 64.66,
+      "zh": "采访二。海伦，你怎样度过空闲时间？"
+     }
+    ]
+   ]
+  ],
+  "unit-1-a-1c": [
+   [
+    9,
+    [
+     "Interview 2 Helen: Adam: Helen: How do you spend your free time, Helen?"
+    ],
+    [
+     {
+      "t": "Interview 2. How do you spend your free time, Helen?",
+      "s": 43.77,
+      "e": 48.8,
+      "zh": "采访二。海伦，你怎样度过空闲时间？"
+     }
+    ]
+   ]
+  ],
+  "unit-5-a-2b": [
+   [
+    6,
+    [
+     "How about your",
+     "neighbourhood? Was it OK?"
+    ],
+    [
+     {
+      "t": "How about your neighbourhood? Was it OK?",
+      "s": 25.22,
+      "e": 28.16,
+      "zh": "你们街区怎么样？还好吗？"
+     }
+    ]
+   ]
+  ],
+  "unit-5-a-2c": [
+   [
+    6,
+    [
+     "How about your",
+     "neighbourhood? Was it OK?"
+    ],
+    [
+     {
+      "t": "How about your neighbourhood? Was it OK?",
+      "s": 26.43,
+      "e": 29.37,
+      "zh": "你们街区怎么样？还好吗？"
+     }
+    ]
+   ]
+  ],
+  "unit-6-a-1b": [
+   [
+    27,
+    [
+     "Marie: Ji-Hoon: Marie: Hey, Ji-Hoon,",
+     "meet Marie."
+    ],
+    [
+     {
+      "t": "Hey, Ji-Hoon, meet Marie.",
+      "s": 109.03,
+      "e": 111.51,
+      "zh": "嘿，智勋，来认识一下玛丽。"
+     }
+    ]
+   ]
+  ],
+  "unit-6-a-1c": [
+   [
+    28,
+    [
+     "Marie: Ji-Hoon: Marie: Hey, Ji-Hoon,",
+     "meet Marie."
+    ],
+    [
+     {
+      "t": "Hey, Ji-Hoon, meet Marie.",
+      "s": 87.58,
+      "e": 90.38,
+      "zh": "嘿，智勋，来认识一下玛丽。"
+     }
+    ]
+   ]
+  ]
+ },
+ "9": {
+  "unit-3-a-1c": [
+   [
+    0,
+    [
+     "you always do well in maths."
+    ],
+    [
+     {
+      "t": "Teng Fei, you always do well in maths.",
+      "s": 11.5,
+      "e": 14.98,
+      "zh": "滕飞，你数学一直学得很好。"
+     }
+    ]
+   ]
+  ],
+  "unit-5-a-2b": [
+   [
+    19,
+    [
+     "Well, first, the object is designed on a computer. Then, a file is created and sent Listening Scripts 99 to the 3D printer."
+    ],
+    [
+     {
+      "t": "Well, first, the object is designed on a computer. Then, a file is created and sent to the 3D printer.",
+      "s": 59.87,
+      "e": 68.13,
+      "zh": "嗯，首先，在电脑上设计好物体。然后，生成一个文件，发送到3D打印机。"
+     }
+    ]
+   ]
+  ],
+  "unit-7-a-1c": [
+   [
+    16,
+    [
+     "I prefer music that I can sing along to, so it's pop for me.",
+     "So it's pop for me."
+    ],
+    [
+     {
+      "t": "I prefer music that I can sing along to, so it's pop for me.",
+      "s": 53.29,
+      "e": 58.35,
+      "zh": "我更喜欢能跟着唱的音乐，所以我喜欢流行乐。"
+     }
+    ]
+   ]
+  ],
+  "unit-8-a-1b": [
+   [
+    37,
+    [
+     "Hmm, the 4 × 100 m relay and the team pull-up competition.",
+     "The 4 × 100 m relay and the team pull-up competition."
+    ],
+    [
+     {
+      "t": "Hmm, the 4 × 100 m relay and the team pull-up competition.",
+      "s": 132.19,
+      "e": 137.81,
+      "zh": "嗯，4×100米接力和团体引体向上比赛。"
+     }
+    ]
+   ]
+  ],
+  "unit-8-a-1c": [
+   [
+    38,
+    [
+     "Hmm, the 4 × 100 m relay and the team pull-up competition.",
+     "The 4 × 100 m relay and the team pull-up competition."
+    ],
+    [
+     {
+      "t": "Hmm, the 4 × 100 m relay and the team pull-up competition.",
+      "s": 119.43,
+      "e": 125.05,
+      "zh": "嗯，4×100米接力和团体引体向上比赛。"
+     }
+    ]
+   ]
+  ]
+ }
+}

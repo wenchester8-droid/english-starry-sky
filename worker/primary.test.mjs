@@ -2,6 +2,19 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "./index.js";
 
+test("跨册搜索索引仅向已登录的学生返回，不能公开缓存", async () => {
+  const url = "https://example.org/api/primary/search.json";
+  const env = {
+    DB: { prepare: () => ({ bind: () => ({ first: async () => ({ student: "test" }) }) }) },
+    PRIMARY_SEARCH: { "3a": [["id", "name", "名字"]] },
+  };
+  assert.equal((await worker.fetch(new Request(url), env)).status, 401);
+  const headers = { Cookie: "__Host-student=" + "a".repeat(64) };
+  const response = await worker.fetch(new Request(url, { headers }), env);
+  assert.equal(response.headers.get("Cache-Control"), "private, no-store");
+  assert.deepEqual(await response.json(), env.PRIMARY_SEARCH);
+});
+
 function getAudio(range, authenticated = true) {
   const headers = { Range: range };
   if (authenticated) headers.Cookie = "__Host-student=" + "a".repeat(64);

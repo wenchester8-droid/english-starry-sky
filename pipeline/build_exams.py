@@ -84,11 +84,13 @@ def sections(text: str, henan: bool):
 def forms(word: str):
     """单词的常见变形：复数、三单、过去式、-ing。"""
     w = word.lower()
-    f = {w, w + "s", w + "es", w + "ed", w + "ing", w + "d"}
+    f = {w, w + "s", w + "es", w + "ed", w + "ing"}
     if w.endswith("y") and len(w) > 2 and w[-2] not in "aeiou":
         f |= {w[:-1] + "ies", w[:-1] + "ied"}
-    if w.endswith("e"):
-        f |= {w[:-1] + "ing"}
+    if w.endswith("ie"):
+        f |= {w[:-2] + "ying", w + "d"}
+    elif w.endswith("e"):
+        f |= {w[:-1] + "ing", w + "d"}
     if re.fullmatch(r"[^aeiou]*[aeiou][bdgmnprt]", w):
         f |= {w + w[-1] + "ing", w + w[-1] + "ed"}
     f |= IRREGULAR.get(w, set())
@@ -96,6 +98,7 @@ def forms(word: str):
 
 
 IRREGULAR = {
+    "prefer": {"preferred", "preferring"}, "knife": {"knives"},
     "goose": {"geese"}, "tooth": {"teeth"}, "grandchild": {"grandchildren"}, "choose": {"chose", "chosen"},
     "fall": {"fell", "fallen"}, "grow": {"grew", "grown"}, "rise": {"rose", "risen"}, "blow": {"blew", "blown"},
     "spend": {"spent"}, "mean": {"meant"}, "send": {"sent"}, "break": {"broke", "broken"}, "get": {"got"},
@@ -106,7 +109,48 @@ IRREGULAR = {
 SKIP = {"us", "found", "saying", "re", "as", "more", "most", "only", "even", "while", "other", "each", "past", "part", "mean"}
 
 
-def word_pattern(entry: str):
+# 在计数和摘录之前区分教材义项。只收有明确上下文的多义词用例。
+def sense_pattern(w):
+    word, zh = w["w"], w["zh"]
+    if word == "live":
+        return r"live(?= (?:show|broadcast|music|concert|stream|match|performance|TV|programme|video|coverage)s?\b)|(?<=watch it )live"
+    if word == "miss":
+        return r"(?-i:miss(?:es|ed)?|missing(?= (?:my|our|your|his|her|their|the bus|the train|a chance)\b))"
+    if word == "leaf":
+        # leaves 也可能是 leave 的第三人称单数。
+        return r"leaf|(?:(?<=the )|(?<=its )|(?<=their )|(?<=any )|(?<=tea )|(?<=tree )|(?<=green )|(?<=fallen )|(?<=dry )|(?<=big )|(?<=large )|(?<=larger ))leaves|leaves(?= (?:are|were|of|for wrapping)\b)"
+    if word == "present":
+        return r"presents|(?<=a )present|(?<=birthday )present|present(?:ed|ing)(?! with\b)"
+    if word == "match":
+        return r"match(?:es)?(?= (?:between|against)\b)|(?:(?<=football )|(?<=basketball )|(?<=tennis )|(?<=soccer )|(?<=volleyball ))match(?:es)?"
+    if word == "unit":
+        return r"unit(?= (?:of (?:a |the |your )?(?:textbook|book)|in (?:the |your )?(?:English |text)?book|[0-9]))|(?<=which )unit(?! of (?:length|time|weight|measurement))"
+    if word == "can":
+        return r"(?<=a )can(?= of\b)|cans(?= of\b)|(?<=tin )cans?|(?<=empty )cans?"
+    if word == "lie":
+        if "撒谎" in zh:
+            return r"lied|(?:lie|lies|lying)(?= to (?:me|him|her|you|them|us|my|his|our|their)\b)|(?<=a )lie|(?<=tell )lies|(?<=telling )lies|(?<=told )lies"
+        return r"(?:lie|lies|lying|lay|lain)(?= (?:down|on (?:the |a |my |his |her )?(?:bed|grass|floor|ground|sofa|beach|back)|in (?:bed|(?:the|_+\d+_+) sun))\b)"
+    if word == "work out":
+        return r"work(?:s|ed|ing)? out(?= (?:the|a|this|that|how|what|why|which)\b)" if "计算" in zh else r"work(?:s|ed|ing)? out(?= (?:at the gym|every|twice|regularly|for \d|in the gym)\b)"
+    if word == "up to":
+        return r"(?:(?<=is )|(?<=was )|(?<='s )|(?<=’s )|(?<=be ))up to(?= (?:you|me|him|her|us|them)\b)|(?<=you )up to(?=\?)" if "决定" in zh else r"up to(?= (?:\d|a hundred|ten|now)\b)"
+    if word == "bark":
+        return r"(?<=tree )bark|bark(?= of (?:the |a )?tree)" if "树皮" in zh else r"(?:(?<=dog )|(?<=dogs )|(?<=puppy )|(?<=puppies ))bark(?:s|ed|ing)?"
+    if word == "piece":
+        return r"pieces?(?= of (?:music|writing|poetry)\b)" if "一首" in zh else r"pieces?(?= of (?:paper|bread|cake|wood|ice|glass|meat|chocolate|cheese|cloth|fruit|pizza)\b)"
+    if word == "screen":
+        return r"screens?(?= (?:time|of (?:the |a )?(?:phone|computer|TV)))|(?<=the )screen|(?<=phone )screens?|(?<=computer )screens?" if "屏幕" in zh else r"(?<=window )screens?|(?<=mesh )screens?"
+    if word == "mm":
+        return r"(?<=\d )mm" if "毫米" in zh else None
+    if word == "rose":
+        return r"roses|(?<=red )rose|(?<=a )rose(?= (?:flower|bush)\b)"
+    if word == "bill":
+        return r"bills|(?<=the )bill|(?<=a )bill|(?<=phone )bill"
+    return ""
+
+
+def word_pattern(entry: str, pos: str, zh: str):
     w = re.sub(r"\(.*?\)", "", entry).replace("’", "'").replace("...", "").replace("?", "").strip()
     alts = [a.strip() for a in w.split("/")] if "/" in w else [w]
     pats = []
@@ -116,10 +160,19 @@ def word_pattern(entry: str):
             continue
         parts = []
         for i, t in enumerate(toks):
-            if t in ("sb", "sth"):
+            if t.rstrip(".") in ("sb", "sth"):
                 parts.append(r"\w+(?:\s\w+)?")
             elif i == 0:
-                parts.append("(?:" + "|".join(sorted(map(re.escape, forms(t)), key=len, reverse=True)) + ")")
+                variants = forms(t)
+                if len(toks) == 1 and pos and not re.search(r"\bv\.", pos + " " + zh):
+                    variants = {t.lower()}
+                    if re.search(r"\bn\.", pos):
+                        plural = re.sub(r"([^aeiou])y$", r"\1ies", t.lower())
+                        if plural == t.lower():
+                            plural += "es" if re.search(r"(s|x|z|ch|sh)$", plural) else "s"
+                        variants.add(plural)
+                        variants.update(IRREGULAR.get(t.lower(), set()))
+                parts.append("(?:" + "|".join(sorted(map(re.escape, variants), key=len, reverse=True)) + ")")
             else:
                 parts.append(re.escape(t.lower()))
         pats.append(r"\s+".join(parts))
@@ -158,19 +211,23 @@ for m in json.load(open(os.path.join(os.path.dirname(txt_dir), "mock_papers.json
     # 模拟卷题号写法五花八门，题型按卷子里的中文大题标题（「三、完形填空」）来认
     texts.append(sections(question_text(open(os.path.join(txt_dir, m["file"])).read()), False))
 
+# 每行的中英文比例只需判断一次。
+eligible = [[(i, line) for i, line in enumerate(lines)
+             if len(re.findall(r"[一-鿿]", line)) * 3 <= len(re.findall(r"[A-Za-z]", line))]
+            for lines, _ in texts]
 words_out = {}
 for u in book["units"]:
     for w in u["words"]:
         if w["proper"] or w["id"] in SKIP:
             continue
-        pat = word_pattern(w["w"])
+        sense = sense_pattern(w)
+        if sense is None:
+            continue
+        pat = re.compile(r"(?<![A-Za-z'])(?:" + sense + r")(?![A-Za-z])", re.I) if sense else word_pattern(w["w"], w["pos"], w["zh"])
         hits = []
         for pi, (lines, labels) in enumerate(texts):
             best = None
-            for i, l in enumerate(lines):
-                # 卷首说明、题目要求这类以中文为主的行不算
-                if len(re.findall(r"[\u4e00-\u9fff]", l)) * 3 > len(re.findall(r"[A-Za-z]", l)):
-                    continue
+            for i, l in eligible[pi]:
                 m = pat.search(l)
                 # 全大写缩写（UK、US、AM、IT）要求大小写一致，避免把 us、it 算进去
                 if m and w["w"].isupper() and len(w["w"]) <= 3 and m.group(0) != w["w"]:

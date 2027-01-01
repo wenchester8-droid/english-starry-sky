@@ -1,3 +1,4 @@
+import { useScopedStore as useStore, useLearningScope } from "../ui/LearningScope";
 import { brandImg, fallbackBrandImg } from "../lib/brand";
 import { routeCols, unitShort } from "../lib/unit";
 import { ArrowRight, Flame, PenLine, Sparkles } from "lucide-react";
@@ -10,7 +11,7 @@ import { greetingFor } from "../lib/greeting";
 import { hashSeed } from "../lib/text";
 import { buildSession, isSessionForBook, todayPlan } from "../store/session";
 import { isMastered } from "../store/srs";
-import { dayKey, store, useStore } from "../store/store";
+import { dayKey, store } from "../store/store";
 import { Galaxy } from "../galaxy/Galaxy";
 import { Highlight, Pronounce } from "../ui/EntryView";
 import { Illustration } from "../ui/Illustration";
@@ -19,6 +20,8 @@ import { StudyProgress } from "../ui/StudyPolish";
 import { UnitSheet } from "../ui/UnitPanel";
 
 const worlds: Record<string, { greeting: string; sub: string; title: string; start: string; resume: string; end: string; route: string }> = {
+  frozen: { greeting: "艾莎公主在冰宫等你", sub: "和艾莎一起找单词，点亮冰晶宫殿。", title: "冰雪奇缘 · 今日探雪", start: "出发去冰宫", resume: "继续探雪", end: "冰宫亮起来啦！", route: "极光小径" },
+  mixue: { greeting: "雪王等你开店啦", sub: "今天的单词藏在甜筒小镇，来收集一枚新印章吧。", title: "蜜雪冰城 · 今日甜品单", start: "开始集章", resume: "继续集章", end: "今天的甜品单完成啦！", route: "甜筒小镇" },
   shanhai: { greeting: "且入山海", sub: "青龙穿云而来，白狐在山巅等你。", title: "山海经 · 今日一卷", start: "展开画卷", resume: "继续游历", end: "今日一卷，已读毕。", route: "山海舆图" },
   sakura: { greeting: "欢迎回到校园", sub: "窗边的樱花开了，翻开今天的单词手账吧。", title: "樱花校园 · 今日手账", start: "翻开手账", resume: "继续学习", end: "今天的手账写好啦！", route: "校园手账" },
   ocean: { greeting: "准备下潜", sub: "跟上蓝鲸，看看海底遗迹里藏着哪些单词。", title: "深海奇遇 · 今日潜航", start: "开始下潜", resume: "继续下潜", end: "潜航完成，顺利返航！", route: "深海航线" },
@@ -41,13 +44,15 @@ export function streakOf(days: Record<string, { r: number }>) {
   return n;
 }
 
-export function Today() {
+export function Today({ children }: { children?: React.ReactNode }) {
+  const scope=useLearningScope();
+  const routeGo=scope?.go??go;
   const atlas = useAtlas();
   const progress = useStore((s) => s.progress);
   const settings = useStore((s) => s.settings);
   const plan = useMemo(
-    () => todayPlan(atlas, progress, settings),
-    [atlas, progress, settings],
+    () => scope?.plan ?? todayPlan(atlas, progress, settings),
+    [atlas, progress, settings, scope?.plan],
   );
   // Warm the first cards of today's journey so the session opens instantly.
   const firstIds = [...plan.due.slice(0, 4), ...plan.fresh.slice(0, 6)].join(
@@ -55,7 +60,10 @@ export function Today() {
   );
   useEffect(() => {
     const ids = firstIds.split(",").filter(Boolean);
-    const t = window.setTimeout(() => void prefetch(atlas, ids), 800);
+    const t = window.setTimeout(() => {
+      void import("./Learn").catch(() => {});
+      void prefetch(atlas, ids);
+    }, 100);
     return () => window.clearTimeout(t);
   }, [atlas, firstIds]);
   const now = new Date();
@@ -71,14 +79,15 @@ export function Today() {
   const today = progress.days[dayKey()];
   const streak = streakOf(progress.days);
   const active =
-    progress.session && !progress.session.finished && isSessionForBook(progress.session, atlas)
-      ? progress.session
-      : null;
+    progress.session && !progress.session.finished && (scope || isSessionForBook(progress.session, atlas)) ? progress.session : null;
   const total = plan.due.length + plan.fresh.length;
-  const goal = settings.dailyNew + Math.min(plan.due.length, 60);
+  const extraCount = Math.min(5, scope?.plan.remaining ?? 5);
+  const dailyTarget = scope ? Math.min(settings.dailyNew, (today?.n ?? 0) + scope.plan.remaining) : settings.dailyNew;
+  const goal = scope ? (today?.r ?? 0) + total : settings.dailyNew + Math.min(plan.due.length, 60);
   const doneToday = today?.r ?? 0;
 
   const start = (opts?: { reviewOnly?: boolean; extra?: number }) => {
+    if(scope){scope.start(opts);return;}
     if (!active) {
       const s = buildSession(
         atlas,
@@ -92,7 +101,7 @@ export function Today() {
       store.progress((p) => ({ ...p, session: s }));
     }
     if (settings.sfx) void cue("start");
-    go({ page: "learn" });
+    routeGo({ page: "learn" });
   };
 
   const week = Array.from({ length: 7 }, (_, i) => {
@@ -132,12 +141,14 @@ export function Today() {
       >
         <img
           className="journey-art"
+          srcSet={progress.game.skin === "base" ? `${BRAND}/hero-960.webp 960w, ${BRAND}/hero.webp 1600w` : undefined}
+          sizes="(max-width: 490px) 480px, 1600px"
           src={`${BRAND}/${world ? progress.game.skin + ".webp" : pixel ? "pixel.webp" : cafe ? "cafe.webp" : agent ? "agent.webp" : delta ? "delta-lobby.webp" : genshin ? "genshin.webp" : fantasy ? "fantasy.webp" : "hero.webp"}`}
           alt=""
           fetchPriority="high"
         />
         {delta && (
-          <button className="delta-atlas" onClick={() => go({ page: "atlas" })}>
+          <button className="delta-atlas" onClick={() => routeGo({ page: "atlas" })}>
             <img src={`${BRAND}/delta-dam.webp`} alt="" />
             <span>单词图鉴 <ArrowRight size={16} /></span>
           </button>
@@ -145,7 +156,7 @@ export function Today() {
         <div className="journey-body">
           {agent && <div className="agent-code">OPERATION &nbsp; / &nbsp; NIGHT TRAIN</div>}
           {delta && (
-            <button className="delta-practice" onClick={() => go({ page: "practice" })}>
+            <button className="delta-practice" onClick={() => routeGo({ page: "practice" })}>
               <PenLine size={16} /> 专项练习 <ArrowRight size={16} />
             </button>
           )}
@@ -182,7 +193,7 @@ export function Today() {
               <p className="eyebrow eyebrow-light">今日已完成</p>
               <h2>{world ? world.end : pixel ? "今天的关卡都通过了！" : cafe ? "今天的学习菜单完成啦！" : agent ? "任务完成，情报已归档。" : "今天的星，都亮了。"}</h2>
               <p className="journey-lede">
-                {agent ? "可以收队休息，也可以再挑战 5 个新词。" : "记忆需要一点留白。想多走一段，也可以。"}
+                {scope && !extraCount ? "本单元没有新词了，可以调整计划，选择其他单元。" : agent ? "可以收队休息，也可以再挑战 5 个新词。" : "记忆需要一点留白。想多走一段，也可以。"}
               </p>
             </>
           )}
@@ -190,8 +201,8 @@ export function Today() {
             <StudyProgress label="本轮进度" value={active.index} total={active.steps.length}
               caption={`${active.index} / ${active.steps.length} 步`} />
           ) : (
-            <StudyProgress label="今日新词目标" value={today?.n ?? 0} total={settings.dailyNew}
-              caption={<>{today?.n ?? 0} / {settings.dailyNew} 词{plan.due.length > 0 ? ` · 待复习 ${plan.due.length} 词` : ""}</>} />
+            <StudyProgress label="今日新词目标" value={today?.n ?? 0} total={dailyTarget}
+              caption={<>{today?.n ?? 0} / {dailyTarget} 词{plan.due.length > 0 ? ` · 待复习 ${plan.due.length} 词` : ""}</>} />
           )}
           {progress.game.skin === "base" && teaser.length > 0 && (
             <div className="teaser" aria-label="今天将遇见的新词">
@@ -219,9 +230,9 @@ export function Today() {
             ) : (
               <button
                 className="btn btn-primary btn-xl"
-                onClick={() => start({ extra: 5 })}
+                onClick={() => extraCount ? start({ extra: extraCount }) : routeGo({ page: "atlas" })}
               >
-                再认识 5 个新词 <Sparkles size={18} />
+                {extraCount ? `再认识 ${extraCount} 个新词` : "查看本册单词"} <Sparkles size={18} />
               </button>
             )}
             {!active && plan.due.length > 0 && plan.fresh.length > 0 && (
@@ -235,9 +246,9 @@ export function Today() {
             {!delta && !active && total === 0 && (
               <button
                 className="btn btn-glass"
-                onClick={() => go({ page: "practice" })}
+                onClick={() => routeGo({ page: "practice" })}
               >
-                <PenLine size={18} /> 听写练习
+                <PenLine size={18} /> {scope ? "课本练习" : "听写练习"}
               </button>
             )}
           </div>
@@ -245,6 +256,7 @@ export function Today() {
       </section>
 
       <div className="today-grid">
+        {children}
         <WordOfDay />
 
         <section className="panel streak-panel">
@@ -299,13 +311,14 @@ export function Today() {
 
         <LevelPath />
         <GalaxyPanel learned={learned} total={atlas.count} />
-        <Topics />
+        {!scope && <Topics />}
       </div>
     </div>
   );
 }
 
 function GalaxyPanel({ learned, total }: { learned: number; total: number }) {
+  const scope=useLearningScope();const routeGo=scope?.go??go;
   const today = useStore((s) => s.progress.days[dayKey()]);
   const ids = useStore((s) => s.progress.cards);
   const todayIds = useMemo(() => {
@@ -319,11 +332,11 @@ function GalaxyPanel({ learned, total }: { learned: number; total: number }) {
   return (
     <section
       className="galaxy-panel"
-      onClick={() => go({ page: "atlas", view: "galaxy" })}
+      onClick={() => routeGo({ page: "atlas", view: "galaxy" })}
       role="link"
       tabIndex={0}
       onKeyDown={(e) =>
-        e.key === "Enter" && go({ page: "atlas", view: "galaxy" })
+        e.key === "Enter" && routeGo({ page: "atlas", view: "galaxy" })
       }
     >
       <Galaxy mode="mini" highlight={todayIds} />
@@ -346,6 +359,7 @@ function GalaxyPanel({ learned, total }: { learned: number; total: number }) {
 }
 
 function WordOfDay() {
+  const scope=useLearningScope();const open=scope?.openWord??openWord;
   const atlas = useAtlas();
   const pick = useMemo(() => {
     const pool = atlas.words.filter((w) => w.cefr >= 2 && w.media & 1);
@@ -357,10 +371,10 @@ function WordOfDay() {
   return (
     <section
       className="panel wotd"
-      onClick={() => openWord(pick.id)}
+      onClick={() => open(pick.id)}
       role="button"
       tabIndex={0}
-      onKeyDown={(e) => e.key === "Enter" && openWord(pick.id)}
+      onKeyDown={(e) => e.key === "Enter" && open(pick.id)}
       aria-label={`今日一词：${pick.word}`}
     >
       <Illustration

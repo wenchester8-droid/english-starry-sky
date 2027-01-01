@@ -4,15 +4,15 @@
    - 「课本」页以满屏无水印实体大书为绝对主角，配真实 3D 书脊翻页特效与翻页音效
    ========================================================= */
 
-html[data-primary="1"] {
+html[data-primary="1"]:not([data-skin]) {
   color-scheme: light !important;
   background: #f5ecdc;
 }
-html[data-primary="1"] body {
+html[data-primary="1"]:not([data-skin]) body {
   background: #f5ecdc !important;
   color: #2e241c !important;
 }
-html[data-primary="1"] body::before {
+html[data-primary="1"]:not([data-skin]) body::before {
   display: none !important;
 }
 html[data-primary="1"] ::selection {
@@ -745,51 +745,55 @@ html[data-primary="1"] .toast {
   .pb-stage { padding-top:3px; }
 }
 
-.pb-map {
-  border: 1px solid #d9c9b1;
-  background: #fffdf6;
-  border-radius: 26px;
-  box-shadow: 0 14px 28px -14px #6e482f40;
-  overflow: hidden;
-}
-.pb-map header, .pb-map footer { display:flex; align-items:center; padding:22px 28px; gap:16px; }
-.pb-map header { justify-content:space-between; }
-.pb-map small { font:700 14px var(--p-en); color:#217564; }
-.pb-map h1 { font-size:26px; margin:2px 0 0; }
-.pb-map header strong { display:flex; align-items:center; gap:7px; background:#fff1cb; color:#865323; padding:8px 14px; border-radius:32px; }
-.pb-map footer span { background:#f5ebd1; border-radius:50%; font-size:30px; padding:8px; filter:grayscale(1); }
-.pb-map footer .is-earned { filter:none; }
+.pb-map { background:#fffaf0; border-radius:25px; box-shadow:0 12px 32px #15295126; overflow:hidden; }
+.pb-land { position:relative; height:clamp(430px,48vw,500px); background:#0c204d url(/quest/coast.webp) center/100% 100% no-repeat; color:white; }
+.pb-map header, .pb-map footer { display:flex; align-items:center; padding:22px 30px; gap:14px; }
+.pb-map header { align-items:flex-start; justify-content:space-between; text-shadow:0 2px 6px #112044; }
+.pb-map small { font:700 15px var(--p-en); color:#ffe5a0; letter-spacing:.04em; }
+.pb-map h1 { font-size:32px; line-height:1.25; margin:5px 0; color:white; }
+.pb-map header strong, .pb-map footer span, .pb-stop b { display:flex; align-items:center; gap:6px; white-space:nowrap; }
+.pb-map header strong { background:#102753cc; padding:7px 13px; border:1px solid #ffffff60; border-radius:32px; }
+.pb-land>svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; fill:none; stroke:#ffefb5; stroke-width:4; stroke-linecap:round; stroke-dasharray:4 11; filter:drop-shadow(0 1px 3px #322960); }
+.pb-land>svg+svg { display:none; }
+.pb-stop { position:absolute; transform:translate(-50%,-39%); display:grid; justify-items:center; }
+.pb-stop-read { left:11.5%; top:38%; }
+.pb-stop-find { left:30.5%; top:60%; }
+.pb-stop-role { left:50%; top:32%; }
+.pb-stop-shadow { left:68.5%; top:52%; }
+.pb-stop-eraser { left:86.7%; top:74.8%; }
+.pb-stop img { width:clamp(86px,10vw,110px); filter:drop-shadow(0 5px 4px #19163f88); transition:transform .2s; }
+.pb-stop:hover img, .pb-stop:focus-visible img { transform:translateY(-5px) rotate(-4deg); }
+.pb-stop b { background:#fff9e9; color:#152857; font-size:15px; padding:5px 13px; border-radius:24px; box-shadow:0 3px #deb87b,0 5px 10px #14245366; }
+.pb-stop.is-done b { background:#ffdc71; }
+.pb-map footer { padding-block:14px; }
+.pb-map footer img { width:64px; }
+.pb-map footer strong { font-size:18px; }
 .pb-map footer p { font-size:14px; color:var(--p-ink-2); margin:2px 0; }
-.pb-land { position:relative; background:linear-gradient(#b7e6ed,#fff9dc 50%); height:clamp(340px,42vw,415px); display:flex; justify-content:space-around; padding:0 2%; }
-.pb-land>svg { position:absolute; inset:0; height:100%; width:100%; }
-.pb-stop { position:relative; top:59.5%; transform:translateY(-33%); height:max-content; display:grid; justify-items:center; gap:10px; }
-.pb-stop:nth-child(odd) { top:28%; }
-.pb-stop span {
-  display:grid; place-items:center; width:68px; height:68px; color:white;
-  border-radius:50%; border:5px solid #fffdf2; background:linear-gradient(#38a995,#157765);
-  box-shadow:0 5px #17584c,0 10px 14px #395b403d;
-  transition:transform .2s;
-}
-.pb-stop:hover span { transform:translateY(-5px); }
-.pb-stop.is-done span { background:linear-gradient(#ffc43d,#f48318); box-shadow:0 5px #ba590c,0 10px 14px #5d3f1636; }
-.pb-stop b { font-size:15px; background:#fffdf4; color:#264c3a; padding:5px 12px; border-radius:24px; box-shadow:0 3px 1px #43624638; }
+.pb-map footer span { margin-left:auto; font-weight:750; color:#72470f; }
+.pb-map footer svg { color:#ce8b28; }
 @media (max-width:680px) {
   .pb-app .pb-subpage { padding:14px 10px calc(76px + env(safe-area-inset-bottom)); }
-  .pb-land { flex-direction:column; padding:10px 6%; height:clamp(350px,56dvh,510px); }
-  .pb-land>svg { width:170%; left:-50%; }
-  .pb-trail { display:none; }
-  .pb-stop, .pb-stop:nth-child(odd) { top:auto; transform:none; display:flex; align-items:center; gap:6px; }
-  .pb-stop:nth-child(odd) { flex-direction:row-reverse; }
-  .pb-stop span { height:53px; width:53px; border-width:3px; }
+  .pb-land { height:clamp(480px,60dvh,560px); background-size:cover; }
+  .pb-land>svg { display:none; }
+  .pb-land>svg+svg { display:block; stroke-width:3; }
+  .pb-stop-read, .pb-stop-role { left:23.4%; }
+  .pb-stop-find, .pb-stop-shadow { left:76.6%; }
+  .pb-stop-read, .pb-stop-find { top:28%; }
+  .pb-stop-role, .pb-stop-shadow { top:54%; }
+  .pb-stop-eraser { left:50%; top:80%; }
+  .pb-stop img { width:84px; }
   .pb-stop b { font-size:14px; }
-  .pb-map header, .pb-map footer { padding:16px; gap:6px; }
-  .pb-map header strong { font-size:13px; padding:6px 8px; }
+  .pb-map header, .pb-map footer { padding:15px; gap:6px; }
+  .pb-map header strong { font-size:13px; padding:5px 8px; }
   .pb-map small { font-size:11px; }
   .pb-map h1 { font-size:20px; }
-  .pb-map footer p { font-size:12px; }
+  .pb-map footer img { width:44px; }
+  .pb-map footer strong { font-size:15px; }
+  .pb-map footer p, .pb-map footer span { font-size:12px; }
+  .pb-map footer span { flex-direction:column; gap:0; }
+  .pb-map footer svg { display:none; }
   .p-btn-sm { padding:7px 10px; }
 }
-
 
 .pb-hot.is-bookmark { animation: pb-bookmark 950ms ease-in-out 2; }
 @keyframes pb-bookmark {

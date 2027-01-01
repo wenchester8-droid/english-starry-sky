@@ -1,3 +1,5 @@
+import { sanitizeWordStudy, type WordStudy } from "./study/wordStudy";
+
 export type Box = [number, number, number, number];
 
 export type ClipKind = "line" | "item" | "song" | "cue";
@@ -128,6 +130,7 @@ export interface PrimaryDayRecord {
 }
 
 export interface Bookmark {
+  visited?: boolean;
   page: string;
   at: number;
   clip?: string;
@@ -156,6 +159,8 @@ export interface PrimaryProgress {
   stickers: string[];
   taps: Record<string, number>;
   errors: Record<string, number>;
+  /** 小学词汇练习/计划，独立于点读和初中词库。旧档缺字段即未开始。 */
+  wordStudy?: WordStudy;
 }
 
 export function emptyPrimaryProgress(): PrimaryProgress {
@@ -187,7 +192,7 @@ export function sanitizePrimaryProgress(v: unknown): PrimaryProgress {
   const time = (x: unknown): x is number => typeof x === "number" && Number.isSafeInteger(x) && x > 0;
   if (isObj(v.marks)) for (const [book, m] of Object.entries(v.marks)) {
     if (!isPrimaryBookId(book) || !isObj(m) || !time(m.at) || !id(m.page)) continue;
-    out.marks[book] = { page: m.page, at: m.at, clip: id(m.clip) ? m.clip : undefined, full: m.full === true };
+    out.marks[book] = { page: m.page, at: m.at, visited: m.visited === true, clip: id(m.clip) ? m.clip : undefined, full: m.full === true };
   }
   if (isObj(v.steps)) for (const [key, step] of Object.entries(v.steps).slice(0, 500)) {
     if (!/^[3-6][ab]:[\w-]{1,24}:(find|role|shadow|eraser)$/.test(key) || !isObj(step) || !time(step.at)) continue;
@@ -257,6 +262,7 @@ export function sanitizePrimaryProgress(v: unknown): PrimaryProgress {
   };
   out.taps = cleanCountMap(v.taps);
   out.errors = cleanCountMap(v.errors);
+  if (v.wordStudy !== undefined) out.wordStudy = sanitizeWordStudy(v.wordStudy);
   // Old clients also stored book-qualified, per-device counters. These alone prove
   // attribution; keep flat legacy totals intact rather than guessing from lastBook.
   const proven: { tap: Record<string, number>; error: Record<string, number> } = { tap: {}, error: {} };

@@ -29,6 +29,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { StudyEvent } from "../progress";
 import { usePageTurn } from "./PageTurn";
 import { PageVideos } from "./PageVideos";
+import { loadPageVideos } from "../loader";
 import { ReadingSky } from "./ReadingSky";
 import { toast } from "../../ui/Toast";
 import { LocalVoiceRecorder, playDing, primaryAudio, type LocalRecording } from "../audio";
@@ -44,11 +45,13 @@ import {
   type PrimaryBook,
   type PrimaryClip,
   type PrimaryPage,
+  type PrimaryVideo,
   type PrimaryProgress,
 } from "../types";
 
 interface BookStageProps {
   book: PrimaryBook;
+  sample?: boolean;
   pageId: string;
   spreadMode: boolean;
   onToggleSpread?: () => void;
@@ -79,7 +82,7 @@ function PageArtwork({ page, bookTitle, children }: {page: PrimaryPage;bookTitle
     return () => window.clearTimeout(timer);
   }, [status, attempt]);
   return <>
-    <img key={attempt} src={page.image + (attempt ? (page.image.includes("?") ? "&" : "?") + "page-retry=" + attempt : "")}
+    <img key={attempt} fetchPriority="high" src={page.image + (attempt ? (page.image.includes("?") ? "&" : "?") + "page-retry=" + attempt : "")}
       alt={`${bookTitle} 第 ${page.pageNo} 页`} onLoad={(event) => setStatus(event.currentTarget.naturalWidth ? "ready" : "failed")} onError={() => setStatus("failed")} />
     {status === "ready" ? children : <div className="pb-page-media" role="status">
       {status === "failed" ? <>
@@ -140,6 +143,7 @@ export function resolveVisiblePages(pages: PrimaryPage[], pageId: string, spread
 
 export function BookStage({
   book,
+  sample,
   pageId,
   spreadMode,
   onToggleSpread,
@@ -159,7 +163,15 @@ export function BookStage({
   const isSpread = visiblePages.length === 2;
   const viewKey = visiblePages.map((p) => p.id).join("+");
   const [showVideos, setShowVideos] = useState(false);
-  const videos = visiblePages.flatMap(p => p.videos ?? []);
+  const [videoIndex, setVideoIndex] = useState<Record<number, PrimaryVideo[]> | null>(null);
+  useEffect(() => {
+    if (sample) return;
+    let active = true;
+    void loadPageVideos(book.id).then(index => { if (active) setVideoIndex(index); });
+    return () => { active = false; };
+  }, [book.id, sample]);
+  const pageVideos = (p: PrimaryPage) => videoIndex?.[p.pageNo] ?? p.videos ?? [];
+  const videos = visiblePages.flatMap(pageVideos);
   const videoCount = new Set(videos.map(v => v.src)).size;
   const primaryPage = visiblePages[0] ?? book.pages[0];
   const mark = progress.marks[book.id];
@@ -168,14 +180,17 @@ export function BookStage({
   const [hint] = useState(mark?.clip);
   const [untouched, setUntouched] = useState(true);
 
-  // 只预读相邻两组书页，避免整册在平板上同时解码。
-  useEffect(() => {
+  // 当前单页或双页都显示后再预读相邻页，避免和点读图片争带宽。
+  const warmNeighbors = () => {
+    if (Array.from(stageRef.current!.querySelectorAll<HTMLImageElement>(".pb-page > img")).some(img => !img.complete)) return;
     const i = book.pages.indexOf(primaryPage);
-    book.pages.slice(Math.max(0, i - 2), i + 4).forEach((p) => {
+    const n = visiblePages.length;
+    for (const p of [...book.pages.slice(i + n, i + n + 2), ...book.pages.slice(Math.max(0, i - 2), i)]) {
       const img = new Image();
+      img.fetchPriority = "low";
       img.src = p.image;
-    });
-  }, [book.pages, primaryPage]);
+    }
+  };
 
   // 精确铺满屏幕可用区域的书本像素尺寸（适配电脑、iPad 横竖屏与手机，零裁切零黑边）
   const stageRef = useRef<HTMLDivElement>(null);
@@ -788,12 +803,13 @@ export function BookStage({
       >
         {!zoomed && <ReadingSky />}
         <div className="pb-book-scene" style={sceneStyle}>
-          <div className={`pb-book ${isSpread ? "is-spread" : ""}`} {...handlers}>
+          <div className={`pb-book ${isSpread ? "is-spread" : ""}`} {...handlers}
+            onLoad={e => { if (e.target instanceof HTMLImageElement && e.target.matches(".pb-page > img")) warmNeighbors(); }}>
             {visiblePages.map((p, pagePos) => (
               <div key={`${p.id}-${pagePos}`} className="pb-page">
                 <PageArtwork page={p} bookTitle={book.title}>
-                {showVideos && mode === "read" && !flip && !!p.videos?.length && (
-                  <PageVideos videos={p.videos.filter(v => videos.find(item => item.src === v.src) === v)} onPlay={cancelFlows} />
+                {showVideos && mode === "read" && !flip && !!pageVideos(p).length && (
+                  <PageVideos videos={pageVideos(p).filter(v => videos.find(item => item.src === v.src) === v)} onPlay={cancelFlows} />
                 )}
                 {p.clips.flatMap((c) => {
                   if (!c.box || !c.audio || isWholeSourceShortcut(c)) return [];

@@ -1,6 +1,13 @@
 import {
   ArrowRight,
+  Snowflake, Castle, BookMarked, IceCreamCone, Store, CupSoda, Cookie,
+  Blocks, NotebookTabs, PencilRuler, Backpack, BookHeart, NotebookPen, Cat,
+  ScrollText, Map as MapIcon, Swords, Crown, FolderSearch, Files, Radio, Fingerprint, Feather, Compass, Gem,
   BookOpen,
+  BookText,
+  Sparkles,
+  Search,
+  Trophy,
   Check,
   ChevronDown,
   Download,
@@ -11,29 +18,51 @@ import {
   Volume2,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { skinArt } from "../lib/brand";
 import { BOOKS, bookById } from "../lib/books";
 import { logout, queuePrimaryEdit, save, resolveConflict, useAccount, useSync } from "../lib/cloud";
 import { transition } from "../lib/motion";
 import { cue } from "../lib/sound";
-import { dayKey, exportBackup, store, useStore } from "../store/store";
 import { ContactButton, FeedbackPanel } from "../ui/AdminContact";
+import { dayKey, exportBackup, store, useStore, type ActiveSession, type QuizKind, type Step } from "../store/store";
 import { AccountBar } from "../ui/AccountBar";
 import { AmbiencePicker } from "../ui/Ambience";
 import { PageSlider, pageLabel } from "./components/PageSlider";
 import { PrimaryAbout } from "./components/PrimaryAbout";
 import { ReadingRecord } from "./components/ReadingRecord";
-import { Logo } from "../ui/Logo";
+import { DeltaTabIcon } from "../ui/DeltaTabIcon";
+import { Logo, Mark } from "../ui/Logo";
 import { Toasts, achievementToast, toast } from "../ui/Toast";
 import { primaryAudio } from "./audio";
 import { BookStage, resolveVisiblePages } from "./components/BookStage";
 import { ParentGuide } from "./components/ParentGuide";
 import { Treasure } from "./components/Treasure";
 import { loadPrimaryBook, primaryAssetRoot } from "./loader";
-import { deviceId, pageStatus, study, type StudyEvent } from "./progress";
+import { START_PAGE, bookmarkPage, deviceId, pageStatus, study, type StudyEvent } from "./progress";
+import { PrimarySkins } from "./PrimarySkins";
 import "./styles.css";
 import "./picturebook.css";
+import "./study/learning.css";
+import "./skins.css";
+const Today = lazy(() => import("../pages/Today").then(m => ({ default: m.Today })));
+const AtlasPage = lazy(() => import("../pages/Atlas").then(m => ({ default: m.AtlasPage })));
+const Learn = lazy(() => import("../pages/Learn").then(m => ({ default: m.Learn })));
+import { PrimarySearch } from "./study/PrimarySearch";
+import { AtlasContext } from "../atlas/context";
+import { LearningScopeContext, type LearningScope } from "../ui/LearningScope";
+import { PrimaryLearningExtras, PrimaryWordSheet } from "./study/PrimarySharedViews";
+import { makePrimaryAtlas } from "./study/primaryAtlas";
+import { primaryVocabulary, primaryWordPlan } from "./study/vocabulary";
+import { answerWord, EMPTY_WORD_STUDY, setWordGoal, setFavorite, markKnown, restoreKnown, type WordStudy } from "./study/wordStudy";
+import { createPrimarySession, projectProgress, primarySessionAnswer, primaryAdvance, loadSession, saveSession } from "./study/primarySession";
+import type { Route } from "../lib/router";
+import type { Atlas } from "../atlas/types";
+import type { Grade } from "../store/srs";
+import { holdUpdate } from "../lib/updateGuard";
+import { stopAudio } from "../lib/audio";
+import { buildPrimaryHash, parsePrimaryHash, type AtlasRoute, type PrimaryRoute } from "./route";
 import {
   EMPTY_PRIMARY,
   PRIMARY_BOOKS,
@@ -43,32 +72,26 @@ import {
   type PrimaryBook,
 } from "./types";
 
-type PrimaryRoute = "book" | "treasure" | "parent" | "me" | "about";
-
-function parsePrimaryHash(hash: string): { route: PrimaryRoute; page?: string } {
-  const [path, query = ""] = hash.replace(/^#/, "").split("?");
-  const seg = path.split("/").filter(Boolean)[0];
-  const params = new URLSearchParams(query);
-  const page = params.get("p") || undefined;
-  if (seg === "treasure") return { route: "treasure", page };
-  if (seg === "parent") return { route: "parent", page };
-  if (seg === "about") return { route: "about" };
-  if (seg === "me") return { route: "me", page };
-  return { route: "book", page };
-}
-
-function buildPrimaryHash(route: PrimaryRoute, page?: string): string {
-  const base = route === "book" ? "#/" : `#/${route}`;
-  return route === "book" && page ? `${base}?p=${encodeURIComponent(page)}` : base;
-}
-
 function canAutoSpread(): boolean {
   if (typeof window === "undefined") return false;
   return window.innerWidth >= 860 && window.innerWidth > window.innerHeight;
 }
 
+const navIcons: Record<string, Record<string, typeof BookOpen>> = {
+  frozen: { words: Gem, book: BookMarked, parent: Castle, me: Snowflake },
+  mixue: { words: Cookie, book: Store, parent: CupSoda, me: IceCreamCone },
+  pixel: { words: Blocks, book: NotebookTabs, parent: PencilRuler, me: Backpack },
+  cafe: { words: BookHeart, book: BookOpen, parent: NotebookPen, me: Cat },
+  fantasy: { words: ScrollText, book: MapIcon, parent: Swords, me: Crown },
+  agent: { words: FolderSearch, book: Files, parent: Radio, me: Fingerprint },
+  genshin: { words: Feather, book: ScrollText, parent: Compass, me: Gem },
+};
+const deltaPages: Record<string, string> = { words: "atlas", book: "points", parent: "practice" };
+
 const NAV_ITEMS: { id: PrimaryRoute; href: string; label: string; icon: typeof BookOpen }[] = [
-  { id: "book", href: "#/", label: "课本", icon: BookOpen },
+  { id: "today", href: "#/", label: "今日", icon: Sparkles },
+  { id: "words", href: "#/words", label: "单词", icon: BookOpen },
+  { id: "book", href: "#/book", label: "课本", icon: BookText },
   { id: "parent", href: "#/parent", label: "陪学", icon: HeartHandshake },
   { id: "me", href: "#/me", label: "我的", icon: User },
 ];
@@ -133,6 +156,7 @@ export function PrimaryApp({ sampleBook }: { sampleBook?: PrimaryBook }) {
   const preview = !!sampleBook || account?.code === "primary-demo";
   const bookId = useStore((s) => (isPrimaryBookId(s.settings.book) ? s.settings.book : "3a"));
   const lastJuniorBook = useStore((s) => s.settings.lastJuniorBook ?? "7a");
+  const primarySkin = useStore(s => s.settings.primarySkin);
   const sfxEnabled = useStore((s) => s.settings.sfx);
   const progress = useStore((s) => s.progress.primary) ?? EMPTY_PRIMARY;
 
@@ -141,10 +165,32 @@ export function PrimaryApp({ sampleBook }: { sampleBook?: PrimaryBook }) {
   const mark = progress.marks[bookId];
   const initial = parsePrimaryHash(typeof location !== "undefined" ? location.hash : "#/");
   const [route, setRoute] = useState<PrimaryRoute>(initial.route);
-  const [pageId, setPageId] = useState<string>(initial.page || mark?.page || (progress.lastBook === bookId ? progress.lastPage : "u1-p04"));
+  const [pageId, setPageId] = useState<string>(initial.page || mark?.page || (progress.lastBook === bookId ? progress.lastPage : START_PAGE));
   const [playMode, setPlayMode] = useState<PlayMode>("read");
   const [book, setBook] = useState<PrimaryBook | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [atlasRoute,setAtlasRoute]=useState<AtlasRoute>(initial.atlas??{page:"atlas"});
+  const [wordSheetId,setWordSheetId]=useState<string|null>(initial.word??null);
+  const [palette,setPalette]=useState(false);
+  const [wordSession,setWordSession]=useState<ActiveSession|null>(null);
+  const sessionRef=useRef<ActiveSession|null>(null);
+  const [sessionReady,setSessionReady]=useState(false);
+  const vocabulary = useMemo(() => book ? primaryVocabulary(book) : [], [book]);
+  const wordStudy = progress.wordStudy ?? EMPTY_WORD_STUDY;
+  const data=useMemo(()=>book?makePrimaryAtlas(book,vocabulary):null,[book,vocabulary]);
+  const userSettings=useStore(s=>s.settings);
+  const accountCode=account?.code??"primary-demo";
+  const planningDay=dayKey();const learningPlan=useMemo(()=>book?primaryWordPlan(book,vocabulary,wordStudy,planningDay,book.pages.find(p=>p.id===pageId)?.unitId):null,[book,vocabulary,wordStudy,pageId,planningDay]);
+  const projected = useMemo(() => {
+    if (!data) return null;
+    const view = projectProgress(data.atlas, wordStudy, wordSession);
+    view.game.skin = primarySkin ?? "base";
+    return view;
+  }, [data, wordStudy, wordSession, primarySkin]);
+  const learningSettings=useMemo(()=>({...userSettings,accent:"uk" as const,dailyNew:learningPlan?.dailyNew??6,startLevel:Math.max(0,data?.groups.indexOf(learningPlan?.unit??"")??0),challenge:false,dataset:"open" as const}),[userSettings,data,learningPlan?.dailyNew,learningPlan?.unit]);
+  useEffect(()=>{if(!data)return;const loaded=loadSession(accountCode,data.atlas);sessionRef.current=loaded;setWordSession(loaded);setSessionReady(true);},[data,accountCode]);
+  useLayoutEffect(()=>{if(route==="learn")return holdUpdate();},[route]);
+  useEffect(()=>{if(route==="learn")return;const on=(e:KeyboardEvent)=>{const t=e.target as HTMLElement;const typing=t.tagName==="INPUT"||t.tagName==="TEXTAREA";if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"||e.key==="/"&&!typing){e.preventDefault();if(data?.atlas.count)setPalette(p=>!p);}};window.addEventListener("keydown",on);return()=>window.removeEventListener("keydown",on);},[route,data]);
 
   const toc = useRef<HTMLDialogElement>(null);
   const [focus, setFocus] = useState(false);
@@ -182,13 +228,16 @@ export function PrimaryApp({ sampleBook }: { sampleBook?: PrimaryBook }) {
     };
   }, [bookId]);
 
-  // 同步原站哈希网址（#/、#/treasure、#/parent、#/me、#/about）
+  // 默认 #/ 进入今日；课本使用 #/book?p=…，同时兼容旧链接 #/?p=… 与 #/today。
   const routeRef = useRef(route);
   routeRef.current = route;
   useEffect(() => {
     const onHash = () => {
       const parsed = parsePrimaryHash(location.hash);
       primaryAudio.stop();
+      setWordSheetId(parsed.word??null);
+      if(parsed.atlas)setAtlasRoute(parsed.atlas);
+      setPalette(false);
       const apply = () => {
         setPlayMode("read");
         setRoute(parsed.route);
@@ -203,6 +252,8 @@ export function PrimaryApp({ sampleBook }: { sampleBook?: PrimaryBook }) {
 
   const navigate = useCallback((nextRoute: PrimaryRoute, nextPage?: string) => {
     primaryAudio.stop();
+    setWordSheetId(null);
+    setPalette(false);
     if (nextRoute !== "book") void save();
     const targetHash = buildPrimaryHash(nextRoute, nextPage ?? (nextRoute === "book" ? pageId : undefined));
     if (location.hash !== targetHash) {
@@ -211,6 +262,7 @@ export function PrimaryApp({ sampleBook }: { sampleBook?: PrimaryBook }) {
     const apply = () => {
       setPlayMode("read");
       setRoute(nextRoute);
+      if(nextRoute==="words")setAtlasRoute({page:"atlas"});
       if (nextPage) setPageId(nextPage);
     };
     if (nextRoute !== routeRef.current) {
@@ -289,13 +341,15 @@ export function PrimaryApp({ sampleBook }: { sampleBook?: PrimaryBook }) {
   // 目录外的直接页码链接和浏览器前进、返回也更新书签。
   useEffect(() => {
     if (!book || route !== "book" || book.id !== bookId || !parsePrimaryHash(location.hash).page) return;
-    if (store.get().progress.primary?.marks[bookId]?.page !== pageId) handleStudy({ page: pageId });
+    const saved = store.get().progress.primary?.marks[bookId];
+    if (!saved && pageId === START_PAGE) return;
+    if (saved?.page !== pageId) handleStudy({ page: pageId });
   }, [book, bookId, pageId, route]);
 
   const openPage = (nextPageId: string, nextMode: PlayMode = "read", clip?: string) => {
     primaryAudio.stop();
     setTocOpen(false);
-    if (mark?.page !== nextPageId || clip) handleStudy({ page: nextPageId, clip });
+    if (nextPageId !== pageId || clip) handleStudy({ page: nextPageId, clip });
     setPageId(nextPageId);
     history.replaceState(null, "", buildPrimaryHash("book", nextPageId));
     setPlayMode(nextMode);
@@ -336,23 +390,98 @@ export function PrimaryApp({ sampleBook }: { sampleBook?: PrimaryBook }) {
     }
   };
 
-  const selectBook = (id: string) => {
+  // New practice never modifies the original reader's counters, book marks, stars or junior cards.
+  const changeWordStudy = (update: (s: WordStudy) => WordStudy, immediate = false) => {
+    const primary = store.get().progress.primary ?? EMPTY_PRIMARY;
+    const prev = primary.wordStudy ?? EMPTY_WORD_STUDY;
+    const next = update(prev);
+    if (next === prev) return;
+    store.progress(p => ({ ...p, primary: { ...(p.primary ?? EMPTY_PRIMARY), wordStudy: next } }), false);
+    queuePrimaryEdit(immediate);
+  };
+  const setStoredSession=(next:ActiveSession|null)=>{sessionRef.current=next;setWordSession(next);saveSession(accountCode,bookId,next);};
+  const goLearning=(next:Route,word?:string|null,replace=false)=>{
+    const target:PrimaryRoute=next.page==='atlas'?'words':next.page==='today'?'today':next.page==='learn'?'learn':next.page==='me'?'me':next.page==='about'?'about':'book';
+    if(next.page==='points'||next.page==='practice'){
+      const group=next.page==='points'?next.unit?.match(/unit-(\d+)/)?.[1]:undefined;
+      const p=book?.pages.find(p=>group&&p.unitId==='u'+group&&p.clips.some(c=>c.kind==='line'))??book?.pages.find(p=>p.id===pageId)??book?.pages[0];
+      if(p)openLearningPage(p.id);return;
+    }
+    stopAudio();setPalette(false);setWordSheetId(word??null);
+    const params=new URLSearchParams();
+    if(next.page==='atlas'){setAtlasRoute(next);if(next.level)params.set('level',next.level);if(next.view)params.set('view',next.view);if(next.q)params.set('q',next.q);}
+    if(word)params.set('w',word);
+    const path=buildPrimaryHash(target)+(params.toString()?'?'+params.toString():'');
+    if(location.hash!==path)(replace?history.replaceState:history.pushState).call(history,null,'',path);
+    if(target!==routeRef.current){transition(()=>{setPlayMode('read');setRoute(target)});window.scrollTo({top:0});}else setRoute(target);
+    if(target!=='learn')void save();
+  };
+  const currentLearningRoute=():Route=>route==='words'?atlasRoute:route==='learn'?{page:'learn'}:{page:'today'};
+  const openScopedWord=(id:string)=>{
+    if(!data?.atlas.byId.has(id))return;
+    if(route==="book" || route==="parent" || route==="me" || route==="about" || route==="treasure"){
+      primaryAudio.stop();
+      setWordSheetId(id);
+      return;
+    }
+    goLearning(currentLearningRoute(),id,!!wordSheetId);
+  };
+  const closeScopedWord=useCallback(()=>{stopAudio();setWordSheetId(null);const url=new URLSearchParams(location.hash.split('?')[1]??'');url.delete('w');const base=location.hash.split('?')[0];history.replaceState(null,'',base+(url.toString()?'?'+url.toString():''));},[]);
+  const startLearning=(opts?:{ids?:string[];reviewOnly?:boolean;extra?:number})=>{
+    if(!data||!projected||!learningPlan)return;stopAudio();setWordSheetId(null);
+    const active=sessionRef.current;
+    if(!opts?.ids&&!opts?.extra&&!opts?.reviewOnly&&active&&!active.finished&&active.index<active.steps.length){goLearning({page:'learn'});return;}
+    if(opts?.reviewOnly&&active&&!active.finished&&active.index<active.steps.length){goLearning({page:'learn'});return;}
+    const ids=opts?.ids??(opts?.extra?learningPlan.freshPool.slice(0,opts.extra).map(w=>w.id):[...learningPlan.due.map(w=>w.id),...(!opts?.reviewOnly?learningPlan.fresh.map(w=>w.id):[])]);
+    if(!ids.length){goLearning({page:'atlas'});return;}
+    const next=createPrimarySession(data.atlas,projected,learningSettings,ids);if(!next.steps.length)return;setStoredSession(next);if(sfxEnabled)void cue('start');goLearning({page:'learn'});
+  };
+  const advancePrimary=()=>{const cur=sessionRef.current;if(!cur||cur.finished||cur.index>=cur.steps.length)return;setStoredSession(primaryAdvance(cur));};
+  const answerPrimary=(atlas:Atlas,step:Step&{kind:QuizKind},correct:boolean,grade:Grade,value:string)=>{const cur=sessionRef.current;if(!cur||data?.atlas!==atlas)return;const next=primarySessionAnswer(atlas,cur,step,correct,grade,value);if(next.session===cur)return;if(next.first)changeWordStudy(s=>answerWord(s,step.id,correct,dayKey()));setStoredSession(next.session);};
+  const cutPrimary=(id:string)=>{
+    const prev=(store.get().progress.primary?.wordStudy??EMPTY_WORD_STUDY).cards[id];const cur=sessionRef.current;
+    changeWordStudy(s=>markKnown(s,id,dayKey()),true);
+    let removed:{step:Step;index:number}[]=[];
+    if(cur&&!cur.finished){const steps=cur.steps.filter((step,index)=>{if(index<cur.index||step.id!==id)return true;removed.push({step,index});return false;});setStoredSession({...cur,steps,pending:undefined,finished:cur.index>=steps.length?Date.now():undefined});}
+    return ()=>{changeWordStudy(s=>restoreKnown(s,id,prev),true);const now=sessionRef.current;if(cur&&now?.id===cur.id&&removed.length){const steps=[...now.steps];let earliest=now.index+(now.pending?1:0);for(const item of removed){const at=Math.max(earliest,item.index);steps.splice(at,0,item.step);earliest=at+1;}setStoredSession({...now,steps,finished:undefined});removed=[];}};
+  };
+  const uncutPrimary=(id:string)=>{const c=(store.get().progress.primary?.wordStudy??EMPTY_WORD_STUDY).cards[id];if(c?.selfKnown)changeWordStudy(s=>restoreKnown(s,id,undefined),true);};
+  const runtime:LearningScope|null=data&&projected&&learningPlan?{kind:'primary',progress:projected,settings:learningSettings,plan:{remaining:learningPlan.freshPool.length,due:learningPlan.due.map(w=>w.id),fresh:learningPlan.fresh.map(w=>w.id),minutes:Math.max(1,Math.round(learningPlan.due.length*.25+learningPlan.fresh.length*.9))},go:goLearning,openWord:openScopedWord,start:startLearning,updateSession:setStoredSession,advance:advancePrimary,answer:answerPrimary,cutWord:cutPrimary,uncutWord:uncutPrimary,toggleBookmark:id=>changeWordStudy(s=>setFavorite(s,id,!s.favorites?.[id]?.saved),true),voiceLabel:id=>data.byWord.get(id)?.clip.supplement?'补读':'课本',sourceLabel:id=>`课本词表 p.${data.byWord.get(id)?.source.pageNo??''}`,sourcePage:id=>{const p=data.sourcePage.get(id);if(p)openLearningPage(p);},memoryLabel:id=>{const c=wordStudy.cards[id];return c?(c.selfKnown?'自认熟词 · ':'')+(c.due<=dayKey()?'今天可以复习':`下次复习 ${c.due}`):'';}}:null;
+
+  const openLearningPage = (id: string, mode: PlayMode = "read") => {
+    if (!book?.pages.some(p => p.id === id)) return;
+    setWordSheetId(null);
+    setPalette(false);
+    // Preserve the new learning page in browser history; the old reader entry still uses #/?p=….
+    if (route !== "book") history.pushState(null, "", buildPrimaryHash("book", id));
+    openPage(id, mode);
+  };
+
+  const selectBook = (id: string, word?: string) => {
     setSwitcherOpen(false);
-    if (id === bookId) return openPage(pageId);
+    setWordSheetId(null);
+    setPalette(false);
+    if (id === bookId) return route === "book" ? openPage(pageId) : undefined;
     primaryAudio.stop();
-    const next = progress.marks[id]?.page ?? "u1-p04";
+    const next = progress.marks[id]?.page ?? START_PAGE;
     pendingFlipBook = id;
+    setSessionReady(false);
     setBook(null);
+    setAtlasRoute({page:"atlas"});
+    setWordSheetId(word ?? null);
     setPageId(next);
-    setRoute("book");
+    const keepRoute = word ? "words" : route === "book" || route === "words" ? route : "today";
+    setRoute(keepRoute);
     setPlayMode("read");
-    history.replaceState(null, "", buildPrimaryHash("book", next));
+    history.replaceState(null, "", buildPrimaryHash(keepRoute, keepRoute === "book" ? next : undefined) + (word ? "?w=" + encodeURIComponent(word) : ""));
     store.settings({ book: id });
     if (sfxEnabled) void cue("book");
   };
 
   const switchToJunior = () => {
     primaryAudio.stop();
+    setWordSheetId(null);
+    setPalette(false);
     void save();
     const valid = BOOKS.some((b) => b.id === lastJuniorBook && b.ready) ? lastJuniorBook : "7a";
     const starts = store.get().settings.starts;
@@ -417,11 +546,19 @@ export function PrimaryApp({ sampleBook }: { sampleBook?: PrimaryBook }) {
   }, [focus, route]);
 
   const completed = tocOpen && book ? book.pages.filter(p => pageStatus(progress, bookId, [p]) === "已听完").length : 0;
+  function navIcon(id: PrimaryRoute, size: number) {
+    if (primarySkin === "delta") return <DeltaTabIcon page={deltaPages[id] ?? id} />;
+    const Icon = navIcons[primarySkin ?? ""]?.[id];
+    if (Icon) return <Icon size={size} />;
+    if (id === "today" && navIcons[primarySkin ?? ""]) return <Mark size={size} />;
+    return null;
+  }
   const activeTab = route === "treasure" ? "me" : route;
+  const learningSurface=route==="today"||route==="words"||route==="learn";const learningFocus=route==="learn";
 
   return (
-    <div className={`app pb-app ${route === "book" ? "is-book-view" : ""}`} data-reading={route === "book" && focus || undefined}>
-      <header className="topbar">
+    <AtlasContext.Provider value={data?.atlas??null}><LearningScopeContext.Provider value={runtime}><div style={{ "--primary-art": `url("${skinArt(primarySkin)}")` } as React.CSSProperties} className={`app pb-app ${route === "book" ? "is-book-view" : ""} ${learningSurface?"primary-learning-surface":""} ${learningFocus?"is-focus":""}`} data-reading={route === "book" && focus || undefined}>
+      {!learningFocus && <header className="topbar">
         <div className="topbar-brand">
           <a
             className="topbar-logo"
@@ -429,7 +566,7 @@ export function PrimaryApp({ sampleBook }: { sampleBook?: PrimaryBook }) {
             aria-label="首页"
             onClick={(e) => {
               e.preventDefault();
-              navigate("book");
+              navigate("today");
             }}
           >
             <Logo compact />
@@ -451,7 +588,7 @@ export function PrimaryApp({ sampleBook }: { sampleBook?: PrimaryBook }) {
                 <ul>
                   {PRIMARY_BOOKS.filter((b) => sampleBook ? b.id === bookId : b.ready).map(({ id, name }) => {
                     const current = id === bookId;
-                    const page = current ? pageId : progress.marks[id]?.page;
+                    const page = bookmarkPage(progress, id);
                     const number = page?.match(/-p(\d+)$/)?.[1];
                     return (
                       <li key={id}>
@@ -493,6 +630,7 @@ export function PrimaryApp({ sampleBook }: { sampleBook?: PrimaryBook }) {
                 }}
               >
                 {on && <span className="pb-nav-pill" aria-hidden="true" />}
+                {navIcon(id, 18)}
                 <span>{label}</span>
               </a>
             );
@@ -508,9 +646,12 @@ export function PrimaryApp({ sampleBook }: { sampleBook?: PrimaryBook }) {
           )}
 
           {!sampleBook && <ContactButton />}
+          {data?.atlas.count ? <button className="search-pill" onClick={()=>setPalette(true)} aria-label="搜索单词"><Search size={17}/><span>搜索单词</span><kbd>⌘K</kbd></button>:null}
+          {!sampleBook && <button className="icon-btn badge-btn" aria-label="我的贴纸" onClick={()=>navigate("treasure")}><Trophy size={19}/></button>}
+          {!sampleBook && <PrimarySkins skin={primarySkin} />}
           {!sampleBook && <AmbiencePicker unlockAll />}
         </div>
-      </header>
+      </header>}
 
       {/* 主内容区：课本路由直出满屏实体 3D 大书；其他路由沿用居中清爽布局 */}
       {route === "book" ? (
@@ -539,6 +680,7 @@ export function PrimaryApp({ sampleBook }: { sampleBook?: PrimaryBook }) {
         ) : (
           <BookStage
             book={book}
+            sample={!!sampleBook}
             pageId={pageId}
             spreadMode={spreadMode}
             onToggleSpread={wideLandscape ? () => setPreferSpread((v) => !v) : undefined}
@@ -559,14 +701,19 @@ export function PrimaryApp({ sampleBook }: { sampleBook?: PrimaryBook }) {
               onJump={openPage} onContents={() => { primaryAudio.stop(); setPlayMode("read"); setTocOpen(true); }} />}
           />
         )
-      ) : route === "about" ? (
-        <main key="about" className="main">
-          <PrimaryAbout />
-        </main>
+      ) : learningSurface ? <main className="main" id="main">
+        <Suspense fallback={<div className="boot"><span className="spinner"/></div>}>{error ? <div className="boot"><p role="alert">{error}</p><button className="btn btn-primary" onClick={()=>location.reload()}>重新加载本册</button></div> : !book||!data||!runtime||!sessionReady ? <div className="boot" aria-busy="true"><Logo/><span className="spinner"/></div> : !data.atlas.count ? <div className="page empty"><p>本册词汇暂未整理完成，课本仍可继续学习。</p><button className="btn btn-primary" onClick={()=>navigate('book')}>打开课本</button></div> : route==='today'?<Today><PrimaryLearningExtras book={book} words={vocabulary} study={wordStudy} progress={progress} today={today} pageId={pageId} onGoal={(u,n)=>{
+            if (u !== learningPlan?.unit || n !== learningPlan.dailyNew) {
+              setStoredSession(null);
+              changeWordStudy(s=>setWordGoal(s,bookId,u,n),true);
+            }
+          }} onPage={openLearningPage}/></Today> : route==='words'?<AtlasPage route={atlasRoute}/>:<Learn/>}</Suspense>
+      </main> : route === "about" ? (
+        <main key="about" className="main"><PrimaryAbout /></main>
       ) : (
         <main key={route} className="main pb-subpage">
           {route === "treasure" && book && (
-            <Treasure book={book} currentUnit={unit?.id} progress={progress} today={today} onStartUnit={openPage} />
+            <Treasure skin={primarySkin} book={book} currentUnit={unit?.id} progress={progress} today={today} onStartUnit={openPage} />
           )}
 
           {route === "parent" && book && (
@@ -620,11 +767,12 @@ export function PrimaryApp({ sampleBook }: { sampleBook?: PrimaryBook }) {
         </main>
       )}
 
+      {learningSurface&&!learningFocus&&<footer className="footer"><Logo compact/><p>{primaryBookMeta(bookId).name} · 教材单词与朗读 · AI 绘本插画 · <a className="footer-about" href="#/about">关于</a></p></footer>}
       {/* 手机端沿用原站底部 .tabbar 结构 */}
-      <nav className="tabbar" aria-label="主导航">
+      {!learningFocus && <nav className="tabbar" aria-label="主导航">
         {NAV_ITEMS.map(({ id, href, label, icon: Icon }) => {
           const on = activeTab === id;
-          const icoClass = id === "book" ? "tab-ico-atlas" : id === "parent" ? "tab-ico-parent" : "tab-ico-me";
+          const icoClass = id === "book" ? "tab-ico-points" : id === "words" ? "tab-ico-atlas" : id === "parent" ? "tab-ico-parent" : "tab-ico-me";
           return (
             <a
               key={id}
@@ -637,12 +785,12 @@ export function PrimaryApp({ sampleBook }: { sampleBook?: PrimaryBook }) {
               }}
             >
               {on && <span className="pb-tab-pill" aria-hidden="true" />}
-              <Icon size={21} strokeWidth={on ? 2.2 : 1.7} className={`tab-ico ${icoClass}`} />
+              {navIcon(id, 21) ?? (id === "today" ? <Mark size={21}/> : <Icon size={21} strokeWidth={on ? 2.2 : 1.7} className={`tab-ico ${icoClass}`} />)}
               <span>{label}</span>
             </a>
           );
         })}
-      </nav>
+      </nav>}
 
       {tocOpen && book && (
         <dialog ref={toc} className="pb-sheet-mask" aria-label="课本目录"
@@ -690,8 +838,9 @@ export function PrimaryApp({ sampleBook }: { sampleBook?: PrimaryBook }) {
         </dialog>
       )}
 
+      {runtime&&data?.atlas.count?<><PrimaryWordSheet id={wordSheetId&&data.atlas.byId.has(wordSheetId)?wordSheetId:null} onClose={closeScopedWord} onNeighbor={openScopedWord}/><PrimarySearch key={bookId} current={data} open={palette} onClose={()=>setPalette(false)} onSwitch={selectBook}/></>:null}
       {flipBook && <PrimaryBookFlip id={flipBook} book={book} onDone={flipDone} />}
       <Toasts />
-    </div>
+    </div></LearningScopeContext.Provider></AtlasContext.Provider>
   );
 }

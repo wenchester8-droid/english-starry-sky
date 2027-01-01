@@ -5,7 +5,8 @@ import type { WordRef } from "../atlas/types";
 import { openWord } from "../lib/router";
 import { cue, playFile } from "../lib/sound";
 import { isMastered } from "../store/srs";
-import { store, useStore } from "../store/store";
+import { store } from "../store/store";
+import { useLearningScope, useScopedStore as useStore } from "../ui/LearningScope";
 import { Illustration } from "../ui/Illustration";
 import { detectQuality, GalaxyEngine } from "./engine";
 import { constellationStars, layoutGalaxy, TOPIC_COLORS, type GalaxyLayout } from "./layout";
@@ -57,6 +58,8 @@ export function Galaxy({
   /** Fly to this word once ready. */
   focus?: string | null;
 }) {
+  const scope = useLearningScope();
+  const open = scope?.openWord ?? openWord;
   const atlas = useAtlas();
   const layout = useGalaxyLayout();
   const cards = useStore((s) => s.progress.cards);
@@ -113,8 +116,10 @@ export function Galaxy({
             el.style.opacity = "0";
             return;
           }
+          const h = cv.clientHeight || 460;
+          const nearBottom = p.y > h - 42;
           el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%)`;
-          el.style.opacity = String(Math.max(0, Math.min(0.9, 3.4 - p.depth)));
+          el.style.opacity = nearBottom ? "0" : String(Math.max(0, Math.min(0.9, 3.4 - p.depth)));
         });
         const svg = consSvg.current;
         if (!svg) return;
@@ -289,7 +294,7 @@ export function Galaxy({
     }
     eng.flyTo(i);
     if (store.get().settings.sfx) void cue("fly");
-    window.setTimeout(() => openWord(ref.id), 350);
+    window.setTimeout(() => open(ref.id), 350);
   };
 
   const onWheel = (e: React.WheelEvent) => {
@@ -368,7 +373,7 @@ export function Galaxy({
         <button
           className="galaxy-tip"
           style={{ transform: `translate(${Math.min(hover.x + 18, (canvas.current?.clientWidth ?? 0) - 260)}px, ${Math.max(8, hover.y - 46)}px)` }}
-          onClick={() => openWord(hover.ref.id)}
+          onClick={() => open(hover.ref.id)}
         >
           <Illustration src={atlas.img(hover.ref, "thumb")} word={hover.ref.word} topic={hover.ref.topic} />
           <span>

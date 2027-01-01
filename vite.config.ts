@@ -1,7 +1,26 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { extname, resolve } from "node:path";
+import { PRIMARY_BOOKS } from "./src/primary/types";
+import { searchBook } from "./src/primary/study/primaryAtlas";
+
+function buildSearchIndex() {
+  const entries = PRIMARY_BOOKS.filter(b => b.ready).map(({ id }) => {
+    const raw = JSON.parse(readFileSync(`local/primary/${id}/full/book.json`, "utf8"));
+    const { words } = searchBook(raw).atlas;
+    if (raw.id !== id || !words.length) throw Error(`${id} 词表未就绪`);
+    return [id, words.map(w => [w.id, w.word, w.zh])];
+  });
+  writeFileSync("local/primary/search.json", JSON.stringify(Object.fromEntries(entries)));
+}
+
+function serveSearch(req: { url?: string }, res: import("node:http").ServerResponse, next: () => void) {
+  if (req.url !== "/_primary-search.json" || !existsSync("local/primary/search.json")) return next();
+  res.setHeader("Content-Type", "application/json");
+  res.setHeader("Cache-Control", "private, no-store");
+  createReadStream("local/primary/search.json").pipe(res);
+}
 
 const MIME: Record<string, string> = {
   ".json": "application/json; charset=utf-8",
@@ -61,7 +80,11 @@ export default defineConfig({
     react(),
     {
       name: "primary-local-assets",
+      buildStart() {
+        if (process.env.VITE_LOCAL_GRADING !== "true" && existsSync("local/student-worker.js")) buildSearchIndex();
+      },
       configureServer(server) {
+        server.middlewares.use(serveSearch);
         server.middlewares.use(servePrimaryDir("/_book-videos/", "./local/book-videos"));
         server.middlewares.use(servePrimaryDir("/_primary1/primary/3a/", "./local/primary/3a/full"));
         server.middlewares.use(servePrimaryDir("/_primary1/primary/3b/", "./local/primary/3b/full"));
@@ -75,6 +98,8 @@ export default defineConfig({
         server.middlewares.use(servePrimaryDir("/_primary2/", "./primary2/public"));
       },
       configurePreviewServer(server) {
+        server.middlewares.use(serveSearch);
+        server.middlewares.use(servePrimaryDir("/_book-videos/", "./local/book-videos"));
         server.middlewares.use(servePrimaryDir("/_primary1/primary/3a/", "./local/primary/3a/full"));
         server.middlewares.use(servePrimaryDir("/_primary1/primary/3b/", "./local/primary/3b/full"));
         server.middlewares.use(servePrimaryDir("/_primary1/primary/4a/", "./local/primary/4a/full"));
@@ -90,7 +115,24 @@ export default defineConfig({
     {
       name: "version-json",
       apply: "build",
-      generateBundle() {
+      transformIndexHtml() {
+        if (process.env.VITE_LOCAL_GRADING === "true") return;
+        // 仅提前发起原来的会话查询，校验和进度合并仍由 cloud.refresh 处理。
+        return [{ tag: "script", injectTo: "head-prepend", children: `
+          if (location.protocol === "https:" || window.isSecureContext) {
+            window.studentSync = fetch("/api/student", {
+              method: "POST", credentials: "same-origin", cache: "no-store",
+              headers: { "Content-Type": "application/json" }, body: '{"action":"sync"}',
+              signal: AbortSignal.timeout?.(20000)
+            }).catch(() => null);
+          }
+        ` }];
+      },
+      generateBundle(_, bundle) {
+        // 只列本次打包的带指纹文件，缺失资源回退的 HTML 不能长期缓存。
+        const headers = Object.keys(bundle).filter(f => f.startsWith("assets/"))
+          .map(f => `/${f}\n  Cache-Control: public, max-age=31536000, immutable\n`).join("");
+        this.emitFile({ type: "asset", fileName: "_headers", source: headers });
         this.emitFile({ type: "asset", fileName: "version.json", source: JSON.stringify({ v: BUILD }) });
       },
     },

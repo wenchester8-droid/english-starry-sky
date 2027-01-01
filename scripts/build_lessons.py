@@ -249,13 +249,25 @@ def unit_order(u):
 
 
 out = {"units": [{"unit": u, "lessons": [l for _, l in sorted(ls, key=lambda x: x[0])]} for u, ls in sorted(units.items(), key=lambda x: unit_order(x[0]))]}
+# 校对过的分句和时间轴。原文变动时停止生成，避免把旧录音时间套到新句子上。
+with open(os.path.join(ROOT, "scripts/lesson_corrections.json"), encoding="utf-8") as source:
+    corrections = json.load(source).get(BOOK, {})
+for unit in out["units"]:
+    for lesson in unit["lessons"]:
+        lines = lesson["lines"]
+        for start, original, revised in reversed(corrections.get(lesson["id"], [])):
+            end = start + len(original)
+            if [line["t"] for line in lines[start:end]] != original:
+                raise ValueError(f"{BOOK} {lesson['id']} 第 {start + 1} 句原文已变动，请复核校对记录")
+            lines[start:end] = revised
+
 dest = os.path.join(ROOT, f"public/data/{BOOK}-lessons.json")
 json.dump(out, open(dest, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 total = sum(len(l["lines"]) for u in out["units"] for l in u["lessons"])
-print(f"{sum(len(u['lessons']) for u in out['units'])} 段，{total} 句；{len(unsure)} 句对不上课本（保留识别文字）：")
+print(f"{sum(len(u['lessons']) for u in out['units'])} 段，{total} 句；{len(unsure)} 句自动对齐未命中（以下为套用校对记录前的识别结果）：")
 print("\n".join(unsure))
 if no_zh:
-    print(f"\n还没有译文的 {len(set(no_zh))} 句：")
+    print(f"\n套用校对记录前缺少译文的 {len(set(no_zh))} 句：")
     print("\n".join(dict.fromkeys(no_zh)))
 print(f"\n没放进点读的 {len(skipped)} 段（字母、数字、音标跟读等）：")
 print("\n".join(skipped))

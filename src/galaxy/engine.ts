@@ -65,29 +65,29 @@ in vec3 aPos; in vec3 aColor; in float aSeed; in float aState;
 uniform mat4 uVP; uniform float uTime, uIntro, uScale, uHover, uMotion;
 out vec3 vColor; out float vAlpha; out float vGold;
 void main(){
-  float t = clamp((uIntro - aSeed * 0.4) / 0.6, 0.0, 1.0);
+  float t = clamp((uIntro - aSeed * 0.28) / 0.72, 0.0, 1.0);
   float e = 1.0 - pow(1.0 - t, 3.0);
-  // Stars spiral in from a wide, loose ring into the galaxy.
-  float ang = atan(aPos.z, aPos.x) + (1.0 - e) * 3.4;
-  float rad = length(aPos.xz) * mix(2.4, 1.0, e);
+  // Stars settle smoothly into the galaxy without starting off-screen.
+  float ang = atan(aPos.z, aPos.x) + (1.0 - e) * 1.1;
+  float rad = length(aPos.xz) * mix(1.32, 1.0, e);
   vec3 p = vec3(cos(ang) * rad, aPos.y * e, sin(ang) * rad);
   // Learned stars breathe very slightly above the disc.
   p.y += uMotion * step(0.5, aState) * sin(uTime * 0.6 + aSeed * 30.0) * 0.004;
   vec4 clip = uVP * vec4(p, 1.0);
   gl_Position = clip;
-  float tw = mix(1.0, 0.7 + 0.3 * sin(uTime * (1.0 + aSeed * 2.5) + aSeed * 50.0), uMotion);
-  // Unlearned words are coloured stardust; learning brightens them, mastery makes them blaze.
-  float size = 3.4 + aSeed * 1.6; float alpha = 0.78; vec3 col = mix(aColor, vec3(0.8, 0.84, 1.0), 0.28);
-  if (aState > 0.5) { size = 7.5; alpha = 1.0; col = mix(aColor, vec3(1.0, 0.85, 0.5), 0.35); }
-  if (aState > 1.5) { size = 10.0; alpha = 1.0; col = mix(aColor, vec3(1.0, 0.97, 0.9), 0.6); }
-  if (aState > 2.5) { size = 13.0; alpha = 1.0; col = vec3(1.0, 0.74, 0.34); }
-  if (abs(float(gl_VertexID) - uHover) < 0.5) { size *= 2.4; alpha = 1.0; col = vec3(1.0); }
-  gl_PointSize = max(1.2, size * uScale / clip.w) * (aState > 0.5 ? 1.0 : tw);
+  float tw = mix(1.0, 0.82 + 0.18 * sin(uTime * (1.0 + aSeed * 2.2) + aSeed * 50.0), uMotion);
+  // Unlearned stars are crisp bright stardust; learning glows warm gold; mastery shines brightest.
+  float size = 7.2 + aSeed * 3.2; float alpha = 0.96; vec3 col = mix(aColor, vec3(0.92, 0.96, 1.0), 0.42);
+  if (aState > 0.5) { size = 11.8; alpha = 1.0; col = mix(aColor, vec3(1.0, 0.91, 0.56), 0.48); }
+  if (aState > 1.5) { size = 14.8; alpha = 1.0; col = mix(aColor, vec3(1.0, 0.98, 0.92), 0.68); }
+  if (aState > 2.5) { size = 16.8; alpha = 1.0; col = vec3(1.0, 0.80, 0.38); }
+  if (abs(float(gl_VertexID) - uHover) < 0.5) { size *= 1.85; alpha = 1.0; col = vec3(1.0); }
+  gl_PointSize = max(3.8, size * uScale / clip.w) * (aState > 0.5 ? 1.0 : tw);
   vColor = col;
-  vAlpha = alpha * e * (aState > 0.5 ? mix(1.0, tw, 0.35) : tw);
+  vAlpha = alpha * (0.45 + 0.55 * e) * (aState > 0.5 ? mix(1.0, tw, 0.25) : tw);
   vGold = step(2.5, aState);
   // Today's stars carry a wide halo, so they read even in a small view.
-  gl_PointSize *= mix(1.0, 2.6, vGold);
+  gl_PointSize *= mix(1.0, 2.2, vGold);
 }`;
 
 const STAR_FS = `#version 300 es
@@ -98,8 +98,8 @@ void main(){
   vec2 c = gl_PointCoord * 2.0 - 1.0;
   float d = dot(c, c);
   if (d > 1.0) discard;
-  float core = mix(9.0, 40.0, vGold);
-  float a = (exp(-d * core) + exp(-d * mix(2.5, 3.5, vGold)) * mix(0.28, 0.55, vGold)) * vAlpha;
+  float core = mix(5.2, 18.0, vGold);
+  float a = (exp(-d * core) + exp(-d * mix(1.75, 2.4, vGold)) * mix(0.46, 0.68, vGold)) * vAlpha;
   o = vec4(vColor * a, a);
 }`;
 
@@ -122,16 +122,16 @@ void main(){
   vec2 uv = vUv; uv.x *= uAspect;
   vec2 q = uv * 2.2 + vec2(uYaw * 0.35, 0.0) + uTime * 0.008;
   float f = fbm(q + fbm(q * 1.7 + uTime * 0.01));
-  vec3 base = vec3(0.035, 0.047, 0.098);
-  vec3 c1 = vec3(0.23, 0.16, 0.42);   // plum
-  vec3 c2 = vec3(0.08, 0.27, 0.36);   // teal
-  vec3 c3 = vec3(0.55, 0.32, 0.18);   // ochre dust
-  vec3 col = base + c1 * smoothstep(0.45, 0.95, f) * 0.55 + c2 * smoothstep(0.55, 1.0, fbm(q * 0.8 - 3.0)) * 0.45;
+  vec3 base = vec3(0.072, 0.098, 0.195);
+  vec3 c1 = vec3(0.32, 0.24, 0.56);   // luminous plum
+  vec3 c2 = vec3(0.12, 0.38, 0.50);   // bright teal
+  vec3 c3 = vec3(0.48, 0.32, 0.22);   // soft warm core haze
+  vec3 col = base + c1 * smoothstep(0.38, 0.92, f) * 0.62 + c2 * smoothstep(0.46, 0.96, fbm(q * 0.8 - 3.0)) * 0.55;
   vec2 cd = (vUv - uCore); cd.x *= uAspect;
-  float core = exp(-dot(cd, cd) * 9.0);
-  col += c3 * core * 0.55 + vec3(1.0, 0.85, 0.6) * exp(-dot(cd, cd) * 60.0) * 0.18;
-  float vig = smoothstep(1.25, 0.25, length((vUv - 0.5) * vec2(uAspect, 1.0)));
-  o = vec4(col * mix(0.55, 1.0, vig) * (0.35 + 0.65 * uIntro), 1.0);
+  float core = exp(-dot(cd, cd) * 5.5);
+  col += c3 * core * 0.30 + vec3(1.0, 0.88, 0.68) * exp(-dot(cd, cd) * 42.0) * 0.09;
+  float vig = smoothstep(1.38, 0.22, length((vUv - 0.5) * vec2(uAspect, 1.0)));
+  o = vec4(col * mix(0.76, 1.0, vig) * (0.84 + 0.16 * uIntro), 1.0);
 }`;
 
 function shader(gl: WebGL2RenderingContext, type: number, src: string) {
@@ -288,13 +288,28 @@ export class GalaxyEngine {
   }
 
   /** Smoothly move the camera toward a word. */
-  flyTo(i: number, dist = 0.75) {
+  flyTo(i: number, dist = 1.08) {
     const p = this.layout.positions;
-    this.goal = { tx: p[i * 3], ty: p[i * 3 + 1], tz: p[i * 3 + 2], dist };
+    this.goal = { tx: p[i * 3], ty: p[i * 3 + 1], tz: p[i * 3 + 2], dist, pitch: 0.98 };
+  }
+
+  /** Smoothly frame a star cluster centroid at a comfortable distance. */
+  flyToPoint(tx: number, ty: number, tz: number, dist = 1.16) {
+    this.goal = { tx, ty, tz, dist, pitch: 0.96 };
   }
 
   reset() {
     this.goal = { tx: 0, ty: 0, tz: 0, dist: this.baseDist(), pitch: 1.12 };
+  }
+
+  /** Snap straight to full panorama (used on page entry). */
+  resetImmediate() {
+    this.goal = null;
+    this.cam.tx = 0;
+    this.cam.ty = 0;
+    this.cam.tz = 0;
+    this.cam.dist = this.baseDist();
+    this.cam.pitch = 1.12;
   }
 
   replayIntro() {
@@ -394,7 +409,7 @@ export class GalaxyEngine {
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
     const t = (now - this.t0) / 1000;
-    const intro = Math.min(1, (now - this.introStart) / 2600);
+    const intro = Math.min(1, (now - this.introStart) / 900);
     if (!this.opts.reducedMotion) this.cam.yaw += this.autoRotate * dt;
     if (this.goal) {
       const g = this.goal as Record<string, number>;
@@ -432,7 +447,7 @@ export class GalaxyEngine {
     gl.uniformMatrix4fv(gl.getUniformLocation(this.star!, "uVP"), false, this.vp);
     gl.uniform1f(gl.getUniformLocation(this.star!, "uTime"), t);
     gl.uniform1f(gl.getUniformLocation(this.star!, "uIntro"), intro);
-    gl.uniform1f(gl.getUniformLocation(this.star!, "uScale"), this.dpr * Math.min(this.w, this.h) / 520);
+    gl.uniform1f(gl.getUniformLocation(this.star!, "uScale"), Math.max(1.25, this.dpr) * Math.min(this.w, this.h) / 500);
     gl.uniform1f(gl.getUniformLocation(this.star!, "uHover"), this.hover);
     gl.uniform1f(gl.getUniformLocation(this.star!, "uMotion"), this.opts.reducedMotion ? 0 : 1);
     gl.bindVertexArray(this.vao!);
@@ -446,8 +461,8 @@ export class GalaxyEngine {
     if (!g) return;
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     const bg = g.createRadialGradient(this.w / 2, this.h / 2, 0, this.w / 2, this.h / 2, Math.max(this.w, this.h) * 0.7);
-    bg.addColorStop(0, "#1b1d38");
-    bg.addColorStop(1, "#090c18");
+    bg.addColorStop(0, "#242c54");
+    bg.addColorStop(1, "#111730");
     g.fillStyle = bg;
     g.fillRect(0, 0, this.w, this.h);
     this.project();
@@ -457,10 +472,16 @@ export class GalaxyEngine {
       const d = this.screen[i * 3 + 2];
       if (d <= 0) continue;
       const st = this.states[i];
-      const size = (st > 2.5 ? 7 : st > 1.5 ? 5 : st > 0.5 ? 3.5 : 1.3) * (i === this.hover ? 2 : 1) * Math.min(this.w, this.h) / 520 / d;
-      const a = (st > 0.5 ? 0.9 : 0.3 * (0.7 + 0.3 * Math.sin(t + i))) * intro;
-      g.fillStyle = `rgba(${(c[i * 3] * 255) | 0},${(c[i * 3 + 1] * 255) | 0},${(c[i * 3 + 2] * 255) | 0},${a})`;
-      g.fillRect(this.screen[i * 3] - size / 2, this.screen[i * 3 + 1] - size / 2, Math.max(1, size), Math.max(1, size));
+      const size = (st > 2.5 ? 9 : st > 1.5 ? 7 : st > 0.5 ? 5.2 : 3.2) * (i === this.hover ? 1.8 : 1) * Math.min(this.w, this.h) / 480 / d;
+      const a = (st > 0.5 ? 0.96 : 0.75 * (0.82 + 0.18 * Math.sin(t + i))) * (0.5 + 0.5 * intro);
+      const r = Math.min(255, ((c[i * 3] * 0.65 + 0.35) * 255) | 0);
+      const gr = Math.min(255, ((c[i * 3 + 1] * 0.65 + 0.35) * 255) | 0);
+      const b = Math.min(255, ((c[i * 3 + 2] * 0.65 + 0.35) * 255) | 0);
+      g.fillStyle = `rgba(${r},${gr},${b},${a})`;
+      const s = Math.max(2.2, size);
+      g.beginPath();
+      g.arc(this.screen[i * 3], this.screen[i * 3 + 1], s / 2, 0, Math.PI * 2);
+      g.fill();
     }
     g.globalCompositeOperation = "source-over";
   }

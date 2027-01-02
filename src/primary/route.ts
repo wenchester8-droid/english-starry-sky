@@ -25,7 +25,7 @@ export function parsePrimaryHash(hash: string): { route: PrimaryRoute; page?: st
     };
   }
   if (seg === "treasure") return { route: "treasure", page };
-  if (seg === "parent") return { route: "parent", page };
+  if (seg === "parent" || seg === "practice") return { route: "parent", page };
   if (seg === "about") return { route: "about" };
   if (seg === "me") return { route: "me", page };
   if (!seg && page) return { route: "book", page };
@@ -33,6 +33,6 @@ export function parsePrimaryHash(hash: string): { route: PrimaryRoute; page?: st
 }
 
 export function buildPrimaryHash(route: PrimaryRoute, page?: string): string {
-  const base = route === "today" ? "#/" : `#/${route}`;
+  const base = route === "parent" ? "#/practice" : route === "today" ? "#/" : `#/${route}`;
   return route === "book" && page ? `${base}?p=${encodeURIComponent(page)}` : base;
 }

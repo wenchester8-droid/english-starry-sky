@@ -227,7 +227,7 @@ export function AtlasPage({
       </div>
 
       {view === "galaxy" ? (
-        <Galaxy mode="full" focus={q.trim() ? list[0]?.id : null} />
+        <Galaxy key={atlas.id} mode="full" focus={q.trim() ? list[0]?.id : null} />
       ) : list.length === 0 ? (
         <div className="empty">
           <img

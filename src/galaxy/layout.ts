@@ -26,6 +26,7 @@ export interface GalaxyLayout {
   positions: Float32Array;
   colors: Float32Array;
   seeds: Float32Array;
+  topics: Uint16Array;
   ids: string[];
   index: Map<string, number>;
   /** Centre of each topic cluster, for floating labels. */
@@ -42,40 +43,146 @@ export function layoutGalaxy(atlas: Atlas): GalaxyLayout {
   const positions = new Float32Array(n * 3);
   const colors = new Float32Array(n * 3);
   const seeds = new Float32Array(n);
-  const arms = atlas.topics.length;
+  const topics = new Uint16Array(n);
+  const arms = Math.max(1, atlas.topics.length);
   // Big topics get a wider arm so every arm has a similar star density.
   const counts = new Array(arms).fill(0);
-  words.forEach((w) => counts[w.topic]++);
-  const avg = n / arms;
+  words.forEach((w) => counts[w.topic % arms]++);
+  const avg = Math.max(1, n / arms);
+  const sumX = new Float64Array(arms);
+  const sumY = new Float64Array(arms);
+  const sumZ = new Float64Array(arms);
+  const topicCounts = new Uint32Array(arms);
   words.forEach((w, i) => {
     const r = rand(hashSeed(w.id));
     const gauss = () => (r() + r() + r() - 1.5) / 1.5;
-    const radius = 0.1 + (w.cefr / Math.max(1, atlas.cefr.length - 1)) * 0.72 + r() * 0.16;
-    const arm = (w.topic / arms) * Math.PI * 2;
-    const spread = Math.sqrt(Math.max(0.6, counts[w.topic] / avg));
-    const angle = arm + radius * 3.4 + gauss() * (0.05 + 0.03 / radius) * spread;
-    const thick = 0.05 * (1 - radius * 0.6) * spread;
-    positions[i * 3] = Math.cos(angle) * radius;
-    positions[i * 3 + 1] = gauss() * thick;
-    positions[i * 3 + 2] = Math.sin(angle) * radius;
-    const [cr, cg, cb] = rgb(TOPIC_COLORS[w.topic % TOPIC_COLORS.length]);
+    // 避开最中心空洞（从 0.22 起），让首单元和核心星簇清晰舒展
+    const radius = 0.22 + (w.cefr / Math.max(1, atlas.cefr.length - 1)) * 0.62 + r() * 0.14;
+    const t = w.topic % arms;
+    topics[i] = t;
+    const arm = (t / arms) * Math.PI * 2;
+    const spread = Math.sqrt(Math.max(0.6, counts[t] / avg));
+    const angle = arm + radius * 3.1 + gauss() * (0.06 + 0.035 / radius) * spread;
+    const thick = 0.05 * (1 - radius * 0.55) * spread;
+    const x = Math.cos(angle) * radius;
+    const y = gauss() * thick;
+    const z = Math.sin(angle) * radius;
+    positions[i * 3] = x;
+    positions[i * 3 + 1] = y;
+    positions[i * 3 + 2] = z;
+    sumX[t] += x;
+    sumY[t] += y;
+    sumZ[t] += z;
+    topicCounts[t]++;
+    const [cr, cg, cb] = rgb(TOPIC_COLORS[t % TOPIC_COLORS.length]);
     colors.set([cr, cg, cb], i * 3);
     seeds[i] = r();
   });
-  // Label each arm where it is widest, half-way out.
-  const mid = 0.62;
+  const mid = 0.56;
   return {
     n,
     positions,
     colors,
     seeds,
+    topics,
     ids: words.map((w) => w.id),
     index: new Map(words.map((w, i) => [w.id, i])),
     topicCenters: atlas.topics.map((_, t) => {
-      const a = (t / arms) * Math.PI * 2 + mid * 3.4;
+      if (topicCounts[t] > 0) {
+        return [sumX[t] / topicCounts[t], sumY[t] / topicCounts[t], sumZ[t] / topicCounts[t]] as [number, number, number];
+      }
+      const a = (t / arms) * Math.PI * 2 + mid * 3.1;
       return [Math.cos(a) * mid, 0, Math.sin(a) * mid] as [number, number, number];
     }),
   };
+}
+
+export interface FlyClusterTarget {
+  tx: number;
+  ty: number;
+  tz: number;
+  dist: number;
+  starIndex: number;
+  topicIndex: number;
+  litCount: number;
+  hasLit: boolean;
+}
+
+/**
+ * 飞星目标选择：优先对准当前册已点亮星星最集中的星簇（连续点击可轮换不同星簇）；
+ * 尚未点亮任何星时，轮换飞向真实星簇中心，绝不飞往空中心。
+ */
+export function pickFlyTarget(layout: GalaxyLayout, litIds: Iterable<string>, step = 0): FlyClusterTarget | null {
+  if (!layout.n) return null;
+  const P = layout.positions;
+  const litByTopic = new Map<number, number[]>();
+  const seen = new Set<number>();
+  for (const id of litIds) {
+    const idx = layout.index.get(id);
+    if (idx === undefined || seen.has(idx)) continue;
+    seen.add(idx);
+    const t = layout.topics[idx];
+    const bucket = litByTopic.get(t);
+    if (bucket) bucket.push(idx);
+    else litByTopic.set(t, [idx]);
+  }
+
+  const frameCluster = (topicIndex: number, focusStars: number[], hasLit: boolean): FlyClusterTarget => {
+    // 若该星簇只点亮 1~2 颗星，用星簇全部星星的质心做轻度拉合，确保视野里有饱满星簇而非孤零零一片空
+    let cx = 0;
+    let cy = 0;
+    let cz = 0;
+    for (const i of focusStars) {
+      cx += P[i * 3];
+      cy += P[i * 3 + 1];
+      cz += P[i * 3 + 2];
+    }
+    cx /= focusStars.length;
+    cy /= focusStars.length;
+    cz /= focusStars.length;
+    if (focusStars.length < 3 && layout.topicCenters[topicIndex]) {
+      const [tcx, tcy, tcz] = layout.topicCenters[topicIndex];
+      cx = cx * 0.72 + tcx * 0.28;
+      cy = cy * 0.72 + tcy * 0.28;
+      cz = cz * 0.72 + tcz * 0.28;
+    }
+    // 找离质心最近的代表星，且计算星簇跨度决定舒适视距
+    let starIndex = focusStars[0];
+    let bestD2 = Infinity;
+    let maxR = 0;
+    for (const i of focusStars) {
+      const dx = P[i * 3] - cx;
+      const dy = P[i * 3 + 1] - cy;
+      const dz = P[i * 3 + 2] - cz;
+      const d2 = dx * dx + dy * dy + dz * dz;
+      if (d2 < bestD2) {
+        bestD2 = d2;
+        starIndex = i;
+      }
+      const r = Math.sqrt(d2);
+      if (r > maxR) maxR = r;
+    }
+    const dist = Math.max(1.05, Math.min(1.42, 1.02 + maxR * 1.15));
+    return { tx: cx, ty: cy, tz: cz, dist, starIndex, topicIndex, litCount: hasLit ? focusStars.length : 0, hasLit };
+  };
+
+  if (litByTopic.size > 0) {
+    const clusters = [...litByTopic.entries()].sort((a, b) => b[1].length - a[1].length || a[0] - b[0]);
+    const [topicIndex, stars] = clusters[Math.abs(step) % clusters.length];
+    return frameCluster(topicIndex, stars, true);
+  }
+
+  // 本册暂无已点亮的星：按星簇轮换对准真实星簇
+  const allByTopic = new Map<number, number[]>();
+  for (let i = 0; i < layout.n; i++) {
+    const t = layout.topics[i];
+    const bucket = allByTopic.get(t);
+    if (bucket) bucket.push(i);
+    else allByTopic.set(t, [i]);
+  }
+  const clusters = [...allByTopic.entries()].sort((a, b) => a[0] - b[0]);
+  const [topicIndex, stars] = clusters[Math.abs(step) % clusters.length];
+  return frameCluster(topicIndex, stars, false);
 }
 
 /** 星座最多用几颗星 */

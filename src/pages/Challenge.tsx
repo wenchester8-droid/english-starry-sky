@@ -4,7 +4,7 @@ import { useAtlas } from "../atlas/context";
 import { play } from "../lib/audio";
 import { openWord } from "../lib/router";
 import { cue } from "../lib/sound";
-import { bookLevel, IMG, imgUrl, isSix, LEVEL_NAME, points, statusOf, unlockHint, useReading, type Article, type Cand, type Explain, type Status } from "../lib/reading";
+import { bookLevel, IMG, imgUrl, isSix, LEVEL_NAME, points, splitBlankTokens, splitEvidenceSpans, statusOf, unlockHint, useReading, type Article, type Cand, type Explain, type Status } from "../lib/reading";
 import { bookById } from "../lib/books";
 import { challengeEarnedToday, challengePass, recordReading } from "../store/game";
 import { store, useStore } from "../store/store";
@@ -193,8 +193,6 @@ function UnlockHint({ words, gain }: { words: string[]; gain: number }) {
 /* ---------- 读文章、点生词、做题 ---------- */
 
 const WORD_RE = /([A-Za-z]+(?:['’][a-z]+)?)/;
-// 六选五的空格编号：前后有多个空格或下划线（行首的也算），或者写成（36）
-const BLANK_RE = /(?:^|\s{2,}|_{2,}|[（(]\s*)(\d{1,2})(?=\s{2,}|_{2,}|\s*[)）]|\s*$)[)）]?/;
 
 function Reader({ status, onExit }: { status: Status; onExit: () => void }) {
   const a = status.article;
@@ -206,8 +204,15 @@ function Reader({ status, onExit }: { status: Status; onExit: () => void }) {
   const [picks, setPicks] = useState<Record<string, string>>({});
   const [done, setDone] = useState<{ right: number; total: number; first: boolean; chest: boolean } | null>(null);
   const [warn, setWarn] = useState("");
+  const [focusEv, setFocusEv] = useState<string | null>(null);
   /** 手机上文章窗口的大小：做题时文章固定在上面、在框里滚动，可以放大看 */
   const [big, setBig] = useState(false);
+
+  useEffect(() => {
+    if (!focusEv) return;
+    const t = window.setTimeout(() => setFocusEv(null), 2200);
+    return () => window.clearTimeout(t);
+  }, [focusEv]);
 
   // 原文里的写法 → 生词（只标这个学生还不认识的）
   const surf = useMemo(() => {
@@ -215,6 +220,12 @@ function Reader({ status, onExit }: { status: Status; onExit: () => void }) {
     for (const c of status.unknown) for (const s of c[4]) m.set(s, c);
     return m;
   }, [status.unknown]);
+
+  const sixBlanks = useMemo(() => {
+    const s = new Set<number>();
+    for (const q of a.qs) if (isSix(q)) for (const b of q.blanks) s.add(b);
+    return s;
+  }, [a.qs]);
 
   const keys = a.qs.flatMap((q) => (isSix(q) ? q.blanks.map((b) => `b${b}`) : [`q${q.n}`]));
   const answerOf = (k: string) => {
@@ -225,15 +236,20 @@ function Reader({ status, onExit }: { status: Status; onExit: () => void }) {
     return "";
   };
 
-  // 答错的题：解析的原文依据要在文章里标出来（答对的不显示解析，老师定）
+  // 交卷后每道题都显示解析，并在正文标黄原文依据（错题用暖色突出，对题也完整展示解析与标黄）
   const explainOf = (k: string): Explain | undefined => {
     for (const q of a.qs) {
       if (isSix(q) && k.startsWith("b") && q.blanks.includes(Number(k.slice(1)))) return q.ex?.[k.slice(1)];
       if (!isSix(q) && k === `q${q.n}`) return q.ex;
     }
   };
-  const wrong = done ? keys.filter((k) => picks[k] !== answerOf(k)) : [];
-  const evs = wrong.map((k) => ({ k, ev: explainOf(k)?.ev ?? "" })).filter((x) => x.ev);
+  const evs = done ? keys.map((k) => ({ k, ev: explainOf(k)?.ev ?? "" })).filter((x) => x.ev) : [];
+
+  const jumpToEv = (k: string) => {
+    setFocusEv(k);
+    const el = document.querySelector<HTMLElement>(`[data-ev-keys~="${k}"]`);
+    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
 
   const submit = () => {
     const left = keys.filter((k) => !picks[k]).length;
@@ -252,19 +268,18 @@ function Reader({ status, onExit }: { status: Status; onExit: () => void }) {
 
   const renderText = (text: string, key: string) => {
     const out: React.ReactNode[] = [];
-    let rest = text;
     let n = 0;
-    while (rest) {
-      const m = BLANK_RE.exec(rest);
-      const chunk = m ? rest.slice(0, m.index) : rest;
-      for (const [i, part] of chunk.split(WORD_RE).entries()) {
+    for (const tok of splitBlankTokens(text, sixBlanks)) {
+      if (tok.kind === "blank") {
+        out.push(
+          <span key={`${key}-${n++}`} className="rd-blank">
+            {tok.label}
+          </span>,
+        );
+        continue;
+      }
+      for (const [i, part] of tok.text.split(WORD_RE).entries()) {
         if (!part) continue;
-        // 只有下划线、没有编号的空（「________」）
-        if (i % 2 === 0 && /_{3,}/.test(part)) {
-          for (const [j, bit] of part.split(/(_{3,})/).entries())
-            if (bit) out.push(j % 2 ? <span key={`${key}-${n++}`} className="rd-blank" /> : <span key={`${key}-${n++}`}>{bit}</span>);
-          continue;
-        }
         const c = i % 2 === 1 ? surf.get(part.toLowerCase().replace("’", "'")) ?? surf.get(part.toLowerCase()) : undefined;
         out.push(
           c ? (
@@ -276,28 +291,27 @@ function Reader({ status, onExit }: { status: Status; onExit: () => void }) {
           ),
         );
       }
-      if (!m) break;
-      out.push(
-        <span key={`${key}-${n++}`} className="rd-blank">
-          {m[1]}
-        </span>,
-      );
-      rest = rest.slice(m.index + m[0].length);
     }
     return out;
   };
 
-  /** 一段文字里有答错题的原文依据：把那句标黄（id 用来「在原文中看」时滚过去） */
+  /** 一段文字里有原文依据：把对应句子标黄（多题重叠时合并并保留全部题号，点「在原文中看依据」可滚过去高亮） */
   const renderMarked = (text: string, key: string): React.ReactNode[] => {
-    const hit = evs.map((x) => ({ ...x, at: text.indexOf(x.ev) })).filter((x) => x.at >= 0).sort((a, b) => a.at - b.at)[0];
-    if (!hit) return renderText(text, key);
-    return [
-      ...renderText(text.slice(0, hit.at), `${key}a`),
-      <mark key={`${key}m`} id={`ev-${hit.k}`} className="rd-ev">
-        {renderText(hit.ev, `${key}m`)}
-      </mark>,
-      ...renderMarked(text.slice(hit.at + hit.ev.length), `${key}b`),
-    ];
+    if (!evs.length) return renderText(text, key);
+    return splitEvidenceSpans(text, evs).flatMap((span, idx) =>
+      span.keys.length ? (
+        <mark
+          key={`${key}m${idx}`}
+          id={`ev-${span.keys[0]}`}
+          data-ev-keys={span.keys.join(" ")}
+          className={`rd-ev ${focusEv && span.keys.includes(focusEv) ? "is-focus" : ""}`}
+        >
+          {renderText(span.text, `${key}m${idx}`)}
+        </mark>
+      ) : (
+        renderText(span.text, `${key}t${idx}`)
+      ),
+    );
   };
 
   const renderLine = (line: string, i: number) => {
@@ -309,17 +323,19 @@ function Reader({ status, onExit }: { status: Status; onExit: () => void }) {
     );
   };
 
-  /** 答错的题下面显示解析 */
+  /** 交卷后每题下面显示解析与原文依据定位 */
   const ExplainBox = ({ k }: { k: string }) => {
-    if (!done || picks[k] === answerOf(k)) return null;
+    if (!done) return null;
+    const isWrong = picks[k] !== answerOf(k);
     const ex = explainOf(k);
     return (
-      <div className="rd-ex">
+      <div className={`rd-ex ${isWrong ? "is-wrong" : "is-right"}`}>
         <p>
-          <b>解析</b> 正确答案是 <b>{answerOf(k)}</b>。{ex?.why ?? ""}
+          <b>{isWrong ? "错题解析" : "解析"}</b> {isWrong ? `正确答案是 ` : `答对了，答案是 `}
+          <b>{answerOf(k)}</b>。{ex?.why ?? ""}
         </p>
         {ex?.ev && (
-          <button className="rd-ex-go" onClick={() => document.getElementById(`ev-${k}`)?.scrollIntoView({ behavior: "smooth", block: "center" })}>
+          <button className="rd-ex-go" onClick={() => jumpToEv(k)}>
             在原文中看依据（已标黄）
           </button>
         )}
@@ -372,7 +388,9 @@ function Reader({ status, onExit }: { status: Status; onExit: () => void }) {
         {a.qs.map((q, qi) =>
           isSix(q) ? (
             <div key={qi} className="rd-q rd-six">
-              <p className="rd-stem">从下面的选项中选出能填入空白处的最佳选项（有一项多余）：</p>
+              <p className="rd-stem">
+                从下面的选项中选出能填入空白处的最佳选项{q.opts.length > q.blanks.length ? "（有一项多余）" : ""}：
+              </p>
               <ul className="rd-six-opts">
                 {q.opts.map(([l, t]) => (
                   <li key={l}>

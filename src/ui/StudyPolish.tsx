@@ -1,3 +1,4 @@
+import { ProgressRail } from "./ProgressRail";
 import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
 import { useRef } from "react";
 import "../styles/study-polish.css";
@@ -33,12 +34,8 @@ export function StudySegmented<T extends string | number>({ choices, value, onCh
 }
 
 export function StudyProgress({ value, total, label, caption }: { value: number; total: number; label: string; caption: ReactNode }) {
-  const ratio = total > 0 ? Math.max(0, Math.min(1, value / total)) : 0;
   return <div className="study-progress">
     <div className="study-progress-caption"><span>{label}</span><strong>{caption}</strong></div>
-    <div className="study-progress-rail" role="progressbar" aria-label={label}
-      aria-valuemin={0} aria-valuemax={Math.max(1, total)} aria-valuenow={Math.max(0, Math.min(Math.max(1, total), value))}>
-      <span style={{ transform: `scaleX(${ratio})` }} />
-    </div>
+    <ProgressRail className="study-progress-rail" label={label} value={value} total={total} />
   </div>;
 }

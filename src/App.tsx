@@ -3,6 +3,7 @@ import { loginExpired, refresh, useAccount } from "./lib/cloud";
 import { store, useStore } from "./store/store";
 import { Gate } from "./ui/Gate";
 import { Logo } from "./ui/Logo";
+import { AppSkeleton } from "./ui/Skeleton";
 import { isPrimaryBookId, PRIMARY_BOOKS } from "./primary/types";
 import { loadPrimaryBook } from "./primary/loader";
 import { parsePrimaryHash } from "./primary/route";
@@ -48,7 +49,7 @@ const directPrimary = () => {
   const match = /^#\/primary\/([3-6][ab])$/.exec(location.hash);
   return match && PRIMARY_BOOKS.some(b => b.id === match[1] && b.ready) ? match[1] : null;
 };
-const Boot = () => <div className="boot" aria-busy="true"><Logo /><span className="spinner" /></div>;
+const Boot = () => <AppSkeleton />;
 
 function useTheme() {
   const student = useAccount();
@@ -56,12 +57,14 @@ function useTheme() {
   const isPrimary = isPrimaryBookId(useStore((s) => s.settings.book));
   const activeSkin = student && skin !== "base" ? skin : null;
   const theme = useStore((s) => isPrimary ? "light" : s.settings.theme);
+  const glass = useStore((s) => s.settings.glass);
   useEffect(() => {
     const root = document.documentElement;
     if (isPrimary) root.dataset.primary = "1";
     else delete root.dataset.primary;
     if (activeSkin) root.dataset.skin = activeSkin;
     else delete root.dataset.skin;
+    root.dataset.glass = glass || "balanced";
     if (theme === "system") root.removeAttribute("data-theme");
     else root.setAttribute("data-theme", theme);
     const mq = matchMedia("(prefers-color-scheme: dark)");
@@ -73,7 +76,28 @@ function useTheme() {
     // Keep the browser bar in step when the system flips light/dark.
     mq.addEventListener("change", paint);
     return () => mq.removeEventListener("change", paint);
-  }, [theme, activeSkin, isPrimary]);
+  }, [theme, glass, activeSkin, isPrimary]);
+
+  // 滚动自动稳重（iOS 27）：页面向下滚动时自动浮现顶部渐隐玻璃层并加深底栏，防文字叠字晃眼
+  useEffect(() => {
+    const root = document.documentElement;
+    let last = false;
+    const syncScroll = () => {
+      const next = window.scrollY > 14;
+      if (next !== last) {
+        last = next;
+        if (next) root.dataset.scrolled = "1";
+        else delete root.dataset.scrolled;
+      }
+    };
+    syncScroll();
+    window.addEventListener("scroll", syncScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", syncScroll);
+      delete root.dataset.scrolled;
+    };
+  }, []);
+
   return theme;
 }
 

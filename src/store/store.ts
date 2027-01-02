@@ -71,6 +71,8 @@ export interface Settings {
   dailyNew: number;
   retention: number;
   theme: "system" | "light" | "dark";
+  /** 液态玻璃通透度：clear 清透 / balanced 柔和（默认） / solid 清晰护眼 */
+  glass: "clear" | "balanced" | "solid";
   sfx: boolean;
   spell: boolean;
   startLevel: number;
@@ -96,6 +98,7 @@ export const defaultSettings: Settings = {
   dailyNew: 10,
   retention: 0.9,
   theme: "system",
+  glass: "balanced",
   sfx: true,
   spell: true,
   startLevel: 0,
@@ -210,6 +213,7 @@ export function sanitizeSettings(v: unknown): Settings {
   if (num(v.dailyNew, 0, 100)) s.dailyNew = Math.round(v.dailyNew as number);
   if (num(v.retention, 0.7, 0.97)) s.retention = v.retention as number;
   if (v.theme === "system" || v.theme === "light" || v.theme === "dark") s.theme = v.theme;
+  if (v.glass === "clear" || v.glass === "balanced" || v.glass === "solid") s.glass = v.glass;
   if (typeof v.sfx === "boolean") s.sfx = v.sfx;
   if (typeof v.spell === "boolean") s.spell = v.spell;
   if (num(v.startLevel, 0, 30)) s.startLevel = Math.round(v.startLevel as number);

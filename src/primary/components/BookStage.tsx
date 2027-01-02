@@ -1,7 +1,6 @@
 import { holdUpdate } from "../../lib/updateGuard";
 import { StudySegmented } from "../../ui/StudyPolish";
 import { StudyAchievement, StudyAnswerMark } from "../../ui/StudyMarks";
-import { HugeHeadphones } from "../../ui/HugeStudyIcons";
 import type { ReactNode } from "react";
 import {
   BookOpen,
@@ -14,10 +13,7 @@ import {
   Mic,
   Play,
   RotateCcw,
-  Gamepad2,
-  Drama,
   Pointer,
-  Eraser,
   Gauge,
   Square,
   Volume2,
@@ -164,15 +160,36 @@ export function BookStage({
   const viewKey = visiblePages.map((p) => p.id).join("+");
   const [showVideos, setShowVideos] = useState(false);
   const [videoIndex, setVideoIndex] = useState<Record<number, PrimaryVideo[]> | null>(null);
+  const [videoReady, setVideoReady] = useState(false);
   useEffect(() => {
-    if (sample) return;
+    if (sample || book.id === "6b") {
+      setVideoIndex(null);
+      setVideoReady(true);
+      return;
+    }
     let active = true;
-    void loadPageVideos(book.id).then(index => { if (active) setVideoIndex(index); });
+    setVideoIndex(null);
+    setVideoReady(false);
+    void loadPageVideos(book.id).then(index => {
+      if (!active) return;
+      setVideoIndex(index);
+      setVideoReady(true);
+    });
     return () => { active = false; };
   }, [book.id, sample]);
   const pageVideos = (p: PrimaryPage) => videoIndex?.[p.pageNo] ?? p.videos ?? [];
   const videos = visiblePages.flatMap(pageVideos);
   const videoCount = new Set(videos.map(v => v.src)).size;
+  const videoEmptyReason = useMemo(() => {
+    if (videoCount > 0) return "";
+    if (book.id === "6b") return "六年级下册暂未接入课本视频";
+    if (!videoReady) return "本册视频目录加载中，请稍候再试";
+    const pagesWithVideos = Object.keys(videoIndex ?? {}).map(Number).filter(Number.isFinite).sort((a, b) => a - b);
+    if (!pagesWithVideos.length) return "本册暂无配套视频";
+    const curNo = visiblePages[0]?.pageNo ?? 0;
+    const nearest = pagesWithVideos.reduce((best, p) => Math.abs(p - curNo) < Math.abs(best - curNo) ? p : best, pagesWithVideos[0]);
+    return `本页暂无配套视频，第 ${nearest} 页有动画`;
+  }, [videoCount, book.id, videoReady, videoIndex, visiblePages]);
   const primaryPage = visiblePages[0] ?? book.pages[0];
   const mark = progress.marks[book.id];
   const stepFor = (p: PrimaryPage, kind: PlayMode) => progress.steps[book.id + ":" + p.id + ":" + kind];
@@ -293,14 +310,6 @@ export function BookStage({
     rateButton.current?.focus({ preventScroll: true });
   };
   const [showHints, setShowHints] = useState(false);
-  const [playMenuOpen, setPlayMenuOpen] = useState(false);
-  useEffect(() => {
-    if (!playMenuOpen) return;
-    const dismiss = (e: KeyboardEvent) => { if (e.key === "Escape") setPlayMenuOpen(false); };
-    window.addEventListener("keydown", dismiss);
-    return () => window.removeEventListener("keydown", dismiss);
-  }, [playMenuOpen]);
-
   const [activeClipId, setActiveClipId] = useState<string | null>(null);
   const [captionClip, setCaptionClip] = useState<PrimaryClip | null>(null);
   const [seqPlaying, setSeqPlaying] = useState(false);
@@ -364,7 +373,6 @@ export function BookStage({
     cancelFlows();
     setShowVideos(false);
     setZoomed(false);
-    setPlayMenuOpen(false);
     setJustTapped(false);
 
     setFindState(restoredFind());
@@ -384,7 +392,6 @@ export function BookStage({
   useEffect(() => {
     cancelFlows();
     setShowVideos(false);
-    setPlayMenuOpen(false);
     setRolePaused(false);
     setRoleIdx(-1);
     setRoleDone(false);
@@ -446,7 +453,7 @@ export function BookStage({
     visiblePages,
     canPrev ? resolveVisiblePages(book.pages, book.pages[firstIdx - 1].id, spreadMode) : [],
     canNext ? resolveVisiblePages(book.pages, book.pages[lastIdx + 1].id, spreadMode) : [],
-    () => { cancelFlows(); setPlayMenuOpen(false); if (mode !== "read") onChangeMode("read"); },
+    () => { cancelFlows(); if (mode !== "read") onChangeMode("read"); },
     onChangePage,
     !zoomed,
   );
@@ -506,7 +513,6 @@ export function BookStage({
     const list = readingSequence(visiblePages, clipId);
     if (!list.length) return;
     const token = asyncTokenRef.current;
-    setPlayMenuOpen(false);
     setJustTapped(false);
     sequenceActive.current = true;
     setSeqPlaying(true);
@@ -742,26 +748,11 @@ export function BookStage({
     }
   };
 
-  const startGame = (nextMode: PlayMode) => {
+  const exitPractice = () => {
     cancelFlows();
     setShowVideos(false);
     setZoomed(false);
-    setPlayMenuOpen(false);
-    const here = book.pages.filter(p => p.unitId === primaryPage.unitId);
-    const choices = [...here, ...book.pages];
-    if (nextMode === "find" && visibleFindItems.length < 2) {
-      const target =
-        choices.find((p) => pageFindItems(p).length >= 3 && !p.findLabel) ??
-        choices.find((p) => pageFindItems(p).length >= 2);
-      if (target) onChangePage(target.id);
-    } else if (nextMode === "role" && !rolePageInView) {
-      const target = choices.find((p) => pageRoles(p).length >= 2);
-      if (target) onChangePage(target.id);
-    } else if ((nextMode === "shadow" || nextMode === "eraser") && visibleLines.length === 0) {
-      const target = choices.find((p) => pagePracticeLines(p).length >= 2);
-      if (target) onChangePage(target.id);
-    }
-    onChangeMode(nextMode);
+    onChangeMode("read");
   };
 
   const shouldCoverBox = (c: PrimaryClip): boolean => {
@@ -797,9 +788,6 @@ export function BookStage({
         style={{ "--book-half": `${boxSize.w / 2}px` } as React.CSSProperties}
         onPointerDownCapture={() => setUntouched(false)}
         className={`pb-stage ${zoomed ? "is-zoomed" : ""}`}
-        onClick={(e) => {
-          if (e.target === stageRef.current) setPlayMenuOpen(false);
-        }}
       >
         {!zoomed && <ReadingSky />}
         <div className="pb-book-scene" style={sceneStyle}>
@@ -853,7 +841,6 @@ export function BookStage({
                         style={{ left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%` }}
                         onClick={(event) => {
                           if (flip) return;
-                          setPlayMenuOpen(false);
                           if (isFind) {
                             handleFindTap(c);
                           } else if (shouldCoverBox(c)) {
@@ -970,23 +957,6 @@ export function BookStage({
             ]} value={rate} onChange={chooseRate} label="选择播放语速" />
           </div>
         )}
-        {playMenuOpen && mode === "read" && (
-          <div className="pb-play-pop" role="group" aria-label="选择互动玩法">
-            {([
-              ["find", "听音找图", HugeHeadphones, "听声音找图片"],
-              ["role", "角色扮演", Drama, "选角色对话"],
-              ["shadow", "跟着读", Mic, "听完跟着读"],
-              ["eraser", "盖住背", Eraser, "遮词练背诵"],
-            ] as const).map(([key, label, Icon, note]) => (
-              <button key={key} className={`pb-play-item pb-play-${key}`} onClick={() => startGame(key)}>
-                <Icon size={24} />
-                <div><strong>{label}</strong><span>{note}</span></div>
-              </button>
-            ))}
-            {canResume && <button className="pb-dock-btn" style={{ gridColumn: "1/-1" }}
-              onClick={() => void togglePlayAll(true)}><RotateCcw size={16}/>从头连读</button>}
-          </div>
-        )}
         <div className="pb-tools-panel">
           {pager}
           <div onClickCapture={e => {
@@ -1000,20 +970,32 @@ export function BookStage({
                 {seqPlaying ? <Square size={15} fill="currentColor" /> : <Play size={16} fill="currentColor" />}
                 {seqPlaying ? "停止" : canResume && !justTapped ? "续读" : "连读"}
               </button>}
+              {canRead && canResume && !seqPlaying && (
+                <button className="pb-dock-btn" aria-label="从头连读" title="从头连读" disabled={flip} onClick={() => togglePlayAll(true)}>
+                  <RotateCcw size={18} />从头
+                </button>
+              )}
               <button ref={rateButton} className="pb-dock-btn pb-slow pb-ico-turtle" aria-label={`播放语速 ${rate} 倍`} aria-expanded={rateMenuOpen}
                 aria-haspopup="dialog" aria-controls={rateMenuOpen ? "pb-rate-popover" : undefined}
-                onClick={() => { setPlayMenuOpen(false); setRateMenuOpen(v => !v); }}>
+                onClick={() => { setRateMenuOpen(v => !v); }}>
                 <Gauge size={21} /><span>{rate === 1 ? "语速" : `${rate}×`}</span>
               </button>
               <button className="pb-dock-btn pb-ico-tap" aria-pressed={showHints} aria-label="提示" onClick={() => setShowHints(!showHints)}>
                 <Pointer size={19} /><span>提示</span>
               </button>
-              <button className="pb-dock-btn pb-video-btn" disabled={flip || !videoCount}
-                aria-label={videoCount ? `视频，共 ${videoCount} 个` : "视频，本页暂无视频"} aria-pressed={showVideos}
+              <button
+                className={`pb-dock-btn pb-video-btn ${!videoCount ? "is-empty" : ""}`}
+                disabled={flip}
+                title={videoCount ? `查看本页 ${videoCount} 个配套视频` : videoEmptyReason}
+                aria-label={videoCount ? `视频，共 ${videoCount} 个` : `视频，${videoEmptyReason}`}
+                aria-pressed={showVideos}
                 onClick={() => {
+                  if (!videoCount) {
+                    toast(videoEmptyReason, "info");
+                    return;
+                  }
                   cancelFlows();
                   setRateMenuOpen(false);
-                  setPlayMenuOpen(false);
                   setShowVideos(!showVideos);
                 }}>
                 <Film size={19} />{showVideos ? "收起" : "视频"}
@@ -1036,12 +1018,6 @@ export function BookStage({
             {focus ? <Minimize size={19} /> : <Maximize size={19} />}
             {mode === "read" && (focus ? "退出全屏" : "全屏")}
           </button>
-          {mode === "read" && (
-            <button className="pb-dock-btn is-play pb-ico-game" aria-expanded={playMenuOpen} disabled={flip}
-              onClick={() => {cancelFlows(); setRateMenuOpen(false); setPlayMenuOpen(!playMenuOpen);}}>
-              {playMenuOpen ? <X size={21}/> : <Gamepad2 size={22} />}玩一玩
-            </button>
-          )}
           {mode === "find" && (findFinished ? (
             <>
               <strong className="study-verdict-row"><StudyAchievement trophy />找齐了！共 {effectiveFind.order.length} 个</strong>
@@ -1115,7 +1091,7 @@ export function BookStage({
               {shadowRecs[currentShadow.clip.id] ? (
                 <button className="pb-dock-btn is-sec" disabled={recording} onClick={() => void compareShadow()}>对比听</button>
               ) : (
-                <button className="pb-dock-btn is-sec" disabled={recording} onClick={() => { finishShadow(currentShadow.page, currentShadow.clip.id); startGame("read"); }}>读熟打卡</button>
+                <button className="pb-dock-btn is-sec" disabled={recording} onClick={() => { finishShadow(currentShadow.page, currentShadow.clip.id); exitPractice(); }}>读熟打卡</button>
               )}
             </>
           )}
@@ -1134,11 +1110,11 @@ export function BookStage({
                     onStudy({ page: page.id, task: "eraser", counts: ["level:" + page.id + "-" + eraseLevel],
                       step: { mode: "eraser", level: eraseLevel } });
                   }
-                  startGame("read");
+                  exitPractice();
                 }}>背出来了</button>
             </>
           )}
-          {mode !== "read" && <button className="pb-dock-btn pb-exit" onClick={() => startGame("read")}><X size={16} />退出</button>}
+          {mode !== "read" && <button className="pb-dock-btn pb-exit" onClick={exitPractice}><X size={16} />退出</button>}
           </div>
         </div>
       </div>

@@ -1,0 +1,979 @@
+/* ==========================================================================
+   iOS 27 Liquid Glass · 无界融顶栏与克制版液态玻璃体系（纯净生产版）
+   设计原则：
+   1. 无界融顶栏：未滚动时顶栏彻底隐入网站底色与插画，控件去框化轻盈悬浮；
+      滚动后顶部化作下沿柔化渐隐的无框液态玻璃幕，消除硬边界与叠字晃眼。
+   2. 液态玻璃主角感集中在“当下焦点与悬浮层”：当前页水滴胶囊、悬停微光、
+      展开后的下拉菜单/搜索窗/弹窗、手机端底部悬浮胶囊岛、小学点读悬浮工具岛。
+   3. 严格兼容与护眼：所有 color-mix 透明覆盖均置于 @supports 渐进增强内，
+      不支持的老设备无损回退至实色可读；阅读与做题区坚持高对比稳重底色。
+   4. 尊重 12 套皮肤性格与明暗边界：原神/冰雪/蜜雪锁定浅色光学；像素与三角洲保留硬朗几何。
+   ========================================================================== */
+
+:root {
+  /* 默认：柔和（balanced，对标 iOS 27 默认中位档） */
+  --lg-blur: 22px;
+  --lg-blur-heavy: 28px;
+  --lg-sat: 1.65;
+  --lg-con: 1.03;
+
+  --lg-bar-scrolled-alpha: 82%;
+  --lg-bar-scrolled-mid: 70%;
+  --lg-dock-alpha: 72%;
+  --lg-pill-active-alpha: 90%;
+  --lg-pop-alpha: 86%;
+  --lg-sheet-alpha: 90%;
+  --lg-hover-alpha: 56%;
+
+  /* 浅色光学高光与暗边轮廓 */
+  --lg-spec-top: rgba(255, 255, 255, 0.86);
+  --lg-spec-bottom: rgba(255, 255, 255, 0.24);
+  --lg-rim-outer: rgba(20, 28, 48, 0.11);
+  --lg-rim-strong: rgba(20, 28, 48, 0.18);
+  --lg-sheen: linear-gradient(
+    165deg,
+    rgba(255, 255, 255, 0.54) 0%,
+    rgba(255, 255, 255, 0.12) 44%,
+    rgba(255, 255, 255, 0) 66%
+  );
+  --lg-shadow-island:
+    0 12px 32px -12px rgba(20, 28, 48, 0.22),
+    0 3px 10px -2px rgba(20, 28, 48, 0.08),
+    0 0 0 0.5px var(--lg-rim-outer),
+    inset 0 1px 0.5px var(--lg-spec-top),
+    inset 0 -1px 0.5px rgba(20, 28, 48, 0.05);
+  --lg-shadow-pill:
+    0 4px 14px -6px rgba(20, 28, 48, 0.16),
+    0 1px 2px rgba(20, 28, 48, 0.06),
+    0 0 0 0.5px var(--lg-rim-outer),
+    inset 0 1px 0 var(--lg-spec-top);
+  --lg-shadow-pop:
+    0 24px 56px -18px rgba(18, 24, 42, 0.30),
+    0 6px 18px -6px rgba(18, 24, 42, 0.12),
+    0 0 0 0.5px var(--lg-rim-strong),
+    inset 0 1px 0.5px var(--lg-spec-top),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.32);
+}
+
+/* ---------- 深色光学适配（严格排除浅色锁定皮肤：原神、冰雪、蜜雪及小学默认态） ---------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-primary="1"]):not([data-skin="genshin"]):not([data-skin="frozen"]):not([data-skin="mixue"]) {
+    --lg-spec-top: rgba(255, 255, 255, 0.28);
+    --lg-spec-bottom: rgba(255, 255, 255, 0.08);
+    --lg-rim-outer: rgba(255, 255, 255, 0.14);
+    --lg-rim-strong: rgba(255, 255, 255, 0.22);
+    --lg-sheen: linear-gradient(
+      165deg,
+      rgba(255, 255, 255, 0.17) 0%,
+      rgba(255, 255, 255, 0.04) 42%,
+      rgba(255, 255, 255, 0) 66%
+    );
+    --lg-shadow-island:
+      0 18px 40px -12px rgba(0, 0, 0, 0.58),
+      0 4px 12px -2px rgba(0, 0, 0, 0.32),
+      0 0 0 0.5px var(--lg-rim-outer),
+      inset 0 1px 0.5px var(--lg-spec-top),
+      inset 0 -1px 0.5px rgba(0, 0, 0, 0.36);
+    --lg-shadow-pill:
+      0 6px 18px -6px rgba(0, 0, 0, 0.45),
+      0 0 0 0.5px var(--lg-rim-outer),
+      inset 0 1px 0 var(--lg-spec-top);
+    --lg-shadow-pop:
+      0 30px 70px -16px rgba(0, 0, 0, 0.72),
+      0 8px 22px -6px rgba(0, 0, 0, 0.42),
+      0 0 0 0.5px var(--lg-rim-strong),
+      inset 0 1px 0.5px var(--lg-spec-top),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  }
+}
+
+:root[data-theme="dark"]:not([data-skin="genshin"]):not([data-skin="frozen"]):not([data-skin="mixue"]),
+:root:is([data-skin="ocean"], [data-skin="agent"], [data-skin="delta"]) {
+  --lg-spec-top: rgba(255, 255, 255, 0.28);
+  --lg-spec-bottom: rgba(255, 255, 255, 0.08);
+  --lg-rim-outer: rgba(255, 255, 255, 0.14);
+  --lg-rim-strong: rgba(255, 255, 255, 0.22);
+  --lg-sheen: linear-gradient(
+    165deg,
+    rgba(255, 255, 255, 0.17) 0%,
+    rgba(255, 255, 255, 0.04) 42%,
+    rgba(255, 255, 255, 0) 66%
+  );
+  --lg-shadow-island:
+    0 18px 40px -12px rgba(0, 0, 0, 0.58),
+    0 4px 12px -2px rgba(0, 0, 0, 0.32),
+    0 0 0 0.5px var(--lg-rim-outer),
+    inset 0 1px 0.5px var(--lg-spec-top),
+    inset 0 -1px 0.5px rgba(0, 0, 0, 0.36);
+  --lg-shadow-pill:
+    0 6px 18px -6px rgba(0, 0, 0, 0.45),
+    0 0 0 0.5px var(--lg-rim-outer),
+    inset 0 1px 0 var(--lg-spec-top);
+  --lg-shadow-pop:
+    0 30px 70px -16px rgba(0, 0, 0, 0.72),
+    0 8px 22px -6px rgba(0, 0, 0, 0.42),
+    0 0 0 0.5px var(--lg-rim-strong),
+    inset 0 1px 0.5px var(--lg-spec-top),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+/* ---------- iOS 27 三档通透度调节 ---------- */
+:root[data-glass="clear"] {
+  --lg-blur: 26px;
+  --lg-blur-heavy: 32px;
+  --lg-sat: 1.9;
+  --lg-con: 1.04;
+  --lg-bar-scrolled-alpha: 68%;
+  --lg-bar-scrolled-mid: 56%;
+  --lg-dock-alpha: 56%;
+  --lg-pill-active-alpha: 78%;
+  --lg-pop-alpha: 76%;
+  --lg-sheet-alpha: 82%;
+  --lg-hover-alpha: 44%;
+}
+
+:root[data-glass="solid"] {
+  --lg-blur: 8px;
+  --lg-blur-heavy: 10px;
+  --lg-sat: 1.12;
+  --lg-con: 1.0;
+  --lg-bar-scrolled-alpha: 96%;
+  --lg-bar-scrolled-mid: 88%;
+  --lg-dock-alpha: 95%;
+  --lg-pill-active-alpha: 100%;
+  --lg-pop-alpha: 96%;
+  --lg-sheet-alpha: 98%;
+  --lg-hover-alpha: 88%;
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root:not([data-glass="clear"]) {
+    --lg-blur: 6px;
+    --lg-blur-heavy: 8px;
+    --lg-sat: 1.08;
+    --lg-bar-scrolled-alpha: 97%;
+    --lg-bar-scrolled-mid: 90%;
+    --lg-dock-alpha: 96%;
+    --lg-pill-active-alpha: 100%;
+    --lg-pop-alpha: 97%;
+    --lg-sheet-alpha: 99%;
+    --lg-hover-alpha: 90%;
+  }
+}
+
+/* ==========================================================================
+   基础排版优化（全部浏览器生效：干练无衬线选册正体 + 优雅箭头翻转）
+   ========================================================================== */
+
+html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .book-switch-btn {
+  height: 32px;
+  padding: 0 9px 0 10px;
+  gap: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
+  font-family: var(--sans);
+  font-style: normal;
+  font-weight: 600;
+  font-size: 13.5px;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  color: var(--ink-2);
+  transition: color 0.2s var(--ease), background-color 0.22s var(--ease), box-shadow 0.22s var(--ease), transform 0.22s var(--spring);
+}
+html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .book-switch-btn:hover,
+html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .book-switch-btn[aria-expanded="true"] {
+  color: var(--ink);
+}
+html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .book-switch-btn:active {
+  transform: scale(0.96);
+}
+html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .book-switch-btn .book-switch-chev {
+  opacity: 0.65;
+  transition: transform 0.24s var(--spring), opacity 0.2s var(--ease);
+}
+html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .book-switch-btn[aria-expanded="true"] .book-switch-chev {
+  transform: rotate(180deg);
+  opacity: 1;
+}
+
+/* 手机竖屏（≤559px）与 iPad 竖屏（760~1099px）精确紧凑退让，绝不撞 Logo 或挤工具栏 */
+@media (max-width: 559px) {
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .book-switch-btn {
+    height: 23px;
+    padding: 0 5px 0 6px;
+    font-size: 12px;
+    gap: 2px;
+  }
+}
+@media (min-width: 760px) and (max-width: 1099px) {
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .book-switch-btn {
+    height: 22px;
+    padding: 0 5px 0 6px;
+    font-size: 11.5px;
+    gap: 2px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .book-switch-btn {
+    height: 26px;
+    font-size: 12px;
+  }
+}
+
+/* ==========================================================================
+   核心液态玻璃增强层（仅在支持 color-mix(in oklab, ...) 的现代浏览器启用，
+   旧版 iOS 15/16.0 与旧内核微信浏览器自动保留原站实色可读，绝不透明叠字）
+   ========================================================================== */
+
+@supports (background: color-mix(in oklab, red 50%, transparent)) {
+
+  /* ------------------------------------------------------------------------
+     一、无界融顶栏：未滚彻底融入网站，滚动后浮现下沿羽化渐隐的液态玻璃幕
+     且将滤镜置于 ::before，杜绝顶栏内部嵌套滤镜叠加与子下拉菜单透字不虚化
+     ------------------------------------------------------------------------ */
+
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .topbar,
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .pb-app .topbar {
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-bottom-color: transparent;
+    box-shadow: none;
+  }
+
+  /* 顶部柔化渐隐液态玻璃幕：未滚时完全透明隐身，下滑后丝滑浮现并向下柔和羽化 */
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .topbar::before,
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .pb-app .topbar::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 -14px 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0;
+    background: linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--paper) var(--lg-bar-scrolled-alpha), transparent) 0%,
+      color-mix(in oklab, var(--paper) var(--lg-bar-scrolled-mid), transparent) 66%,
+      transparent 100%
+    );
+    backdrop-filter: saturate(var(--lg-sat)) contrast(var(--lg-con)) blur(var(--lg-blur));
+    -webkit-backdrop-filter: saturate(var(--lg-sat)) contrast(var(--lg-con)) blur(var(--lg-blur));
+    mask-image: linear-gradient(to bottom, #000 0%, #000 68%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 68%, transparent 100%);
+    transition: opacity 0.3s var(--ease);
+  }
+
+  html:root[data-scrolled="1"]:not([data-skin="pixel"]):not([data-skin="delta"]) .topbar::before,
+  html:root[data-scrolled="1"]:not([data-skin="pixel"]):not([data-skin="delta"]) .pb-app .topbar::before {
+    opacity: 1;
+  }
+
+  /* ------------------------------------------------------------------------
+     二、顶栏控件全面“去框化”：平时融于背景，仅“当前页”与交互态亮起液态玻璃水滴
+     （同时零嵌套 backdrop-filter，流畅省电不掉帧）
+     ------------------------------------------------------------------------ */
+
+  /* 选册按钮：平时无框，悬停/点开时亮起柔润液态微光 */
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .book-switch-btn:hover,
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .book-switch-btn[aria-expanded="true"] {
+    background:
+      var(--lg-sheen),
+      color-mix(in oklab, var(--card) var(--lg-hover-alpha), transparent);
+    box-shadow: var(--lg-shadow-pill);
+  }
+
+  /* 桌面端主导航：彻底去掉外层长框，只保留当前所在页背后那一枚晶莹水滴胶囊 */
+  @media (min-width: 760px) {
+    html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .topnav {
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+      padding: 0;
+      gap: 4px;
+    }
+
+    html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .topnav a {
+      height: 36px;
+      padding: 0 15px;
+      border-radius: 999px;
+      transition: color 0.2s var(--ease), background-color 0.22s var(--ease), box-shadow 0.22s var(--ease), transform 0.22s var(--spring);
+    }
+
+    html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .topnav a:active {
+      transform: scale(0.95);
+    }
+
+    html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .topnav a:hover:not(.is-on) {
+      background: color-mix(in oklab, var(--card) 42%, transparent);
+    }
+
+    /* 唯一焦点：当前选中导航项呈通透液态玻璃水滴胶囊（同步显式保证文字清晰高对比，防止原神等皮肤浅金字撞浅底） */
+    html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .topnav a.is-on {
+      color: var(--ink);
+      background:
+        var(--lg-sheen),
+        color-mix(in oklab, var(--card) var(--lg-pill-active-alpha), transparent);
+      border-color: transparent;
+      box-shadow: var(--lg-shadow-pill);
+    }
+
+    /* 小学无皮肤默认态带平滑切换胶囊（View Transition）时，由 .pb-nav-pill 承接水滴高光；戴皮肤时由 a.is-on 自身显示 */
+    html:root:not([data-skin]) .pb-app:not(.primary-learning-surface) .topnav a.is-on {
+      background: transparent;
+      box-shadow: none;
+    }
+    html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .pb-app .pb-nav-pill {
+      background:
+        var(--lg-sheen),
+        color-mix(in oklab, var(--card) var(--lg-pill-active-alpha), transparent);
+      box-shadow: var(--lg-shadow-pill);
+    }
+  }
+
+  /* 平板竖屏（760~1099px）收紧导航内边距与间距，防止右侧工具图标贴边或裁切 */
+  @media (min-width: 760px) and (max-width: 1099px) {
+    html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .topnav {
+      gap: 2px;
+    }
+    html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .topnav a {
+      padding: 0 10px;
+    }
+    html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .pb-app .topnav {
+      gap: 0;
+    }
+    html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .pb-app .topnav a {
+      padding: 0 7px;
+    }
+  }
+
+  @media (max-height: 500px) and (orientation: landscape) {
+    html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .topnav a {
+      height: 30px;
+    }
+  }
+
+  /* 顶部工具按钮（「联系我」、宝箱、勋章、音乐、换肤）：全面去框，悬停时浮出柔润玻璃水珠 */
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .topbar-tools .icon-btn,
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .topbar-tools .contact-btn {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    transition: transform 0.24s var(--spring), background-color 0.2s var(--ease), box-shadow 0.22s var(--ease), color 0.2s var(--ease);
+  }
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .topbar-tools .icon-btn:hover:not(:disabled),
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .topbar-tools .icon-btn[aria-expanded="true"],
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .topbar-tools .contact-btn:hover {
+    background:
+      var(--lg-sheen),
+      color-mix(in oklab, var(--card) var(--lg-hover-alpha), transparent);
+    box-shadow: var(--lg-shadow-pill);
+  }
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .topbar-tools .icon-btn:active:not(:disabled),
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .topbar-tools .contact-btn:active {
+    transform: scale(0.93);
+  }
+
+  /* 搜索入口：桌面端极轻盈柔雾感（去硬边重框），手机端清爽无框裸图标 */
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .search-pill {
+    border: 1px solid color-mix(in oklab, var(--lg-rim-outer) 72%, transparent);
+    background: color-mix(in oklab, var(--card) 42%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in oklab, var(--lg-spec-top) 60%, transparent);
+    transition: transform 0.24s var(--spring), background-color 0.22s var(--ease), box-shadow 0.22s var(--ease), border-color 0.2s var(--ease);
+  }
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .search-pill:hover {
+    background:
+      var(--lg-sheen),
+      color-mix(in oklab, var(--card) var(--lg-pill-active-alpha), transparent);
+    border-color: var(--lg-rim-outer);
+    box-shadow: var(--lg-shadow-pill);
+  }
+  @media (max-width: 759px), (min-width: 760px) and (max-width: 1099px) {
+    html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .search-pill {
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+    }
+    html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .search-pill:hover {
+      background: color-mix(in oklab, var(--card) var(--lg-hover-alpha), transparent);
+      box-shadow: var(--lg-shadow-pill);
+    }
+  }
+  @media (max-width: 759px) {
+    /* 小屏图标角标微微外移收紧，不遮挡图标主体 */
+    html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .topbar-tools .treasury-badge {
+      top: 1px;
+      right: 1px;
+      font-size: 9.5px;
+      min-width: 15px;
+      height: 15px;
+      padding: 0 3.5px;
+    }
+  }
+  @media (max-width: 359px) {
+    html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .topbar-tools .icon-btn,
+    html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .topbar-tools .search-pill,
+    html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .topbar-tools .contact-btn {
+      width: 29px;
+      height: 34px;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     三、手机端底部悬浮液态玻璃胶囊岛（iOS 27 标志性主角 + 兼容小学点读高度）
+     ------------------------------------------------------------------------ */
+
+  @media (max-width: 759px) {
+    html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .tabbar,
+    html:root[data-skin]:not([data-skin="pixel"]):not([data-skin="delta"]) .pb-app .tabbar {
+      left: max(12px, env(safe-area-inset-left));
+      right: max(12px, env(safe-area-inset-right));
+      bottom: max(10px, env(safe-area-inset-bottom));
+      padding: 5px 6px;
+      border-radius: 999px;
+      border: 1px solid var(--lg-rim-outer);
+      background:
+        var(--lg-sheen),
+        color-mix(in oklab, var(--paper) var(--lg-dock-alpha), transparent);
+      backdrop-filter: saturate(var(--lg-sat)) contrast(var(--lg-con)) blur(var(--lg-blur-heavy));
+      -webkit-backdrop-filter: saturate(var(--lg-sat)) contrast(var(--lg-con)) blur(var(--lg-blur-heavy));
+      box-shadow: var(--lg-shadow-island);
+      transition: background-color 0.25s var(--ease), box-shadow 0.25s var(--ease);
+    }
+
+    /* 滚动态加深（初中 + 小学戴皮肤统一覆盖，优先级严格对齐） */
+    html:root[data-scrolled="1"]:not([data-skin="pixel"]):not([data-skin="delta"]) .tabbar,
+    html:root[data-scrolled="1"][data-skin]:not([data-skin="pixel"]):not([data-skin="delta"]) .pb-app .tabbar {
+      background:
+        var(--lg-sheen),
+        color-mix(in oklab, var(--paper) var(--lg-bar-scrolled-alpha), transparent);
+    }
+
+    html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .tabbar a {
+      border-radius: 999px;
+      padding: 6px 2px 5px;
+      transition: color 0.2s var(--ease), background-color 0.22s var(--ease), box-shadow 0.22s var(--ease), transform 0.22s var(--spring);
+    }
+
+    html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .tabbar a:active {
+      transform: scale(0.93);
+    }
+
+    html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .tabbar a.is-on {
+      color: var(--ink);
+      background:
+        var(--lg-sheen),
+        color-mix(in oklab, var(--card) var(--lg-pill-active-alpha), transparent);
+      border-color: transparent;
+      box-shadow: var(--lg-shadow-pill);
+    }
+
+    html:root:not([data-skin]) .pb-app:not(.primary-learning-surface) .tabbar a.is-on {
+      background: transparent;
+      box-shadow: none;
+    }
+
+    html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .pb-app .pb-tab-pill {
+      inset: 0;
+      border-radius: 999px;
+      background:
+        var(--lg-sheen),
+        color-mix(in oklab, var(--card) var(--lg-pill-active-alpha), transparent);
+      box-shadow: var(--lg-shadow-pill);
+    }
+
+    /* 同步抬高页面底边距与小学点读工具条位置，绝不与悬浮胶囊岛重叠 */
+    html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .app:not(.is-focus) {
+      --tab: calc(78px + env(safe-area-inset-bottom));
+    }
+    html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .pb-app {
+      --pb-tools: calc(148px + env(safe-area-inset-bottom));
+    }
+    html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .pb-app .pb-subpage {
+      padding-bottom: calc(88px + env(safe-area-inset-bottom));
+    }
+  }
+
+  /* 手机横屏矮视口隐藏了底栏，同步还原小学点读工具条底部预留高度 */
+  @media (max-height: 500px) and (orientation: landscape) {
+    html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .pb-app {
+      --pb-tools: 60px;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     四、主按钮、透明玻璃按钮与分段控件（排除与皮肤强撞色的局部规则）
+     ------------------------------------------------------------------------ */
+
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .btn-primary,
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .btn-terra,
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .btn-sage {
+    box-shadow:
+      0 12px 26px -12px rgba(18, 24, 42, 0.48),
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.34),
+      inset 0 -1px 0.5px rgba(0, 0, 0, 0.14);
+  }
+
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .btn-ghost {
+    background:
+      var(--lg-sheen),
+      color-mix(in oklab, var(--card) 74%, transparent);
+    border: 1px solid var(--lg-rim-outer);
+    box-shadow: var(--lg-shadow-pill);
+  }
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .btn-ghost:hover:not(:disabled) {
+    background:
+      var(--lg-sheen),
+      color-mix(in oklab, var(--card) var(--lg-pill-active-alpha), transparent);
+    border-color: var(--lg-rim-strong);
+  }
+  /* 宝箱深色星空弹窗内的次要按钮保留高对比白字半透明玻璃底，避免浅色模式下白字叠白底 */
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .chest-sheet .chest-actions .btn-ghost {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.34);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  }
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .chest-sheet .chest-actions .btn-ghost:hover:not(:disabled) {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.24);
+    border-color: rgba(255, 255, 255, 0.5);
+  }
+
+  /* 首页插画上的透明玻璃按钮（排除浅色 Hero 文字皮肤 shanhai/sakura/cafe/mixue，保对比度） */
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]):not([data-skin="shanhai"]):not([data-skin="sakura"]):not([data-skin="cafe"]):not([data-skin="mixue"]) .btn-glass {
+    background:
+      linear-gradient(165deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.12) 55%, rgba(255, 255, 255, 0.08) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.42);
+    box-shadow:
+      0 10px 24px -10px rgba(10, 16, 32, 0.36),
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.65),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.12);
+    backdrop-filter: saturate(1.8) blur(20px);
+    -webkit-backdrop-filter: saturate(1.8) blur(20px);
+  }
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]):not([data-skin="shanhai"]):not([data-skin="sakura"]):not([data-skin="cafe"]):not([data-skin="mixue"]) .btn-glass:hover {
+    background:
+      linear-gradient(165deg, rgba(255, 255, 255, 0.46) 0%, rgba(255, 255, 255, 0.18) 55%, rgba(255, 255, 255, 0.12) 100%);
+  }
+
+  /* 分段控件：微透凹槽 + 悬浮液滴滑块（排除 ocean 保留其标志性高对比亮青选中态） */
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .segmented {
+    padding: 3.5px;
+    background: color-mix(in oklab, var(--paper-2) 78%, transparent);
+    border: 1px solid var(--lg-rim-outer);
+    box-shadow:
+      inset 0 1px 2px rgba(18, 24, 42, 0.06),
+      0 1px 0 var(--lg-spec-bottom);
+  }
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .segmented button:active {
+    transform: scale(0.96);
+  }
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]):not([data-skin="ocean"]) .segmented button.is-on {
+    background:
+      var(--lg-sheen),
+      color-mix(in oklab, var(--card) var(--lg-pill-active-alpha), transparent);
+    box-shadow: var(--lg-shadow-pill);
+  }
+
+  /* ------------------------------------------------------------------------
+     五、选册下拉菜单、搜索弹窗、抽屉、小学点读单层玻璃工具岛（绝不内外套娃）
+     ------------------------------------------------------------------------ */
+
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .sheet-root,
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .palette-root {
+    background: rgba(12, 17, 30, 0.34);
+    backdrop-filter: blur(10px) saturate(1.2);
+    -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  }
+
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .sheet:not(.chest-sheet),
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .palette {
+    background: var(--paper);
+    background:
+      var(--lg-sheen),
+      color-mix(in oklab, var(--paper) var(--lg-sheet-alpha), transparent);
+    border: 1px solid var(--lg-rim-outer);
+    box-shadow: var(--lg-shadow-pop);
+    backdrop-filter: saturate(var(--lg-sat)) blur(var(--lg-blur-heavy));
+    -webkit-backdrop-filter: saturate(var(--lg-sat)) blur(var(--lg-blur-heavy));
+  }
+
+  /* 搜索弹窗键盘提示键帽改为半透明微边框质感 */
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .palette kbd {
+    background: color-mix(in oklab, var(--card) 72%, transparent);
+    border: 1px solid var(--lg-rim-outer);
+    box-shadow: inset 0 1px 0 var(--lg-spec-top);
+  }
+
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .sheet:not(.chest-sheet) .sheet-close {
+    background:
+      var(--lg-sheen),
+      color-mix(in oklab, var(--card) 82%, transparent);
+    border: 1px solid var(--lg-rim-outer);
+    box-shadow: var(--lg-shadow-pill);
+  }
+
+  /* 选册下拉菜单（iOS 27 原生液态玻璃弹出菜单 · 初中与小学统一） */
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .book-switch-pop {
+    width: min(252px, calc(100vw - 24px));
+    padding: 10px;
+    border-radius: 22px;
+    transform-origin: top left;
+  }
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .pb-app .book-switch-pop {
+    width: min(276px, calc(100vw - 24px));
+    padding: 10px;
+    border-radius: 22px;
+    transform-origin: top left;
+  }
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .book-switch-pop .eyebrow,
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .pb-app .book-switch-pop .eyebrow {
+    margin: 0;
+    padding: 4px 10px 8px;
+    font-family: var(--sans);
+    font-style: normal;
+    font-size: 11.5px;
+    font-weight: 650;
+    letter-spacing: 0.04em;
+    color: var(--ink-3);
+  }
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .book-switch-pop ul,
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .pb-app .book-switch-pop ul {
+    gap: 3px;
+  }
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .book-switch-pop li.is-zk,
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .pb-app .book-switch-pop li.is-zk {
+    margin-top: 5px;
+    padding-top: 6px;
+    border-top: 1px solid var(--lg-rim-outer);
+  }
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .book-switch-pop li button,
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .pb-app .book-switch-pop li button {
+    padding: 10px 12px;
+    border-radius: 13px;
+    font-family: var(--sans);
+    font-style: normal;
+    font-weight: 550;
+    font-size: 14.5px;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+    color: var(--ink);
+    transition: background-color 0.18s var(--ease), box-shadow 0.2s var(--ease), transform 0.2s var(--spring), color 0.18s var(--ease);
+  }
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .book-switch-pop li button:hover,
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .pb-app .book-switch-pop li button:hover {
+    background: color-mix(in oklab, var(--card) 72%, transparent);
+    box-shadow: inset 0 1px 0 var(--lg-spec-top);
+  }
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .book-switch-pop li button:active,
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .pb-app .book-switch-pop li button:active {
+    transform: scale(0.98);
+  }
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .book-switch-pop li button.is-on,
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .pb-app .book-switch-pop li button.is-on {
+    font-weight: 650;
+    color: var(--ink);
+    background:
+      var(--lg-sheen),
+      color-mix(in oklab, var(--card) var(--lg-pill-active-alpha), transparent);
+    box-shadow: var(--lg-shadow-pill);
+  }
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .book-switch-pop li button.is-on svg,
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .pb-app .book-switch-pop li button.is-on svg {
+    color: var(--terra);
+  }
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .book-switch-pop li button.is-soon,
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .pb-app .book-switch-pop li button.is-soon {
+    color: var(--ink-3);
+  }
+  /* “准备中”小标签：实稳微描边，深海等暗背景也高对比可读 */
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .book-switch-pop li button small,
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .pb-app .book-switch-pop li button small {
+    font-family: var(--sans);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--paper-2) 92%, transparent);
+    border: 1px solid var(--lg-rim-outer);
+    color: var(--ink-2);
+  }
+
+  /* 弹出层统一玻璃容器（小学底栏只修饰外层 .pb-tools-panel，绝不给内层 .pb-dock 套双层玻璃） */
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .book-switch-pop,
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .amb-pop,
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .pb-app .book-switch-pop,
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .pb-app .pb-tools-panel,
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .pb-app .pb-rate-pop,
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .pb-app .pb-sheet {
+    background: var(--card);
+    background:
+      var(--lg-sheen),
+      color-mix(in oklab, var(--card) var(--lg-pop-alpha), transparent);
+    border: 1px solid var(--lg-rim-outer);
+    box-shadow: var(--lg-shadow-pop);
+    backdrop-filter: saturate(var(--lg-sat)) contrast(var(--lg-con)) blur(var(--lg-blur-heavy));
+    -webkit-backdrop-filter: saturate(var(--lg-sat)) contrast(var(--lg-con)) blur(var(--lg-blur-heavy));
+  }
+
+  /* 小学点读外层悬浮工具岛圆润单层质感，内层 .pb-dock 保持通透无框零嵌套 */
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .pb-app .pb-tools-panel {
+    border-radius: 26px;
+    box-shadow: var(--lg-shadow-island);
+  }
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .pb-app .pb-tools-panel .pb-dock {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .pb-app .pb-nav-arrow {
+    background:
+      var(--lg-sheen),
+      color-mix(in oklab, var(--card) 78%, transparent);
+    border: 1px solid var(--lg-rim-outer);
+    box-shadow: var(--lg-shadow-pill);
+    backdrop-filter: saturate(var(--lg-sat)) blur(16px);
+    -webkit-backdrop-filter: saturate(var(--lg-sat)) blur(16px);
+  }
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .pb-app .pb-nav-arrow:hover {
+    background:
+      var(--lg-sheen),
+      color-mix(in oklab, var(--card) var(--lg-pill-active-alpha), transparent);
+    border-color: var(--lg-rim-strong);
+  }
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .pb-app .pb-dock-btn {
+    border-radius: 999px;
+  }
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .pb-app .pb-dock-btn.is-primary {
+    box-shadow:
+      0 6px 16px -6px rgba(18, 24, 42, 0.36),
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.36);
+  }
+
+  /* 轻提示胶囊（Toast） */
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .toast {
+    background:
+      linear-gradient(165deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0) 60%),
+      color-mix(in oklab, var(--ink) 86%, transparent);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow:
+      0 18px 40px -12px rgba(0, 0, 0, 0.42),
+      inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    backdrop-filter: saturate(1.5) blur(18px);
+    -webkit-backdrop-filter: saturate(1.5) blur(18px);
+  }
+  html:root:not([data-skin="pixel"]):not([data-skin="delta"]) .toast-warn {
+    background:
+      linear-gradient(165deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0) 60%),
+      color-mix(in oklab, var(--terra) 90%, transparent);
+  }
+  /* 深海皮肤带撤回操作按钮的轻提示保留深海蓝半透明底 + 亮白字，避免白字叠白底 */
+  html:root[data-skin="ocean"] .toast.has-action {
+    background: linear-gradient(
+      115deg,
+      color-mix(in oklab, #124567 90%, transparent),
+      color-mix(in oklab, #0a314e 90%, transparent)
+    );
+    color: var(--ink);
+    border: 1px solid var(--trim);
+  }
+
+  /* ------------------------------------------------------------------------
+     六、正文卡片区（仅默认主题加细腻顶边高光，不抹平各主题皮肤原有招牌描边）
+     ------------------------------------------------------------------------ */
+
+  html:root:not([data-skin]) .panel,
+  html:root:not([data-skin]) .tile,
+  html:root:not([data-skin]) .stat-strip,
+  html:root:not([data-skin]) .p-card {
+    border-color: var(--lg-rim-outer);
+    box-shadow:
+      inset 0 1px 0 var(--lg-spec-top),
+      0 1px 2px rgba(20, 28, 48, 0.05),
+      0 16px 36px -24px rgba(20, 28, 48, 0.26);
+  }
+
+  html:root:not([data-skin]) .tile {
+    transition: transform 0.28s var(--spring), box-shadow 0.28s var(--ease), border-color 0.24s var(--ease);
+  }
+  html:root:not([data-skin]) .tile:hover {
+    border-color: var(--lg-rim-strong);
+    box-shadow:
+      inset 0 1px 0 var(--lg-spec-top),
+      0 18px 40px -20px rgba(20, 28, 48, 0.3);
+  }
+
+  html:root:not([data-skin]) .journey {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.26),
+      0 24px 56px -28px rgba(14, 20, 38, 0.44);
+  }
+
+  /* ------------------------------------------------------------------------
+     七、登录页液态玻璃升级（严格保持插画尺寸与布局不变，清晰加深输入框边界）
+     ------------------------------------------------------------------------ */
+
+  .auth-landing {
+    background:
+      radial-gradient(900px 480px at 14% -6%, rgba(124, 178, 224, 0.2), transparent 62%),
+      radial-gradient(760px 460px at 88% 106%, rgba(235, 198, 128, 0.2), transparent 62%),
+      var(--auth-paper);
+  }
+
+  .auth-landing .auth-landing-shell {
+    border: 1px solid rgba(255, 255, 255, 0.78);
+    box-shadow:
+      0 32px 72px -30px rgba(24, 38, 56, 0.32),
+      0 6px 20px -8px rgba(24, 38, 56, 0.12),
+      0 0 0 1px rgba(32, 59, 86, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    background: var(--auth-panel);
+    background: color-mix(in oklab, var(--auth-panel) 90%, transparent);
+    backdrop-filter: saturate(1.45) blur(22px);
+    -webkit-backdrop-filter: saturate(1.45) blur(22px);
+  }
+
+  .auth-landing .auth-landing-index,
+  .auth-landing .auth-hero-controls {
+    background:
+      linear-gradient(165deg, rgba(255, 255, 255, 0.26), rgba(16, 34, 57, 0.36) 72%);
+    border: 1px solid rgba(255, 255, 255, 0.42);
+    box-shadow:
+      0 10px 24px -10px rgba(8, 16, 30, 0.5),
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.55);
+    backdrop-filter: saturate(1.8) blur(18px);
+    -webkit-backdrop-filter: saturate(1.8) blur(18px);
+  }
+
+  .auth-landing .auth-landing-card .gate-tabs {
+    border-radius: 999px;
+    padding: 4px;
+    background: rgba(226, 222, 210, 0.62);
+    border: 1px solid rgba(32, 59, 86, 0.08);
+    box-shadow: inset 0 1px 2px rgba(20, 30, 46, 0.06);
+  }
+  .auth-landing .auth-landing-card .gate-tabs button {
+    border-radius: 999px;
+    transition: background-color 0.2s var(--ease), box-shadow 0.2s var(--ease), color 0.2s var(--ease);
+  }
+  .auth-landing .auth-landing-card .gate-tabs button.is-on {
+    background: linear-gradient(180deg, #ffffff, #fdfaf2);
+    box-shadow:
+      0 3px 10px -4px rgba(24, 38, 56, 0.2),
+      0 0 0 0.5px rgba(32, 59, 86, 0.08),
+      inset 0 1px 0 #ffffff;
+  }
+
+  .auth-landing .auth-stage-item {
+    border-radius: 14px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(250, 246, 236, 0.86));
+    box-shadow:
+      0 2px 8px -4px rgba(24, 38, 56, 0.1),
+      inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    transition: transform 0.22s var(--spring), border-color 0.2s var(--ease), box-shadow 0.2s var(--ease), background-color 0.2s var(--ease);
+  }
+  .auth-landing .auth-stage-item:hover {
+    transform: translateY(-1px);
+    border-color: rgba(34, 107, 98, 0.36);
+  }
+  .auth-landing .auth-stage-item.is-selected {
+    background: linear-gradient(180deg, #f3faf0, #e6f2e2);
+    box-shadow:
+      0 6px 16px -8px rgba(34, 107, 98, 0.28),
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      inset 0 0 0 1px #679083;
+  }
+
+  .auth-landing .auth-landing-form .gate-field input {
+    border-radius: 12px;
+    border-color: #cfc9bc;
+    background: rgba(252, 249, 242, 0.9);
+    box-shadow: inset 0 1px 2px rgba(24, 38, 56, 0.05);
+  }
+
+  .auth-landing .auth-landing-form .auth-enter {
+    border-radius: 999px;
+    background: linear-gradient(180deg, #2a4c6e, #1d3650);
+    box-shadow:
+      0 12px 26px -12px rgba(24, 48, 74, 0.65),
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.32);
+  }
+  .auth-landing .auth-landing-form .auth-enter:hover:not(:disabled) {
+    background: linear-gradient(180deg, #325980, #23405e);
+    transform: translateY(-1px);
+  }
+
+  /* ------------------------------------------------------------------------
+     八、三角洲与像素世界性格尊重（保留硬朗轮廓，三角洲顶栏同样走 ::before 防嵌套失效）
+     ------------------------------------------------------------------------ */
+
+  html:root[data-skin="delta"] .topbar,
+  html:root[data-skin="delta"] .pb-app .topbar {
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  html:root[data-skin="delta"] .topbar::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(#070c13e6, #0b1520d9);
+    backdrop-filter: saturate(1.35) blur(16px);
+    -webkit-backdrop-filter: saturate(1.35) blur(16px);
+    border-bottom: 1px solid var(--line-strong);
+  }
+  html:root[data-skin="delta"] .tabbar,
+  html:root[data-skin="delta"] .book-switch-pop,
+  html:root[data-skin="delta"] .amb-pop,
+  html:root[data-skin="delta"] .sheet,
+  html:root[data-skin="delta"] .palette {
+    backdrop-filter: saturate(1.35) blur(16px);
+    -webkit-backdrop-filter: saturate(1.35) blur(16px);
+    box-shadow:
+      0 14px 36px -12px rgba(0, 0, 0, 0.56),
+      inset 0 1px 0 rgba(120, 255, 214, 0.22);
+  }
+
+  html:root[data-skin="pixel"] .topbar,
+  html:root[data-skin="pixel"] .pb-app .topbar {
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  html:root[data-skin="pixel"] .topbar::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: color-mix(in oklab, var(--paper) 90%, transparent);
+    backdrop-filter: saturate(1.15) blur(10px);
+    -webkit-backdrop-filter: saturate(1.15) blur(10px);
+  }
+}
+
+/* ==========================================================================
+   九、减少动态效果无障碍保护
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .topbar::before,
+  .tabbar,
+  .topnav a,
+  .tabbar a,
+  .btn,
+  .icon-btn,
+  .search-pill,
+  .book-switch-btn,
+  .book-switch-chev,
+  .tile,
+  .auth-stage-item {
+    transition: none !important;
+  }
+}

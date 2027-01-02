@@ -9,10 +9,11 @@ import { store } from "../store/store";
 import { useLearningScope, useScopedStore as useStore } from "../ui/LearningScope";
 import { Illustration } from "../ui/Illustration";
 import { detectQuality, GalaxyEngine } from "./engine";
-import { constellationStars, layoutGalaxy, TOPIC_COLORS, type GalaxyLayout } from "./layout";
+import { constellationStars, layoutGalaxy, pickFlyTarget, TOPIC_COLORS, type GalaxyLayout } from "./layout";
 import { unitKey } from "../lib/unit";
 import { shareGalaxy } from "./share";
 import { GalaxyFx } from "./GalaxyFx";
+import { toast } from "../ui/Toast";
 
 const layouts = new WeakMap<object, GalaxyLayout>();
 export function useGalaxyLayout() {
@@ -82,10 +83,13 @@ export function Galaxy({
   const consRef = useRef(cons);
   consRef.current = cons;
   const consSvg = useRef<SVGSVGElement>(null);
+  const flyStep = useRef(0);
+  const hadFocus = useRef(false);
 
   useEffect(() => {
     const cv = canvas.current;
     if (!cv) return;
+    flyStep.current = 0;
     const eng = new GalaxyEngine(cv, layout, {
       quality: detectQuality(),
       reducedMotion: reduced(),
@@ -95,7 +99,9 @@ export function Galaxy({
     engine.current = eng;
     setFallback(!eng.webgl);
     eng.resize();
+    // 每次进入星图默认保持全景，避免遗留放大或空视野
     if (mode === "mini") eng.cam.dist = eng.baseDist() * 1.1;
+    else eng.resetImmediate();
     const ro = new ResizeObserver(() => eng.resize());
     ro.observe(cv);
     // Only animate while visible.
@@ -108,6 +114,8 @@ export function Galaxy({
         const box = labels.current;
         if (!box) return;
         const kids = box.children as HTMLCollectionOf<HTMLElement>;
+        const w = cv.clientWidth || 800;
+        const h = cv.clientHeight || 460;
         layout.topicCenters.forEach(([x, y, z], t) => {
           const el = kids[t];
           const p = eng.toScreen(x, y, z);
@@ -116,10 +124,9 @@ export function Galaxy({
             el.style.opacity = "0";
             return;
           }
-          const h = cv.clientHeight || 460;
-          const nearBottom = p.y > h - 42;
+          const clipped = p.y > h - 42 || p.y < 18 || p.x < 16 || p.x > w - 16;
           el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%)`;
-          el.style.opacity = nearBottom ? "0" : String(Math.max(0, Math.min(0.9, 3.4 - p.depth)));
+          el.style.opacity = clipped ? "0" : String(Math.max(0.62, Math.min(1, 4.0 - p.depth * 0.72)));
         });
         const svg = consSvg.current;
         if (!svg) return;
@@ -189,9 +196,16 @@ export function Galaxy({
   }, [ignite, highlightSet, layout]);
 
   useEffect(() => {
-    if (!focus) return;
+    if (!focus) {
+      if (hadFocus.current) {
+        hadFocus.current = false;
+        engine.current?.reset();
+      }
+      return;
+    }
     const i = layout.index.get(focus);
     if (i !== undefined) {
+      hadFocus.current = true;
       engine.current?.flyTo(i);
       if (store.get().settings.sfx) void cue("fly");
     }
@@ -292,9 +306,9 @@ export function Galaxy({
       if (store.get().settings.sfx) void cue("twinkle");
       return;
     }
-    eng.flyTo(i);
+    eng.hover = i;
     if (store.get().settings.sfx) void cue("fly");
-    window.setTimeout(() => open(ref.id), 350);
+    open(ref.id);
   };
 
   const onWheel = (e: React.WheelEvent) => {
@@ -425,14 +439,21 @@ export function Galaxy({
         <button
           className="icon-btn"
           onClick={() => {
-            const ids = Object.keys(cards);
-            const pick = ids[Math.floor(Math.random() * ids.length)] ?? atlas.words[0].id;
-            const i = layout.index.get(pick);
-            if (i !== undefined) {
-              engine.current?.flyTo(i);
-              if (store.get().settings.sfx) void cue("fly");
+            const eng = engine.current;
+            if (!eng) return;
+            const target = pickFlyTarget(layout, Object.keys(cards), flyStep.current++);
+            if (!target) return;
+            eng.flyToPoint(target.tx, target.ty, target.tz, target.dist);
+            eng.hover = target.starIndex;
+            const topicName = atlas.topics[target.topicIndex]?.[1] ?? "星簇";
+            if (target.hasLit) {
+              toast(`已对准「${topicName}」星簇（已点亮 ${target.litCount} 颗）`, "ok");
+            } else {
+              toast(`本册还没有点亮的星，先带你看看「${topicName}」星簇`, "info");
             }
+            if (store.get().settings.sfx) void cue("fly");
           }}
+          title="飞到已点亮的星簇"
           aria-label="飞到一颗已点亮的星"
         >
           <Crosshair size={17} />

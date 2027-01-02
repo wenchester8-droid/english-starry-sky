@@ -1,3 +1,4 @@
+import { ProgressRail } from "../ui/ProgressRail";
 import { holdUpdate } from "../lib/updateGuard";
 import { StudyAchievement, StudyAnswerMark } from "../ui/StudyMarks";
 import "../styles/study-polish.css";
@@ -308,9 +309,7 @@ export function Quiz({ items, title, onExit }: { items: Item[]; title: string; o
         <button className="icon-btn" onClick={onExit} aria-label="退出">
           <X size={20} />
         </button>
-        <div className="pt-progress">
-          <span style={{ width: `${(i / items.length) * 100}%` }} />
-        </div>
+        <ProgressRail className="pt-progress" label="考点练习进度" value={i} total={items.length} />
         <span className="pt-count">
           {i + 1}/{items.length}
         </span>

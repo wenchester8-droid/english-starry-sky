@@ -108,7 +108,7 @@ async function mediaRange(file, range) {
 async function primaryAsset(request, env, service, path, video = false) {
   const allowed = video
     ? /^\/[3-6][ab]\/(?:index\.json|u[1-7]-[0-9]{2}\.mp4)$/
-    : /^\/(?:book\.json|pages\/[a-z0-9_-]+\.webp|audio\/[A-Za-z0-9_-]+\.mp3)$/;
+    : /^\/(?:book\.json|practice\/(?:u[1-6]\.json|practice-[3-6][ab][1-6]-[0-9]{2}-[0-3]\.mp3|practice-[0-2]\.webp)|pages\/[a-z0-9_-]+\.webp|audio\/[A-Za-z0-9_-]+\.mp3)$/;
   if (!["GET", "HEAD"].includes(request.method) || !allowed.test(path))
     return fail(404, "地址不存在");
   if (!(await studentSession(request, env.DB, Date.now()))) return expired();
@@ -116,7 +116,7 @@ async function primaryAsset(request, env, service, path, video = false) {
   const range = request.headers.get("Range");
   if (range) headers.set("Range", range);
   const file = await service.fetch(new URL(path, request.url).href, { method: request.method, headers });
-  const media = path.startsWith("/audio/") || path.endsWith(".mp4");
+  const media = path.endsWith(".mp3") || path.endsWith(".mp4");
   const res = media && range && request.method === "GET" && file.status === 200
     ? await mediaRange(file, range)
     : new Response(file.body, file);
@@ -288,18 +288,22 @@ async function handle(request, env) {
   if (action === "save") {
     if (!Number.isSafeInteger(b.updated)) return fail(400, "请刷新后重试");
     const updated = Math.max(now, b.updated + 1);
-    // A newer client may replay an older offline save. Only an explicit
-    // wordStudy object (including an empty study) replaces the stored one.
+    // Preserve fields unknown to older clients and omitted by pending offline saves.
     let outgoing = data;
-    if (b.primaryWordStudy !== true || data.progress.primary?.wordStudy == null) {
+    const missing = ["wordStudy", "practice"].filter(key =>
+      data.progress.primary?.[key] == null || (key === "wordStudy" && b.primaryWordStudy !== true));
+    if (missing.length) {
       const previous = await sql("SELECT updated,data FROM students WHERE id=?", id).first();
       if (!previous || previous.updated !== b.updated) return fail(409, "其他设备已有新进度");
-      const wordStudy = previous.data && JSON.parse(previous.data)?.progress?.primary?.wordStudy;
-      if (wordStudy && typeof wordStudy === "object" && !Array.isArray(wordStudy)) {
-        outgoing = { ...data, progress: { ...data.progress, primary: { ...data.progress.primary, wordStudy } } };
-        if (encode(JSON.stringify(outgoing)).length > 1900000)
-          return fail(413, "记录过大，请保留本机数据并联系老师");
+      const primary = previous.data && JSON.parse(previous.data)?.progress?.primary;
+      for (const key of missing) {
+        const old = primary?.[key];
+        if (old && typeof old === "object" && !Array.isArray(old)) {
+          outgoing = { ...outgoing, progress: { ...outgoing.progress, primary: { ...outgoing.progress.primary, [key]: old } } };
+        }
       }
+      if (encode(JSON.stringify(outgoing)).length > 1900000)
+        return fail(413, "记录过大，请保留本机数据并联系老师");
     }
     const r = await sql(
       "UPDATE students SET data=?,updated=? WHERE id=? AND updated=?",

@@ -1,3 +1,4 @@
+import { mergePractice } from "./practice";
 import { EMPTY_WORD_STUDY, mergeWordStudy } from "./study/wordStudy";
 import {
   completePrimaryTask, getDayRecord, pagePlayAllClips, recordPrimaryError, recordPrimaryTap,
@@ -133,6 +134,7 @@ const union = <T>(a: T[] = [], b: T[] = []) => Array.from(new Set([...a, ...b]))
 export function mergePrimary(a: PrimaryProgress, b: PrimaryProgress): PrimaryProgress {
   const p = { ...a, marks: newest<Bookmark>(a.marks, b.marks), steps: newest(a.steps, b.steps),
     counts: { ...a.counts }, days: { ...a.days }, unitTasks: { ...a.unitTasks }, stickers: union(a.stickers, b.stickers) };
+  if (a.practice || b.practice) p.practice = mergePractice(a.practice, b.practice);
   if (a.wordStudy || b.wordStudy) p.wordStudy = mergeWordStudy(a.wordStudy ?? EMPTY_WORD_STUDY, b.wordStudy ?? EMPTY_WORD_STUDY);
   const last = Object.entries(p.marks).sort((x, y) => y[1].at - x[1].at)[0];
   if (last) [p.lastBook, p.lastPage] = [last[0], last[1].page];

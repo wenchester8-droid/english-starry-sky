@@ -1,0 +1,12 @@
+.practice { --pick:var(--ink); --on-pick:var(--paper); --tile:12px; }
+[data-skin=fantasy] .practice { --pick: linear-gradient(135deg,#433499,#8248b8); --on-pick: white; --tile: 18px 6px; }
+[data-skin=agent] .practice { --pick: #ffcc77; --on-pick: #15223b; --tile: 4px 12px 4px 4px; }
+[data-skin=delta] .practice { --pick: #39f2ba; --on-pick: #06251f; --tile: 2px; }
+[data-skin=genshin] .practice { --pick: #234662; --on-pick: #fff4ce; --tile: 24px; }
+[data-skin=pixel] .practice { --pick: #ffcf54; --on-pick: #302914; --tile: 3px; }
+[data-skin=cafe] .practice { --pick: #94412e; --on-pick: #fff7e9; --tile: 22px; }
+[data-skin=shanhai] .practice { --pick: #a33728; --on-pick: #fff7d9; --tile: 5px; }
+[data-skin=sakura] .practice { --pick: #9c3666; --on-pick: white; --tile: 14px 14px 14px 4px; }
+[data-skin=ocean] .practice { --pick: linear-gradient(120deg,#87e6ff,#57f6cd); --on-pick: #03233f; --tile: 28px; }
+[data-skin=frozen] .practice { --pick: linear-gradient(120deg,#2463bf,#6347bc); --on-pick: white; --tile: 16px 5px; }
+[data-skin=mixue] .practice { --pick: #bf122c; --on-pick: white; --tile: 20px; }

@@ -5,6 +5,7 @@ import "./styles/genshin.css";
 import "./styles/pixel-cafe.css";
 import "./styles/worlds.css";
 import "./styles/tools.css";
+import "./primary/winter.css";
 import { DeltaTabIcon } from "./ui/DeltaTabIcon";
 import { Backpack, Blocks, BookHeart, Cat, NotebookPen, NotebookTabs, PencilRuler, BookOpen, BookText, ChevronLeft, ChevronRight, PenLine, Search, Trophy, User, type LucideIcon } from "lucide-react";
 import { useConstellations } from "./galaxy/useConstellations";
@@ -30,6 +31,7 @@ import { EntryView } from "./ui/EntryView";
 import { ContactButton } from "./ui/AdminContact";
 import { AmbienceController, AmbiencePicker } from "./ui/Ambience";
 import { Logo, Mark } from "./ui/Logo";
+import { AppSkeleton, PageSkeleton } from "./ui/Skeleton";
 import { BookSwitcher } from "./ui/BookSwitcher";
 import { Palette } from "./ui/Palette";
 import { Sheet } from "./ui/Sheet";
@@ -115,12 +117,7 @@ export default function JuniorApp() {
       </div>
     );
   if (!atlas || activeId !== progressId)
-    return (
-      <div className="boot" aria-busy="true">
-        <Logo />
-        <span className="spinner" />
-      </div>
-    );
+    return <AppSkeleton label="正在加载课本词库" />;
   return (
     <AtlasContext.Provider value={atlas}>
       {atlas.kind === "open" && Object.keys(failed).length > 0 && (
@@ -181,6 +178,16 @@ function Shell({ privateAvailable }: { privateAvailable: boolean }) {
     if (!word) window.scrollTo({ top: 0 });
   }, [route.page]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      void import("./pages/Atlas").catch(() => {});
+      void import("./pages/Points").catch(() => {});
+      void import("./pages/Practice").catch(() => {});
+      void import("./pages/Me").catch(() => {});
+    }, 900);
+    return () => window.clearTimeout(t);
+  }, []);
+
   return (
     <div className={`app ${focus ? "is-focus" : ""}`}>
       {!focus && (
@@ -216,7 +223,7 @@ function Shell({ privateAvailable }: { privateAvailable: boolean }) {
       )}
 
       <main className="main" id="main">
-        <Suspense fallback={<div className="boot" aria-busy="true"><span className="spinner" /></div>}>
+        <Suspense fallback={<PageSkeleton />}>
           {route.page === "today" && <Today />}
           {route.page === "atlas" && <AtlasPage route={route} />}
           {route.page === "learn" && <Learn />}

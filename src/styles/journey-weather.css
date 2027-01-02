@@ -1,0 +1,77 @@
+.journey-weather {
+  --period: 8s;
+  --spark: #fff1ab;
+  position: absolute; inset: 0; z-index: -1;
+  overflow: hidden; pointer-events: none;
+  mask-image: linear-gradient(90deg,transparent 8%,#0004 32%,black 54%);
+}
+.journey-weather i {
+  position: absolute; top: -20px;
+  width: var(--size); height: var(--size);
+  background: var(--spark);
+  clip-path: polygon(50% 0,62% 37%,100% 50%,62% 63%,50% 100%,38% 63%,0 50%,38% 37%);
+  animation: journey-fall var(--period) linear infinite;
+}
+@keyframes journey-fall {
+  0% { opacity: 0; }
+  20%,75% { opacity: .9; }
+  50% { transform: translateX(var(--sway)) rotate(100deg); }
+  100% { top: 100%; transform: rotate(235deg); opacity: 0; }
+}
+[data-skin=fantasy] .journey-weather { --spark:#a4fff3; --period:6s; }
+:is([data-skin=fantasy],[data-skin=cafe],[data-skin=pixel],[data-skin=ocean]) .journey-weather i {
+  animation-direction: reverse;
+}
+[data-skin=fantasy] .journey-weather i:nth-child(odd) {
+  clip-path:none; border-radius:50%; background:#fff8cd; box-shadow:0 0 12px 3px #ffdf7ec9;
+}
+[data-skin=agent] .journey-weather {
+  --period: 1.5s;
+  i { clip-path:none; width:1px; height:24px; background:linear-gradient(transparent,#bcddffac); transform:skewX(-20deg); animation-name:journey-rain; }
+}
+@keyframes journey-rain { to { top:105%; margin-left:-12%; } }
+[data-skin=delta] .journey-weather {
+  i { display:none; }
+  &::after {
+    content:""; position:absolute; inset:0;
+    background:linear-gradient(90deg,transparent 0 41%,#34ffbf24 49.7%,#9effdcb3 50%,transparent 50.2%);
+    animation:journey-scan 6s linear infinite;
+  }
+}
+@keyframes journey-scan { from { transform:translateX(-55%); } to { transform:translateX(55%); } }
+[data-skin=genshin] .journey-weather i {
+  background:linear-gradient(40deg,#45bea7,#dbffcc); border:1px solid #fff8; border-radius:100% 0; clip-path:none;
+}
+[data-skin=pixel] .journey-weather { --period:6s; }
+[data-skin=pixel] .journey-weather i {
+  background:#fff48e; clip-path:polygon(33% 0,67% 0,67% 33%,100% 33%,100% 67%,67% 67%,67% 100%,33% 100%,33% 67%,0 67%,0 33%,33% 33%);
+  animation:journey-pixel var(--period) steps(24) infinite reverse;
+}
+@keyframes journey-pixel { to { top:100%; opacity:0; } }
+[data-skin=cafe] .journey-weather i {
+  clip-path:none; border-radius:60% 40%; background:linear-gradient(90deg,#95502d 40%,#f9ce94 44% 53%,#753820 56%);
+  height:calc(var(--size) * 1.35);
+}
+[data-skin=shanhai] .journey-weather {
+  --period:12s;
+  i { clip-path:none; height:3px; border-radius:50%; background:#ffe695; box-shadow:0 0 5px #ffcc74; }
+}
+[data-skin=sakura] .journey-weather i {
+  background:linear-gradient(135deg,#fff1f5,#ff74ac); border-radius:90% 10% 80% 10%; clip-path:polygon(0 0,100% 0,95% 17%,75% 25%,100% 30%,100% 100%,0 100%);
+}
+[data-skin=ocean] .journey-weather i {
+  clip-path:none; border-radius:50%; border:1px solid #b2ffffbd; background:radial-gradient(circle at 30% 25%,white,transparent 26%);
+}
+[data-skin=mixue] .journey-weather i {
+  clip-path:none; height:5px; background:#ff475f; border-radius:5px;
+  &:nth-child(3n) { background:#ffb519; }
+  &:nth-child(3n+1) { background:#fff; }
+}
+@media (max-width:759px) {
+  .journey-weather { bottom:auto; aspect-ratio:1.6; mask-image:linear-gradient(black 55%,transparent 98%); }
+  [data-skin=delta] .journey-weather { bottom:0; aspect-ratio:auto; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .journey-weather { display:none; }
+  .journey .journey-art { animation:none; }
+}

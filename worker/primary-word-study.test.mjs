@@ -31,3 +31,14 @@ test("新版显式提交空词卡可以重置", async () => {
 test("陈旧版本的旧客户端不覆盖任何数据", async () => {
   const { row, save } = setup(); assert.equal((await save(incoming(), { updated: 100 })).status, 409); assert.deepEqual(JSON.parse(row.data), oldData);
 });
+test("旧客户端保存词汇时保留已有的小学练习记录", async () => {
+  const { row, save } = setup();
+  const stored = JSON.parse(row.data);
+  const practice = { "3a": { at: 30, results: { 8: -20 } } };
+  stored.progress.primary.practice = practice;
+  row.data = JSON.stringify(stored);
+  const data = incoming();
+  data.progress.primary.wordStudy = oldWordStudy;
+  assert.equal((await save(data, { primaryWordStudy: true })).status, 200);
+  assert.deepEqual(JSON.parse(row.data).progress.primary.practice, practice);
+});

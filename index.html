@@ -32,9 +32,42 @@
         if (t !== "system") document.documentElement.setAttribute("data-theme", t);
       })();
     </script>
+    <style>
+      html,body{margin:0;padding:0;min-height:100%;background:#f6f1e7;color:#1a2035;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+      @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) body,:root:not([data-theme="light"]){background:#0d1120;color:#f2ebdd}}
+      :root[data-theme="dark"],:root[data-theme="dark"] body{background:#0d1120;color:#f2ebdd}
+      #boot-shell{min-height:100dvh;display:flex;flex-direction:column}
+      #boot-shell .bs-top{height:68px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 max(20px,calc((100vw - 1200px)/2 + 20px))}
+      #boot-shell .bs-brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:.02em}
+      #boot-shell .bs-mark{width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f2c46d,#1b2547 72%)}
+      #boot-shell .bs-nav{display:flex;gap:12px}
+      #boot-shell .bs-main{width:100%;max-width:1200px;margin:0 auto;padding:28px 20px 64px;box-sizing:border-box;display:grid;gap:20px}
+      #boot-shell .bs-bar{display:block;border-radius:12px;background:linear-gradient(90deg,rgba(26,32,53,.06) 25%,rgba(26,32,53,.11) 50%,rgba(26,32,53,.06) 75%);background-size:200% 100%;animation:bs-shimmer 1.4s ease-in-out infinite}
+      @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) #boot-shell .bs-bar{background:linear-gradient(90deg,rgba(242,235,221,.06) 25%,rgba(242,235,221,.13) 50%,rgba(242,235,221,.06) 75%);background-size:200% 100%}}
+      :root[data-theme="dark"] #boot-shell .bs-bar{background:linear-gradient(90deg,rgba(242,235,221,.06) 25%,rgba(242,235,221,.13) 50%,rgba(242,235,221,.06) 75%);background-size:200% 100%}
+      #boot-shell .bs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+      #boot-shell .bs-card{height:152px;border-radius:24px}
+      @keyframes bs-shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+      @media(max-width:759px){#boot-shell .bs-nav{display:none}}
+      @media(prefers-reduced-motion:reduce){#boot-shell .bs-bar{animation:none}}
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="boot-shell" aria-busy="true" aria-label="正在加载英语星空">
+        <div class="bs-top">
+          <div class="bs-brand"><span class="bs-mark"></span><span>英语星空</span></div>
+          <div class="bs-nav"><span class="bs-bar" style="width:54px;height:28px;border-radius:999px"></span><span class="bs-bar" style="width:54px;height:28px;border-radius:999px"></span><span class="bs-bar" style="width:54px;height:28px;border-radius:999px"></span></div>
+          <span class="bs-bar" style="width:96px;height:32px;border-radius:999px"></span>
+        </div>
+        <div class="bs-main">
+          <span class="bs-bar" style="width:120px;height:14px"></span>
+          <span class="bs-bar" style="width:min(360px,78%);height:38px"></span>
+          <span class="bs-bar" style="width:100%;height:190px;border-radius:26px"></span>
+          <div class="bs-grid"><span class="bs-bar bs-card"></span><span class="bs-bar bs-card"></span></div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

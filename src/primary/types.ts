@@ -1,3 +1,4 @@
+import { sanitizePractice, type Practice } from "./practice";
 import { sanitizeWordStudy, type WordStudy } from "./study/wordStudy";
 
 export type Box = [number, number, number, number];
@@ -161,6 +162,7 @@ export interface PrimaryProgress {
   errors: Record<string, number>;
   /** 小学词汇练习/计划，独立于点读和初中词库。旧档缺字段即未开始。 */
   wordStudy?: WordStudy;
+  practice?: Practice;
 }
 
 export function emptyPrimaryProgress(): PrimaryProgress {
@@ -262,6 +264,7 @@ export function sanitizePrimaryProgress(v: unknown): PrimaryProgress {
   };
   out.taps = cleanCountMap(v.taps);
   out.errors = cleanCountMap(v.errors);
+  if (v.practice !== undefined) out.practice = sanitizePractice(v.practice);
   if (v.wordStudy !== undefined) out.wordStudy = sanitizeWordStudy(v.wordStudy);
   // Old clients also stored book-qualified, per-device counters. These alone prove
   // attribution; keep flat legacy totals intact rather than guessing from lastBook.

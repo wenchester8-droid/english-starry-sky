@@ -105,7 +105,7 @@ export function usePageTurn(
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (!enabled || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-      if (document.querySelector("dialog[open], .pb-sheet-mask, .book-switch-pop, .pb-play-pop")) return;
+      if (document.querySelector("dialog[open], .pb-sheet-mask, .book-switch-pop")) return;
       if (event.target instanceof HTMLElement && (event.target.isContentEditable || event.target.closest("input, textarea, select, [role=slider]"))) return;
       const back = event.key === "ArrowLeft" || event.key === "ArrowUp";
       if (!back && event.key !== "ArrowRight" && event.key !== "ArrowDown") return;

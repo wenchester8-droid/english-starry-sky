@@ -1,0 +1,98 @@
+:root[data-skin=frozen] {
+  color-scheme:light;
+  --emblem:url("./frozen.svg"); --tool-art:url("./frozen-tools.svg");
+  --paper:#edf7ff; --paper-2:#deeeff; --paper-3:#cddffb; --card:#fbfeff; --card-2:#eff8ff;
+  --ink:#162f62; --ink-2:#355585; --ink-3:#516991; --line:#3862ad29; --line-strong:#3862ad50;
+  --terra:#345bbe; --terra-ink:#244caa; --terra-soft:#d8e8ff;
+  --sage:#218194; --sage-ink:#10677c; --sage-soft:#ccf6ff;
+  --hero:#1b347d; --title:#fff; --veil:#112d73eb;
+  --winter-button:linear-gradient(120deg,#2463bf,#6347bc);
+  .pb-map { --quest-ink:#203c91; --quest-accent:#bcfbff; --quest-radius:28% 50%; }
+  body { background:radial-gradient(ellipse at 10% 0,#c3f5ff,transparent 48%),linear-gradient(120deg,#eef9ff,#e6e3ff) fixed; }
+}
+:root[data-skin=mixue] {
+  color-scheme:light;
+  --emblem:url("./mixue.svg"); --tool-art:url("./mixue-tools.svg");
+  --paper:#fff6ed; --paper-2:#ffe9e2; --paper-3:#ffd7cd; --card:#fffdf8; --card-2:#fff4ec;
+  --ink:#51262b; --ink-2:#744349; --ink-3:#8b535a; --line:#bf423429; --line-strong:#bf423449;
+  --terra:#d42035; --terra-ink:#b0132b; --terra-soft:#ffe2e3;
+  --sage:#ad5226; --sage-ink:#9d411e; --sage-soft:#ffe9c5;
+  --hero:#fff4e5; --title:#781528; --veil:#fff4e9;
+  --winter-button:linear-gradient(120deg,#e82235,#c20b28);
+  .pb-map { --quest-ink:#b6122c; --quest-accent:#fff2c1; --quest-radius:50% 50% 32% 32%; }
+  body { background:radial-gradient(ellipse at top right,#ffe0dd,transparent 55%),var(--paper); }
+  .journey, .pb-map { border-top:8px solid transparent; background-image:repeating-linear-gradient(110deg,#e62134 0 20px,#fff 20px 40px); background-origin:border-box; }
+  .pb-map footer { background:var(--card); }
+  @media(max-width:759px) {
+    .journey-body { background:var(--hero); }
+  }
+}
+:root:is([data-skin=frozen],[data-skin=mixue]) {
+  .journey .btn-primary,.btn-primary { background:var(--winter-button); color:white; }
+  .journey h2 b,.journey h2 i,.journey .journey-lede { color:inherit; }
+  .journey-art { object-position:77% center; }
+  .topbar-tools .icon-btn,.tabbar a.is-on svg { color:var(--terra); }
+  .panel,.entry,.p-card,.pb-map { box-shadow:0 6px 24px color-mix(in srgb,var(--terra) 9%,transparent); }
+  .pb-land { background-position:center,78% center; }
+}
+
+:root[data-skin=frozen] .app {
+  --palace:url("/brand/ice-palace.webp");
+  .journey, .pb-land {
+    isolation:isolate;
+    overflow:hidden;
+    background:var(--palace) center top / 100% 100% no-repeat,#132c68;
+  }
+  .journey-art,.pb-land::before {
+    position:absolute;
+    inset:0 auto auto 58%;
+    width:auto;
+    max-width:none;
+    height:100%;
+    aspect-ratio:130 / 73;
+    transform:translateX(-47%);
+    mask:url("./ice-portrait.svg") center / 100% 100% no-repeat;
+    pointer-events:none;
+    z-index:-2;
+  }
+  @media(min-width:760px) { .journey-body { max-width:48%; padding-inline:4%; } }
+  .journey::before { background:linear-gradient(90deg,#091e54ef,#102a67bf 30%,transparent 54%); }
+  .pb-land::before { content:""; background:var(--primary-art) center/cover; left:60%; }
+  .pb-land header { background:linear-gradient(#0c205eb8,transparent); }
+  .journey::after,.pb-land::after {
+    content:"";
+    position:absolute;
+    inset:0;
+    z-index:-1;
+    pointer-events:none;
+    background:url("./snow.svg") 0 0 / 282px 218px,url("./snow.svg") 75px 30px / 170px 132px;
+    opacity:.8;
+    mask-image:linear-gradient(90deg,transparent 25%,black 47%,transparent 55% 61%,black 72%);
+  }
+  @media(prefers-reduced-motion:no-preference) {
+    .journey::after,.pb-land::after { animation:primary-snow 16s linear infinite; }
+  }
+  @media(max-width:759px) {
+    .journey { background-size:100% auto; }
+    .journey-art { position:relative; left:43%; width:100%; height:auto; display:block; }
+    .journey::before { background:none; }
+    .journey::after { bottom:auto; aspect-ratio:130 / 73; mask-image:linear-gradient(90deg,black 23%,transparent 39% 48%,black 60%); }
+  }
+  @media(max-width:680px) {
+    .pb-land { background-size:auto 100%; background-position:77% top; }
+    .pb-land::before { left:45%; top:14%; height:86%; }
+    .pb-land::after { mask-image:linear-gradient(90deg,black 20%,transparent 39% 59%,black 80%); }
+  }
+}
+@keyframes primary-snow {
+  to { background-position:0 436px,75px 162px; }
+}
+.skin-grid :is(.skin,button):has(img[src$="/frozen.webp"]) {
+  position:relative;
+  isolation:isolate;
+  img { mask:url("./ice-portrait.svg") center / cover no-repeat; object-position:center; }
+  &::before {
+    content:""; position:absolute; inset:0 0 36px; z-index:-1;
+    background:url("/brand/ice-palace.webp") center / 100% 100% no-repeat;
+  }
+}

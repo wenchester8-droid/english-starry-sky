@@ -7,8 +7,9 @@
 
 用法: python parse_papers.py   → build/papers_reading.json
 """
-import glob, hashlib, json, os, re, shutil, zipfile
+import glob, hashlib, io, json, os, re, shutil, zipfile
 import xml.etree.ElementTree as ET
+from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
@@ -20,6 +21,7 @@ OUT = os.path.join(HERE, "build", "papers_reading.json")
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 R = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
 A = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
+PIC = "{http://schemas.openxmlformats.org/drawingml/2006/picture}"
 V = "{urn:schemas-microsoft-com:vml}"
 MC = "{http://schemas.openxmlformats.org/markup-compatibility/2006}"
 
@@ -36,18 +38,42 @@ def docx_lines(path, pid):
     root = ET.fromstring(z.read("word/document.xml"))
     body = root.find(W + "body")
     lines, saved = [], set()
+    crop_idx = [0]
 
-    def image(rid):
+    def image(rid, src_rect=None):
         tgt = rels.get(rid, "")
         if not tgt or tgt.startswith("http"):
             return ""
         name = os.path.basename(tgt)
         if name.lower().endswith((".wmf", ".emf")):  # 公式图之类，浏览器显示不了
             return ""
-        if name not in saved:
-            os.makedirs(os.path.join(IMG_OUT, pid), exist_ok=True)
+        zip_path = "word/" + tgt.lstrip("/").replace("word/", "")
+        os.makedirs(os.path.join(IMG_OUT, pid), exist_ok=True)
+        # 若 Word 对同一张拼图用了 <a:srcRect> 裁切（如 2026 河南中考 Q33），按裁切坐标另存单图
+        if src_rect and any(int(src_rect.get(k, 0)) > 0 for k in ("l", "t", "r", "b")):
             try:
-                with z.open("word/" + tgt.lstrip("/").replace("word/", "")) as f, \
+                raw = z.read(zip_path)
+                im = Image.open(io.BytesIO(raw))
+                w, h = im.size
+                l = max(0, int(src_rect.get("l", 0)))
+                t = max(0, int(src_rect.get("t", 0)))
+                r = max(0, int(src_rect.get("r", 0)))
+                b = max(0, int(src_rect.get("b", 0)))
+                x0 = int(round(w * l / 100000))
+                y0 = int(round(h * t / 100000))
+                x1 = int(round(w * (100000 - r) / 100000))
+                y1 = int(round(h * (100000 - b) / 100000))
+                if x1 > x0 + 4 and y1 > y0 + 4:
+                    crop_idx[0] += 1
+                    stem, ext = os.path.splitext(name)
+                    cname = f"{stem}_crop{crop_idx[0]}{ext}"
+                    im.crop((x0, y0, x1, y1)).save(os.path.join(IMG_OUT, pid, cname))
+                    return f"[图:{pid}/{cname}]"
+            except Exception:
+                pass
+        if name not in saved:
+            try:
+                with z.open(zip_path) as f, \
                         open(os.path.join(IMG_OUT, pid, name), "wb") as g:
                     shutil.copyfileobj(f, g)
                 saved.add(name)
@@ -69,6 +95,12 @@ def docx_lines(path, pid):
                         extra.extend(para(sub, extra))
                     elif sub.tag == W + "tbl":
                         extra.extend(table(sub))
+                return
+            if tag == PIC + "blipFill":
+                blip = el.find(A + "blip")
+                rect = el.find(A + "srcRect")
+                if blip is not None:
+                    buf.append(image(blip.get(R + "embed"), rect.attrib if rect is not None else None))
                 return
             if tag == W + "t":
                 buf.append(el.text or "")
@@ -142,10 +174,28 @@ BLANK = re.compile(r"(?:_{2,}|\s{2,}|#)\s*(\d{1,2})\s*(?:_{2,}|\s{2,}|#|$)|^\s*(
 SKIP = re.compile(r"^(根据|阅读下|请阅读|从下面|根据短文|第[一二三]节)|^\s*[A-E]\s*$|^【(?!空)")
 
 def split_options(l):
-    parts = OPT_SPLIT.split(l)
-    if len(parts) < 3 or parts[0].strip():
+    ms = list(OPT_SPLIT.finditer(l))
+    if not ms or l[:ms[0].start()].strip():
         return None
-    return {parts[i]: parts[i + 1].strip() for i in range(1, len(parts) - 1, 2)}
+    # 过滤掉像 "Washington D. C." 里的地名缩写（避免把选项 C 切空）
+    chosen = [ms[0]]
+    for i in range(1, len(ms)):
+        m = ms[i]
+        let = m.group(1)
+        prev_let = chosen[-1].group(1)
+        if ord(let) <= ord(prev_let):
+            continue
+        # 若后面还有同一字母的更靠后标记，且当前位于 "Washington D." 或紧接 "C." 这种缩写里，跳过
+        if re.search(r"\bWashington\s+$", l[:m.start()]) and any(x.group(1) == let for x in ms[i + 1:]):
+            continue
+        if ord(let) > ord(prev_let) + 1 and any(x.group(1) == chr(ord(prev_let) + 1) for x in ms[i + 1:]):
+            continue
+        chosen.append(m)
+    out = {}
+    for idx, m in enumerate(chosen):
+        end = chosen[idx + 1].start() if idx + 1 < len(chosen) else len(l)
+        out[m.group(1)] = l[m.end():end].strip()
+    return out
 
 def split_passages(sec):
     """正文 → 题目 → 正文 → 题目……；单独一行的 A/B/C/D 也强制分篇。"""

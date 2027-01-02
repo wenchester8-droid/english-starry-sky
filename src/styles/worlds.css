@@ -68,7 +68,6 @@
   .path-panel .eyebrow::before {background-image:var(--ico-atlas)}
   .stage-label::before {background-image:var(--ico-practice)}
   .learn-progress span {background:var(--button)}
-  .unit-range-track button.is-in {color:light-dark(#fff,#241622)}
   .speak-icon > svg {visibility:hidden}
   .speak .speak-icon {background:var(--ico-voice) center/18px 18px no-repeat}
   .medal-rim {fill:var(--rim)}
@@ -79,12 +78,7 @@
   .badge-backfill {background:var(--terra-soft);color:var(--ink)}
   @media (max-width: 559px) {
     .practice {padding-top:10px;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
-    .practice .page-head {margin-bottom:12px}
     .practice .lede {font-size:14px;line-height:1.5}
-    .practice-grid > .panel:first-child {padding:14px}
-    .practice-grid .panel > .eyebrow:not(:first-child) {margin-top:12px}
-    .practice-grid .mode-card {padding-block:10px}
-    .practice-grid .btn-xl {margin-top:10px}
   }
   .badge-row {border-radius:var(--r-lg);padding:12px;background:var(--card);border:1px solid var(--line)}
   .chest-sheet {background:radial-gradient(ellipse at 50% 30%,var(--rim),#131324 85%)}
@@ -182,7 +176,7 @@
   .tabbar a.is-on {background:#134867;color:#a9fff4}
   .entry-tags .chip {background:#154762;color:#e0f8ff;border:1px solid #70d8ff55;font-size:13px}
   .entry-tags .chip-level {background:#115361;color:#aefff4}
-  .entry .specimen,.unit-range-foot small {font-size:12px;color:var(--ink-3)}
+  .entry .specimen {font-size:12px;color:var(--ink-3)}
   .entry-art .illo,.illo.wotd-art {border:3px solid #1b6482;outline:1px solid #7aeaffaa;outline-offset:1px}
   .entry-art .illo.is-loaded::after,.illo.wotd-art.is-loaded::after {
     background:linear-gradient(150deg,#8bddff47,transparent 42%,#0874b24d);
@@ -215,15 +209,13 @@
   .ex-en mark {color:#97ffea;background:linear-gradient(transparent 75%,#17818d 75%)}
   .ex-speak .speak-icon {background-size:22px}
   .practice .mode-card.is-on {background:#11526d;border-color:var(--terra);box-shadow:inset 0 0 0 1px var(--terra)}
-  .unit-range-track button.is-in {background:#88e0f5}
-  .unit-range-track button:is(.is-lo,.is-hi) {background:#60efdc;font-weight:800}
   .toast.has-action,.chest-sheet .prize {background:linear-gradient(115deg,#124567,#0a314e);color:var(--ink);border:1px solid var(--trim)}
   .toast-action {color:var(--sage);border-color:currentColor}
   .chest-sheet .chest-tier,.chest-sheet .prize-common::before,.chest-sheet .prize-common .prize-tag {background:#76e5f7;color:#062747}
   .chest-sheet .prize-common .prize-icon {background:#155976;color:#a6fff3}
   .chest-sheet .prize .prize-text b {color:var(--ink)}
   .chest-sheet .prize .prize-text small {color:var(--ink-2)}
-  .unit-range-track button.is-in,.btn-sage,.btn-terra,.treasury-badge {color:#041831}
+  .btn-sage,.btn-terra,.treasury-badge {color:#041831}
 }
 @keyframes ocean-rise {
   0% {opacity:0;transform:translate(-12px,30px)}

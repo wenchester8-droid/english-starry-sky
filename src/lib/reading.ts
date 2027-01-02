@@ -123,3 +123,83 @@ export function useReading() {
 /** 正文里的 [图:路径] 换成网址 */
 export const imgUrl = (path: string) => `${import.meta.env.BASE_URL}${path}`;
 export const IMG = /\[图:([^\]]+)\]/g;
+
+/** 还原题（五选五 / 六选五）正文里的空格编号，完整消费编号前后的下划线或括号，避免出现双空框 */
+export const BLANK_RE = /(?:^|\s{2,}|_{2,}\s*|[（(]\s*)(\d{1,2})(?:\s*[)）]\s*_{2,}|\s*_{2,}|\s*[)）]|(?=\s{2,}|\s*$))/;
+
+export type BlankToken = { kind: "text"; text: string } | { kind: "blank"; label: string };
+
+/** 将文本切分为普通文字和空格占位（numbered=true 时识别题号空格，并仅把有效题号或纯下划线转为空格框） */
+export function splitBlankTokens(text: string, blanks?: ReadonlySet<number>): BlankToken[] {
+  const out: BlankToken[] = [];
+  let rest = text;
+  const pushPlain = (chunk: string) => {
+    if (!chunk) return;
+    if (!/_{3,}/.test(chunk)) {
+      out.push({ kind: "text", text: chunk });
+      return;
+    }
+    for (const [j, bit] of chunk.split(/(_{3,})/).entries()) {
+      if (!bit) continue;
+      out.push(j % 2 ? { kind: "blank", label: "" } : { kind: "text", text: bit });
+    }
+  };
+  if (!blanks || blanks.size === 0) {
+    pushPlain(rest);
+    return out;
+  }
+  while (rest) {
+    const m = BLANK_RE.exec(rest);
+    if (!m) {
+      pushPlain(rest);
+      break;
+    }
+    const num = Number(m[1]);
+    if (!blanks.has(num)) {
+      pushPlain(rest.slice(0, m.index + m[0].length));
+      rest = rest.slice(m.index + m[0].length);
+      continue;
+    }
+    pushPlain(rest.slice(0, m.index));
+    out.push({ kind: "blank", label: m[1] });
+    rest = rest.slice(m.index + m[0].length);
+  }
+  return out;
+}
+
+export interface EvidenceSpan {
+  text: string;
+  /** 命中的题号列表（为空表示普通正文，非空表示标黄的原文依据） */
+  keys: string[];
+}
+
+/** 将一段正文按多道题的原文依据拆成不重叠的片段，同一句被多题引用时合并并保留全部题号 */
+export function splitEvidenceSpans(text: string, evs: readonly { k: string; ev: string }[]): EvidenceSpan[] {
+  const hits: { start: number; end: number; k: string }[] = [];
+  for (const x of evs) {
+    if (!x.ev) continue;
+    const at = text.indexOf(x.ev);
+    if (at >= 0) hits.push({ start: at, end: at + x.ev.length, k: x.k });
+  }
+  if (!hits.length) return [{ text, keys: [] }];
+  hits.sort((a, b) => a.start - b.start || b.end - a.end);
+  const merged: { start: number; end: number; keys: string[] }[] = [];
+  for (const h of hits) {
+    const prev = merged[merged.length - 1];
+    if (prev && h.start < prev.end) {
+      if (h.end > prev.end) prev.end = h.end;
+      if (!prev.keys.includes(h.k)) prev.keys.push(h.k);
+    } else {
+      merged.push({ start: h.start, end: h.end, keys: [h.k] });
+    }
+  }
+  const out: EvidenceSpan[] = [];
+  let pos = 0;
+  for (const m of merged) {
+    if (m.start > pos) out.push({ text: text.slice(pos, m.start), keys: [] });
+    out.push({ text: text.slice(m.start, m.end), keys: m.keys });
+    pos = m.end;
+  }
+  if (pos < text.length) out.push({ text: text.slice(pos), keys: [] });
+  return out;
+}

@@ -9,6 +9,7 @@ import { isPassed, unitPassNeed } from "../store/game";
 import { buildSession } from "../store/session";
 import { isMastered } from "../store/srs";
 import { store } from "../store/store";
+import { ProgressRail } from "./ProgressRail";
 import { Sheet } from "./Sheet";
 
 const ROUND = 10;
@@ -66,7 +67,7 @@ function UnitPanel({ index, onDone }: { index: number; onDone: () => void }) {
           <dd>{learned.length}</dd>
         </div>
         <div>
-          <dt>已掌握</dt>
+          <dt><span className="mastery-star" aria-hidden="true">★ </span>已掌握</dt>
           <dd>{mastered.length}</dd>
         </div>
         <div>
@@ -74,10 +75,8 @@ function UnitPanel({ index, onDone }: { index: number; onDone: () => void }) {
           <dd>{due.length}</dd>
         </div>
       </dl>
-      <div className="unit-panel-bar" aria-hidden="true">
-        <span className="seen" style={{ width: `${(learned.length / Math.max(1, words.length)) * 100}%` }} />
-        <span className="done" style={{ width: `${(mastered.length / Math.max(1, words.length)) * 100}%` }} />
-      </div>
+      <ProgressRail className="unit-progress-rail" label="单元进度"
+        value={learned.length} mastered={mastered.length} total={words.length} />
       <div className="unit-panel-actions">
         <button className="btn btn-primary btn-xl" disabled={!fresh.length} onClick={() => startWith(fresh.slice(0, ROUND).map((w) => w.id))}>
           <Sparkles size={19} /> {fresh.length ? `学这个单元的新词（${Math.min(ROUND, fresh.length)} 个）` : "这个单元的新词都学过了"}

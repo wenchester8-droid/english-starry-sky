@@ -1,3 +1,4 @@
+import { mergePractice } from "../primary/practice";
 import { useSyncExternalStore } from "react";
 import { mergePrimary } from "../primary/progress";
 import { sanitizePrimaryProgress } from "../primary/types";
@@ -125,10 +126,14 @@ function open(r: Remote) {
       ? (r.data ?? { progress: null, settings: null, qa: {} })
       : undefined;
   store.openStudent(r.code, datasetId, data);
-  // Restore vocabulary omitted by an offline client before its first save.
-  if (base !== null && Number(base) === r.updated && r.data && !store.get().progress.primary?.wordStudy) {
-    const { wordStudy } = sanitizeProgress(r.data.progress, datasetId).primary ?? {};
-    if (wordStudy) store.progress(p => ({ ...p, primary: { ...(p.primary ?? sanitizePrimaryProgress(null)), wordStudy } }), false);
+  // Recover fields omitted by an older offline client before its first save.
+  if (base !== null && Number(base) === r.updated && r.data) {
+    const localPrimary = store.get().progress.primary;
+    const remote = sanitizeProgress(r.data.progress, datasetId).primary;
+    const wordStudy = localPrimary?.wordStudy ?? remote?.wordStudy;
+    const practice = localPrimary?.practice || remote?.practice
+      ? mergePractice(remote?.practice, localPrimary?.practice) : undefined;
+    if (wordStudy || practice) store.progress(p => ({ ...p, primary: { ...(p.primary ?? sanitizePrimaryProgress(null)), wordStudy, practice } }), false);
   }
   openStudentQa(r.code, data?.qa);
   loginExpired = false;

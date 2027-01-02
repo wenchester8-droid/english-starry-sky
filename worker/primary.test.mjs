@@ -121,3 +121,20 @@ test("课本视频目录和分段播放必须登录，不能读取未开放的�
   }
   assert.equal((await get(video, "bytes=15-")).status, 416);
 });
+
+test("小学练习题、图和音频沿用教材鉴权与分段播放", async () => {
+  const base = "https://example.org/api/primary/3a/practice/";
+  const env = {
+    DB: { prepare: () => ({ bind: () => ({ first: async () => ({ student: "test" }) }) }) },
+    PRIMARY_3A: { fetch: async () => new Response("0123456789", { headers: { "Content-Length": "10" } }) },
+  };
+  const headers = { Cookie: "__Host-student=" + "a".repeat(64) };
+  for (const path of ["u1.json", "practice-0.webp", "practice-3a1-05-3.mp3"]) {
+    assert.equal((await worker.fetch(new Request(base + path), env)).status, 401);
+    assert.equal((await worker.fetch(new Request(base + path, { headers }), env)).status, 200);
+  }
+  const clip = await worker.fetch(new Request(base+"practice-3a1-01-0.mp3", { headers: { ...headers, Range: "bytes=2-5" } }),env);
+  assert.equal(clip.status,206);
+  assert.equal(await clip.text(),"2345");
+  assert.equal((await worker.fetch(new Request(base+"other.json",{headers}),env)).status,404);
+});

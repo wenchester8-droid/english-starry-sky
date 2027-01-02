@@ -1,6 +1,5 @@
 import { signalUpdateSafePoint } from "./updateGuard";
 import { useSyncExternalStore } from "react";
-import { transition } from "./motion";
 
 export type Route =
   | { page: "today" }
@@ -70,12 +69,7 @@ function notifyLocation() {
   subs.forEach(f => f());
 }
 window.addEventListener("hashchange", () => {
-  const pageChange = parse(location.hash).route.page !== loc.route.page;
-  // Read the current hash in the transition callback, not a route captured
-  // before the user navigated again.
-  const next = parse(location.hash);
-  if (pageChange && !next.word) transition(notifyLocation);
-  else notifyLocation();
+  notifyLocation();
 });
 
 export const useLocation = () =>
@@ -88,12 +82,10 @@ export const useLocation = () =>
   );
 
 export function go(route: Route, word?: string | null, replace = false) {
-  const prior = readLocation();
   const h = href(route, word);
   if (replace) history.replaceState(null, "", h);
   else history.pushState(null, "", h);
-  if (route.page !== prior.route.page && !replace) transition(notifyLocation);
-  else notifyLocation();
+  notifyLocation();
 }
 
 export const openWord = (id: string) => go(readLocation().route, id);

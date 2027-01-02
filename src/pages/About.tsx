@@ -1,3 +1,4 @@
+import { SKINS, SKIN_COST } from "../store/gameState";
 import { ArrowUpRight, Heart } from "lucide-react";
 import { APP_NAME } from "../lib/unit";
 import { useAtlas } from "../atlas/context";
@@ -56,6 +57,21 @@ export function About() {
       </header>
 
       <div className="about-grid">
+        <section className="panel">
+          <h3 className="eyebrow">本次更新</h3>
+          <ul className="feature-list">
+            <li>
+              <b>手机上直接答题。</b>单词听写、短句听写和中译英都能点选或打字。提交后对照参考答案，答错或跳过的题可在错词本里再练。中译英按例句原文核对，其他译法可能不计分。
+            </li>
+            <li>
+              <b>选择练习范围。</b>U1 表示第 1 单元，S1 表示预备第 1 单元。可以只练一个单元、多选或练全册，也可以从最近学过、错词本或收藏出题。
+            </li>
+            <li>
+              <b>两款新皮肤。</b>点右上角的「切换皮肤」按钮，用 {SKIN_COST} 个碎片兑换冰雪奇缘或蜜雪冰城中的一款。共 {SKINS.length} 套主题，「今日」大图有各自的动效，练习按钮和完成提示也会跟着变。
+            </li>
+          </ul>
+        </section>
+
         <section className="panel">
           <h3 className="eyebrow">为什么记得住</h3>
           <ul className="feature-list">

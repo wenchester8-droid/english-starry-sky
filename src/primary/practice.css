@@ -1,0 +1,357 @@
+@import "../styles/practice-palette.css";
+.primary-practice {
+  .pt-card .option:hover:not(:disabled) {
+    transform: none;
+  }
+  .pt-card .options {
+    margin: 0;
+    grid-template-columns: 1fr;
+  }
+  .pt-card .pictures {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .pictures .option {
+    flex-direction: column;
+    align-items: center;
+    padding: 12px 4px;
+  }
+  .pictures .option span {
+    font-size: 42px;
+    flex: 0;
+  }
+  .option.selected {
+    border-color: var(--ink);
+    background: var(--paper-2);
+  }
+  .pt-card .btn {
+    justify-self: start;
+  }
+  .pt-card .forward {
+    justify-self: stretch;
+  }
+  .pt-card h2 {
+    font: 700 24px/1.4 var(--serif-zh);
+  }
+  details {
+    padding: 14px 0;
+    border-top: 1px solid var(--line);
+  }
+  summary {
+    cursor: pointer;
+  }
+  details p {
+    margin: 8px 0;
+    white-space: pre-line;
+  }
+  .review {
+    padding: 16px;
+    background: var(--card-2);
+    border-radius: 14px;
+    line-height: 1.7;
+  }
+  .review small {
+    display: block;
+    color: var(--ink-3);
+  }
+  &.practice .mode-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  @media (max-width: 480px) {
+    .mode-cards .mode-card {
+      padding: 12px 6px;
+      justify-items: center;
+    }
+    .mode-cards {
+      gap: 6px;
+    }
+    &.practice .panel {
+      padding: 18px;
+    }
+    &.practice .display {
+      font-size: 30px;
+    }
+    &.practice .page-head {
+      margin-bottom: 18px;
+    }
+    &.practice .mode-card b {
+      font-size: 14px;
+    }
+  }
+
+  &.practice .mode-cards small {
+    display: block;
+    color: var(--ink-2);
+    font-size: 12px;
+  }
+  .pt-card .pictures {
+    gap: 8px;
+  }
+  .pictures .option {
+    padding: 6px;
+    gap: 6px;
+    position: relative;
+    border-radius: 16px;
+  }
+  .pictures .option img {
+    width: 100%;
+    border-radius: 11px;
+  }
+  .pictures .option svg {
+    position: absolute;
+    right: 4px;
+    top: 6px;
+  }
+  .pictures .option.is-dim:after {
+    display: none;
+  }
+  .pt-card .option.selected {
+    background: var(--sky-soft);
+    border-color: var(--sky);
+  }
+  .pt-card .option.selected kbd {
+    background: var(--ink);
+    color: white;
+  }
+  .pt-card .listen {
+    justify-self: stretch;
+  }
+  .pt-card .listen:disabled {
+    opacity: 1;
+    background: var(--sky);
+    color: white;
+  }
+  .controls {
+    display: flex;
+    gap: 10px;
+  }
+  .controls .forward {
+    flex: 1;
+  }
+  .hint {
+    color: var(--terra-ink);
+    font-size: 15px;
+    margin: 0;
+  }
+  .hint:empty {
+    display: none;
+  }
+  .reading {
+    padding: 16px 18px;
+    border-radius: 14px;
+    background: var(--paper);
+    border-left: 4px solid var(--ochre);
+    white-space: pre-line;
+    font: 500 21px/1.55 var(--serif);
+  }
+  .claim {
+    font-size: 19px;
+  }
+  .claim small {
+    display: block;
+    color: var(--terra-ink);
+    margin-bottom: 5px;
+  }
+  .pt-card .option.speaking {
+    outline: 3px solid var(--ochre);
+  }
+  @media (max-width: 520px) {
+    .pt-card.panel {
+      padding: 17px;
+      gap: 14px;
+    }
+    .pt-card h2 {
+      font-size: 21px;
+    }
+    &.pt-quiz .btn {
+      padding-left: 13px;
+      padding-right: 13px;
+    }
+    &.pt-quiz .controls .btn {
+      font-size: 16px;
+    }
+    &.practice .mode-cards small {
+      font-size: 11px;
+      letter-spacing: 0;
+    }
+    &.practice .mode-cards .mode-card {
+      padding-inline: 3px;
+    }
+  }
+  .scope-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 20px 0 10px;
+  }
+  .scope-head .eyebrow {
+    margin: 0;
+  }
+  .scope-head small {
+    color: var(--ink-2);
+  }
+  .scope-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+    margin: 10px 0;
+  }
+  .scope-grid button {
+    background: var(--card-2);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--tile);
+    padding: 8px 2px;
+    font-size: 14px;
+    font-weight: 650;
+    color: var(--ink);
+  }
+  .scope-grid small {
+    display: block;
+    font-size: 12px;
+    color: var(--ink-2);
+    font-weight: 400;
+  }
+  .scope-grid [aria-pressed="true"] {
+    background: var(--pick);
+    border-color: transparent;
+    color: var(--on-pick);
+    small { color: inherit; }
+  }
+  .scope-grid [aria-pressed="true"] b:before {
+    content: "✓ ";
+    font-size: 12px;
+  }
+  .scope-head + div button,
+  .scope-size button {
+    min-height: 40px;
+  }
+  &.practice .practice-grid .muted {
+    font-size: 14px;
+  }
+  &.practice .segmented button {
+    white-space: nowrap;
+  }
+  .scope-all {
+    margin: 12px 0;
+    font-size: 14px;
+    color: var(--sage-ink);
+  }
+  @media (max-width: 520px) {
+    &.practice .page-head .lede {
+      display: none;
+    }
+    &.practice .page-head {
+      margin-bottom: 12px;
+    }
+    &.practice.page {
+      padding-top: 14px;
+    }
+    &.practice .scope-grid small {
+      font-size: 11px;
+    }
+    &.practice .segmented button {
+      padding-inline: 4px;
+    }
+    .practice-grid .btn-xl {
+      margin-top: 12px;
+    }
+    &.practice .panel {
+      padding: 14px;
+    }
+  }
+  .pt-card h2 {
+    overflow-wrap: anywhere;
+  }
+  .pt-card .option span {
+    overflow-wrap: anywhere;
+  }
+  .task-grid {
+    font: 500 clamp(14px, 3.7vw, 18px)/1.4 var(--sans);
+    border-collapse: collapse;
+    table-layout: fixed;
+    width: 100%;
+    text-align: left;
+  }
+  .task-grid caption {
+    text-align: left;
+    font-size: 15px;
+    color: var(--ink-2);
+    margin-bottom: 8px;
+  }
+  .task-grid th,
+  .task-grid td {
+    overflow-wrap: anywhere;
+    padding: 9px 6px;
+    border: 1px solid var(--line-strong);
+  }
+  .task-grid th {
+    background: var(--sage-soft);
+  }
+  .task-grid tr:nth-child(odd) td {
+    background: var(--card-2);
+  }
+  .pt-card,
+  .pt-card .options,
+  .pt-card .options li,
+  .pt-card .option {
+    min-width: 0;
+  }
+  .pt-card .option {
+    white-space: normal;
+    text-align: left;
+  }
+  @media (max-width: 400px) {
+    .pt-card .option span,
+    .pt-card .pt-stem {
+      font-size: 18px;
+    }
+    .practice-grid .btn-xl {
+      margin-top: 8px;
+    }
+  }
+  .segmented + .segmented,
+  .resume {
+    margin-block: 12px;
+  }
+  .pt-quiz-top .learn-progress {
+    flex: 1;
+  }
+  .mode-card b {
+    white-space: nowrap;
+  }
+  .pictures .option {
+    height: 100%;
+  }
+  .practice-grid > * {
+    min-width: 0;
+  }
+}
+
+/* 保留完整单元标题，短屏优先显示练习选择和开始按钮。 */
+@media (max-width: 759px) {
+  .primary-practice.practice {
+    .page-head .eyebrow, .practice-grid > .panel:first-child > .eyebrow { display:none; }
+    .page-head .display { margin:0; font-size:22px; }
+    .page-head { margin-bottom:8px; }
+    .practice-grid > .panel:first-child { padding:12px; display:flex; flex-direction:column; }
+    .mode-cards .mode-card { padding:7px 2px; gap:3px; }
+    .scope-head { margin:9px 0 5px; }
+    .scope-grid { margin:7px 0; gap:6px; }
+    .scope-grid button { padding:5px 1px; }
+    .practice-grid > .panel:first-child .muted { order:1; font-size:12px; margin:6px 0 0; }
+    .practice-grid > .panel:first-child .btn-xl { margin-top:8px; height:46px; padding-inline:4px; font-size:15px; }
+  }
+  .primary-practice.pt-quiz .controls .forward { white-space:normal; height:auto; min-height:48px; padding:8px; }
+}
+@media (max-width:759px) and (max-height:680px) {
+  .primary-practice.practice.page {
+    padding-top:5px;
+    .mode-cards .mode-card { min-height:42px; align-content:center; }
+    .mode-cards .mode-card :is(svg,small) { display:none; }
+    .practice-grid > .panel:first-child { padding:8px; }
+    .scope-head { margin:4px 0; }
+    .scope-grid small { line-height:1.25; }
+    .scope-grid button { padding-block:4px; }
+    .scope-grid { margin:5px 0; gap:4px; }
+    .segmented button { padding-block:4px; min-height:36px; }
+  }
+}

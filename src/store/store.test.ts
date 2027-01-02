@@ -23,9 +23,12 @@ test("keeps valid progress and drops malformed records", () => {
 
 test("rejects other versions and unknown settings", () => {
   assert.deepEqual(sanitizeProgress({ version: 1, cards: { ok: card } }, "x").cards, {});
-  const s = sanitizeSettings({ accent: "fr", dailyNew: 1e9, theme: "dark", retention: 0.5 });
+  const s = sanitizeSettings({ accent: "fr", dailyNew: 1e9, theme: "dark", retention: 0.5, glass: "ultra" });
   assert.equal(s.accent, "uk");
   assert.equal(s.dailyNew, 10);
   assert.equal(s.theme, "dark");
   assert.equal(s.retention, 0.9);
+  assert.equal(s.glass, "balanced");
+  assert.equal(sanitizeSettings({ glass: "clear" }).glass, "clear");
+  assert.equal(sanitizeSettings({ glass: "solid" }).glass, "solid");
 });

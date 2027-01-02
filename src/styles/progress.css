@@ -1,0 +1,205 @@
+@property --seen { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --done { syntax: "<number>"; inherits: false; initial-value: 0; }
+
+:root {
+  --progress-ease: cubic-bezier(.22,.7,.28,1);
+  --trail: linear-gradient(115deg, transparent 25%, #fff3 25% 45%, transparent 45% 68%, #fff3 68% 88%,transparent 88%);
+  --traveller: var(--emblem, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 20 11 30 12 23 19 25 29 16 24 7 29 9 19 2 12 12 11Z' fill='%23ffcc56' stroke='%2388531c' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E")) center/contain no-repeat;
+}
+:root:is([data-skin=agent],[data-skin=fantasy],[data-skin=genshin]) {
+  --traveller: var(--tool-art) right center/500% 100% no-repeat;
+}
+:root[data-skin=delta] { --traveller: var(--tool-art) 25% center/500% 100% no-repeat; }
+:root:is([data-skin=pixel],[data-skin=delta]) {
+  --progress-ease: steps(8,end);
+  --trail: repeating-linear-gradient(var(--cut,90deg), transparent 0 10px, #08273466 10px 12px);
+}
+:root[data-skin=delta] { --cut: 110deg; }
+:root:is([data-skin=ocean],[data-skin=frozen]) {
+  --trail: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 12'%3E%3Cpath fill='%23ffffff70' d='M0 6Q12 -3 24 6T48 6V12H0Z'/%3E%3C/svg%3E");
+}
+:root:is([data-skin=sakura],[data-skin=cafe],[data-skin=mixue]) {
+  --trail: radial-gradient(ellipse 3px 2px at 6px 34%,#fff8 90%,transparent),radial-gradient(circle 2px at 16px 72%,#fff9 90%,transparent);
+}
+
+/* The marker follows the same edge as the fill, including during a transition. */
+.progress-rail:is(.study-progress-rail,.learn-progress,.pt-progress,.reading-rail,.unit-progress-rail) {
+  position: relative;
+  overflow: visible;
+  border-radius: 99px;
+  height: 10px;
+  background: var(--line-strong);
+  background: color-mix(in srgb,currentColor 17%,transparent);
+  box-shadow: inset 0 1px 3px #16284922;
+  --marker: 20px;
+  --travel: 480ms;
+}
+.progress-rail.study-progress-rail {
+  height: 14px;
+  margin: 13px 17px 10px;
+  --marker: 28px;
+}
+.progress-rail:is(.pt-progress,.learn-progress) { margin-inline: 13px; }
+.progress-rail.pt-progress { height: 8px; --marker: 16px; }
+.progress-rail.reading-rail { width: auto; margin-inline: 10px; height: 8px; --marker: 14px; }
+.progress-rail::before {
+  content: "";
+  position: absolute;
+  inset: 0 12.5%;
+  background: radial-gradient(circle, currentColor 1.6px,transparent 2px) center/33.333% 100%;
+  opacity: .42;
+}
+.progress-rail[role] > span {
+  position: relative;
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(100deg,var(--sage),var(--terra));
+}
+.progress-rail.study-progress-rail > span {
+  background: linear-gradient(100deg,var(--terra),color-mix(in srgb,currentColor 72%,var(--terra)));
+}
+:root[data-skin=ocean] .progress-rail > span { background: linear-gradient(95deg,#397cff,#25d9ef 65%,#6effd9); }
+:root[data-skin=sakura] .progress-rail > span { background: linear-gradient(95deg,#9770dc,#f26aa3); }
+:root[data-skin=frozen] .progress-rail > span { background: linear-gradient(95deg,#3565df,#48cfec); }
+:root[data-skin=mixue] .progress-rail > span { background: linear-gradient(95deg,#ee3545,#ff8556); }
+:root:is([data-skin=delta],[data-skin=pixel]) .progress-rail > span {
+  background: linear-gradient(90deg,#0d9779,#46e9af);
+  border-radius: 2px;
+}
+.progress-rail .progress-detail {
+  display: block;
+  position: absolute;
+  inset: 0;
+  background: none;
+  border-radius: inherit;
+}
+.progress-detail::before, .mastery::before, .pb-track > span::before, .p-track .filled::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: var(--trail);
+  background-size: 48px 100%;
+  box-shadow: inset 0 2px #ffffff47,inset 0 -2px #132a5626;
+}
+.progress-rail .progress-detail > i {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translate(50%,-50%);
+  width: var(--marker);
+  height: var(--marker);
+  z-index: 2;
+  pointer-events: none;
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: 0 0 0 2px var(--card),0 0 0 3px var(--line-strong),0 3px 9px #09214a48;
+}
+.progress-rail .progress-detail > i::before {
+  content: "";
+  position: absolute;
+  inset: 4%;
+  background: var(--traveller);
+}
+:root[data-skin=ocean] .progress-rail:not([data-complete]) i::before { scale: -1 1; }
+.progress-rail:is(.reading-rail,.pt-progress):not([data-complete]) i::before {
+  inset: 17%;
+  background: var(--terra);
+  border-radius: 50%;
+}
+.progress-rail[data-complete] .progress-detail i::before {
+  inset: 0;
+  border-radius: inherit;
+  background: #09795e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12l4 4 8-9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain;
+  scale: 1;
+}
+.progress-rail.unit-progress-rail {
+  display: block;
+  height: 14px;
+  margin: 6px 15px;
+  --marker: 24px;
+}
+.unit-progress-rail .mastery {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: linear-gradient(100deg,#e68a1c,#ffda5a);
+  --travel: 720ms;
+}
+.unit-progress-rail .mastery i {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: #ffda5a;
+  transform: translate(50%,-50%);
+  box-shadow: 0 0 0 2px var(--card),0 2px 6px #5c330d55;
+}
+.unit-progress-rail .mastery i::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  background: #85430d;
+  clip-path: polygon(50% 0,64% 34%,100% 38%,72% 62%,81% 99%,50% 78%,19% 99%,28% 62%,0 38%,36% 34%);
+}
+.mastery-star { color: var(--ochre); }
+@media (max-width: 359px) { .unit-panel .unit-panel-stats div { padding-inline: 3px; } }
+:root:is([data-skin=delta],[data-skin=pixel]) .unit-progress-rail .mastery { border-radius: 2px; }
+/* 窄屏两段只差一两个词时，保留横向位置，上下错开标记。 */
+.unit-progress-rail[data-close] { margin-block: 14px; }
+.unit-progress-rail[data-close] .progress-detail > i { top: calc(50% + 12px); }
+.unit-progress-rail[data-close] .mastery i { top: calc(50% - 15px); }
+.pb-track > span, .p-track .filled { position: relative; }
+.pb-scrub:active .pb-track > span::before { visibility: hidden; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .progress-rail[role] > span, .progress-rail > .mastery {
+    transition: width var(--travel,480ms) var(--progress-ease);
+  }
+  @starting-style {
+    .progress-rail[role] > span, .progress-rail > .mastery { width: 0 !important; }
+  }
+  .progress-detail::before, .mastery::before, .pb-track > span::before {
+    animation: trail-flow 1.5s ease-out;
+  }
+  .unit-progress-rail .mastery i::before { animation: arrive .55s .72s both; }
+  .progress-rail:not([aria-valuenow="0"]) .progress-detail > i::before { animation: arrive .55s var(--travel) both; }
+  .progress-rail:not([aria-valuenow="0"]) .progress-detail i::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+    opacity: 0;
+    animation: ripple .54s var(--travel);
+  }
+  .p-track .filled::before, .p-track .filled::after {
+    transform-origin: left;
+    animation: progress-enter 420ms var(--progress-ease);
+  }
+  .ring-arc { transition: stroke-dashoffset 700ms var(--progress-ease); animation: progress-arc 800ms var(--progress-ease); }
+  .route .station {
+    transition: transform .35s var(--spring), --seen .5s var(--progress-ease), --done .5s var(--progress-ease);
+    animation: progress-station 720ms var(--progress-ease);
+  }
+}
+@keyframes trail-flow { to { background-position: 48px 0; } }
+@keyframes arrive { 45% { transform: translateY(-24%) rotate(10deg); } 75% { transform: translateY(4%) rotate(-6deg); } }
+@keyframes ripple { from { transform: scale(.7); opacity: .65; } to { transform: scale(1.85); opacity: 0; } }
+@keyframes progress-enter { from { transform: scaleX(0); } }
+@keyframes progress-arc { from { stroke-dashoffset: var(--circumference); } }
+@keyframes progress-station { from { --seen: 0; --done: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .feedback .btn.is-counting::after { display: none; }
+}
+
+@media (forced-colors: active) {
+  .progress-rail[role] { outline: 1px solid CanvasText; }
+  .progress-rail[role] > span { forced-color-adjust: none; background: Highlight; }
+  .progress-rail .progress-detail > i, .unit-progress-rail .mastery i { display: none; }
+  .unit-progress-rail .mastery { forced-color-adjust: none; background: CanvasText; }
+}

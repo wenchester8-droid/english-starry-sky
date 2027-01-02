@@ -153,6 +153,21 @@ export function Me({ privateAvailable }: { privateAvailable: boolean }) {
               ))}
             </div>
           </Field>
+          <Field label="界面质感" hint="柔和为默认档位；长时间看题可切到清晰护眼。">
+            <div className="segmented">
+              {(
+                [
+                  ["clear", "清透"],
+                  ["balanced", "柔和"],
+                  ["solid", "清晰护眼"],
+                ] as const
+              ).map(([k, l]) => (
+                <button key={k} type="button" aria-pressed={settings.glass === k} className={settings.glass === k ? "is-on" : ""} onClick={() => set({ glass: k })}>
+                  {l}
+                </button>
+              ))}
+            </div>
+          </Field>
           <Toggle label="自动播放发音" on={settings.autoplay} set={(v) => set({ autoplay: v })} />
           <Toggle label="界面音效" on={settings.sfx} set={(v) => set({ sfx: v })} />
           <Toggle label="开屏动画（每天一次）" on={settings.splash} set={(v) => set({ splash: v })} />

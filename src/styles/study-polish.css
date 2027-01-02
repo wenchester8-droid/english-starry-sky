@@ -31,10 +31,9 @@
 .study-progress-caption { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12px; color: inherit; }
 .study-progress-caption span { opacity: .87; }
 .study-progress-caption strong { font-weight: 700; font-variant-numeric: tabular-nums; }
-.study-progress-rail { margin-top: 7px; height: 5px; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, currentColor 28%, transparent); }
+.study-progress-rail { display: block; margin-top: 7px; height: 7px; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, currentColor 28%, transparent); }
 .study-progress-rail > span {
-  display: block; height: 100%; border-radius: inherit; transform-origin: left center; background: currentColor;
-  transition: transform 230ms cubic-bezier(.2,.75,.25,1);
+  display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, currentColor, color-mix(in srgb, currentColor 55%, var(--terra)));
 }
 .journey .study-progress-caption { color: inherit; }
 .study-verdict-row { display: inline-flex; align-items: center; gap: 5px; vertical-align: middle; }
@@ -53,6 +52,6 @@
 .study-completion-title { display: flex; align-items: center; justify-content: center; gap: 7px; flex-wrap: wrap; }
 .learn .feedback { animation-duration: 220ms; }
 @media (prefers-reduced-motion: reduce) {
-  .study-segment-thumb, .study-segmented button, .study-progress-rail > span { transition: none; }
+  .study-segment-thumb, .study-segmented button { transition: none; }
   .study-answer-path, .study-achievement-mark.is-celebrating .study-achievement-star, .study-achievement-mark.is-celebrating .study-achievement-rays { animation: none; }
 }

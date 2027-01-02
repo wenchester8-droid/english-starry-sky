@@ -1,3 +1,4 @@
+import { PRIMARY_SKINS } from "../../store/gameState";
 import { ArrowUpRight, Heart } from "lucide-react";
 import { REPO_URL, SOURCE_URL } from "../../config";
 import { AMBIENCE } from "../../lib/ambience";
@@ -24,7 +25,7 @@ export function PrimaryAbout() {
             <span className="nowrap">记词也听读。</span>
           </h1>
           <p className="lede">
-            小学站收录人教版小学《英语》（吴欣主编）{ready.length} 册课本（{readyNames}）和 {totalWords.toLocaleString()} 个课本单词。可以在「今日」按单元定好每天的新词目标并自动安排复习，在「单词」里看高清绘本插画、点词听读、逛词汇星图和跨册搜词；翻开「课本」即可点原图听朗读、看配套动画，还能玩听音找图、角色扮演、跟着读、盖住背 4 种互动练习，另有「陪学」清单方便家长带读。
+            小学站收录人教版小学《英语》（吴欣主编）{ready.length} 册课本（{readyNames}）和 {totalWords.toLocaleString()} 个课本单词。可以在「今日」按单元定好每天的新词目标并自动安排复习，在「单词」里看高清绘本插画、点词听读、逛词汇星图和跨册搜词；翻开「课本」即可点原图听朗读、看配套动画。在「练习」里可以选单元、多选或练全册。
           </p>
           <p className="lede">
             小学和初中共用一个账号。用昵称和密码登录，背词进度、翻到的页码、点读记录和小星星自动保存到云端，换手机也能接着学，升入初中随时切到初中站。
@@ -45,7 +46,7 @@ export function PrimaryAbout() {
               </dd>
             </div>
             <div>
-              <dt>课本小游戏</dt>
+              <dt>课本任务</dt>
               <dd>
                 4<small>种</small>
               </dd>
@@ -55,6 +56,21 @@ export function PrimaryAbout() {
       </header>
 
       <div className="about-grid">
+        <section className="panel">
+          <h3 className="eyebrow">本次更新</h3>
+          <ul className="feature-list">
+            <li>
+              <b>认准单元名称。</b>在「练习」里看完整的单元编号和中文名称，可以选一个单元、跨单元多选或练全册。
+            </li>
+            <li>
+              <b>选好题型再出发。</b>同步练逐题看解析，专项练可选听力、词句、交际或阅读，综合小测交卷后看分数。做完可以再练原题，也可以只订正错题。
+            </li>
+            <li>
+              <b>换个主题练英语。</b>点右上角的「切换皮肤」按钮，{PRIMARY_SKINS.length} 套皮肤都能直接用，不用碎片。「今日」大图会飘雪、落花或冒气泡，练习按钮和完成提示也会随皮肤变化。
+            </li>
+          </ul>
+        </section>
+
         <section className="panel">
           <h3 className="eyebrow">今日与单词 · 为什么记得住</h3>
           <ul className="feature-list">
@@ -92,16 +108,16 @@ export function PrimaryAbout() {
         </section>
 
         <section className="panel">
-          <h3 className="eyebrow">玩一玩、陪学与常用功能</h3>
+          <h3 className="eyebrow">练习与常用功能</h3>
           <ul className="feature-list">
             <li>
-              <b>四种课本小游戏。</b>听音找图、角色扮演、跟着读（支持本机录音回放对比）、盖住背，帮孩子从听懂走到顺口背出来。
+              <b>四种课本任务。</b>听音找图、角色扮演、跟着读（支持本机录音回放对比）、盖住背，帮孩子从听懂走到顺口背出来。
             </li>
             <li>
-              <b>星星与海岛挑战地图。</b>每天点读、做游戏点亮今日小星星，右上角奖杯进入海岛挑战地图，每个单元任选 3 项任务完成即可解锁单元贴纸。
+              <b>星星与海岛挑战地图。</b>每天点读、完成任务点亮今日小星星，右上角奖杯进入海岛挑战地图，每个单元任选 3 项任务完成即可解锁单元贴纸。
             </li>
             <li>
-              <b>家长陪学与切换学段。</b>进入「陪学」按 2 分钟小任务带孩子练，点词句直接跳回对应课本页；点左上角册名可切换小学各册，或选「进入初中站」。
+              <b>切换教材。</b>点左上角册名可切换小学各册，在「我的」中可以进入初中站。
             </li>
             <li>
               <b>专注环境音乐。</b>点右上角声波图标可播放背景音乐，小学站全部 {AMBIENCE.length} 首环境音乐均已解锁，朗读时自动压低音量。

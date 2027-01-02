@@ -1,3 +1,4 @@
+import { ProgressRail } from "../ui/ProgressRail";
 import { useScopedStore as useStore, useLearningScope } from "../ui/LearningScope";
 import { skinFor } from "../store/gameState";
 import { ArrowRight, Check, Lightbulb, RotateCcw, Share2, Volume2, X } from "lucide-react";
@@ -94,9 +95,7 @@ function Runner({ session }: { session: ActiveSession }) {
         <button className="icon-btn" onClick={exit} aria-label="暂停并返回">
           <X size={22} />
         </button>
-        <div className="learn-progress" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={session.index}>
-          <span style={{ width: `${(session.index / total) * 100}%` }} />
-        </div>
+        <ProgressRail className="learn-progress" label="本轮进度" value={session.index} total={total} />
         <span className="learn-count">
           {session.index + 1}
           <small>/{total}</small>

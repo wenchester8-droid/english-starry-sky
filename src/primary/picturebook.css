@@ -65,7 +65,6 @@
 .pb-app .pb-plane { filter: hue-rotate(52deg) saturate(.85); }
 .pb-app .amb-pop { max-height: calc(100dvh - var(--top) - 20px); overflow-y: auto; }
 .pb-app .pb-dock { background: #fffcf6f5; box-shadow: 0 6px 20px #19253e1c; }
-.pb-app .pb-dock-btn.is-play, .pb-app .pb-dock-btn.is-play:hover { background: #213655; color: white; }
 .pb-app .tabbar a.is-on, .pb-app .tabbar a.is-on svg { color: #cb4e1e; }
 
 .pb-app .pb-nav-arrow { color: #203957; }
@@ -80,7 +79,7 @@
   .pb-app .topbar-brand .book-switch { margin: 0; }
 }
 
-/* ---------- 标签切换动效（对齐初中版 View Transition + page-in + 图标微动画） ---------- */
+/* ---------- 标签切换动效（轻量无残影切换 + 图标微动画） ---------- */
 .pb-app .topnav a {
   isolation: isolate;
 }
@@ -98,14 +97,6 @@
   border-radius: 999px;
   background: var(--paper-2);
 }
-@media (min-width: 760px) {
-  .pb-nav-pill { view-transition-name: pb-nav-pill; }
-}
-::view-transition-group(pb-nav-pill) {
-  animation-duration: 0.36s;
-  animation-timing-function: cubic-bezier(0.34, 1.35, 0.5, 1);
-  mix-blend-mode: multiply;
-}
 .pb-app .tabbar a {
   isolation: isolate;
 }
@@ -120,17 +111,9 @@
   border-radius: 14px;
   background: rgba(203, 78, 30, 0.09);
 }
-@media (max-width: 759px) {
-  .pb-tab-pill { view-transition-name: pb-tab-pill; }
-}
-::view-transition-group(pb-tab-pill) {
-  animation-duration: 0.34s;
-  animation-timing-function: cubic-bezier(0.34, 1.35, 0.5, 1);
-  mix-blend-mode: multiply;
-}
 .pb-app .pb-subpage > *,
 .pb-app .pb-stage {
-  animation: page-in 0.42s var(--ease) both;
+  animation: page-in 0.14s var(--ease) both;
 }
 .pb-app .tabbar a.is-on .tab-ico-parent {
   transform-origin: 50% 60%;
@@ -142,17 +125,10 @@
   80% { transform: scale(1.03) rotate(-3deg); }
 }
 
-/* ---------- 底部工具栏与玩法图标微动效 ---------- */
+/* ---------- 底部工具栏图标微动效 ---------- */
 .pb-dock-btn svg,
-.pb-play-item svg,
 .pb-app .topbar-tools .icon-btn svg {
   transition: transform 0.28s var(--spring);
-}
-.pb-play-pop {
-  animation: sheet-pop 0.22s var(--ease) both;
-}
-.pb-play-item {
-  transition: transform 0.22s var(--spring), box-shadow 0.18s ease, background-color 0.18s ease;
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
@@ -195,28 +171,6 @@
   .pb-dock-btn.pb-ico-expand:not(:disabled):hover svg {
     animation: pb-expand-pop 0.56s var(--spring);
   }
-  /* 玩一玩游戏手柄：俏皮跳起摇一摇 */
-  .pb-dock-btn.pb-ico-game:not(:disabled):hover svg {
-    transform-origin: 50% 70%;
-    animation: pb-game-wiggle 0.68s var(--spring);
-  }
-  /* 玩一玩弹窗里的 4 个玩法卡片 */
-  .pb-play-item:hover {
-    transform: translateY(-2px);
-  }
-  .pb-play-item.pb-play-find:hover svg {
-    animation: pb-game-wiggle 0.65s var(--spring);
-  }
-  .pb-play-item.pb-play-role:hover svg {
-    animation: tab-cheer 0.75s var(--spring);
-  }
-  .pb-play-item.pb-play-shadow:hover svg {
-    transform-origin: 50% 85%;
-    animation: tab-hop 0.6s var(--spring);
-  }
-  .pb-play-item.pb-play-eraser:hover svg {
-    animation: pb-eraser-rub 0.65s ease-in-out;
-  }
 }
 
 /* 触屏或点击切换开关态时，也播一次轻动效反馈 */
@@ -231,9 +185,6 @@
   }
   .pb-dock-btn.pb-ico-zoom[aria-pressed="true"] svg {
     animation: pb-zoom-peek 0.58s var(--spring);
-  }
-  .pb-dock-btn.pb-ico-game[aria-expanded="true"] svg {
-    animation: pb-icon-pop 0.48s var(--spring);
   }
 }
 
@@ -263,16 +214,6 @@
 @keyframes pb-expand-pop {
   40% { transform: scale(1.22); }
   75% { transform: scale(0.94); }
-}
-@keyframes pb-game-wiggle {
-  22% { transform: translateY(-3px) rotate(-14deg) scale(1.12); }
-  50% { transform: translateY(-3px) rotate(13deg) scale(1.12); }
-  76% { transform: translateY(-1px) rotate(-5deg) scale(1.04); }
-}
-@keyframes pb-eraser-rub {
-  22% { transform: translateX(-3px) rotate(-12deg); }
-  50% { transform: translateX(3px) rotate(8deg); }
-  76% { transform: translateX(-2px) rotate(-6deg); }
 }
 
 /* Only visible while a textbook image or read-mode playback is unavailable. */

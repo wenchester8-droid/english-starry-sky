@@ -18,6 +18,7 @@ export function Ring({ value, size = 120, stroke = 9, children, tone = "terra" }
           strokeDashoffset={c * (1 - v)}
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
           className="ring-arc"
+          style={{ "--circumference": c } as React.CSSProperties}
         />
       </svg>
       <div className="ring-body">{children}</div>

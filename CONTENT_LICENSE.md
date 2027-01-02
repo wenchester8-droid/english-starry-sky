@@ -10,7 +10,7 @@
 
 以下内容以 [知识共享 署名-非商业性使用 4.0 国际许可协议（CC BY-NC 4.0）](https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hans) 提供：
 
-- 老师制作的插画（初中 `public/atlas/**/img/`、`thumb/` 中不来自词光的部分，以及小学 980 个单词的高清绘本插画与数词卡片 `public/art-review/`）、海岛挑战地图配图（`public/quest/`）、登录页轮播与首页/关于页插画（`public/brand/hero-carousel-*.webp` 等）、十二套主题皮肤配图（`public/brand/skins/`、`public/brand/previews/` 与主题封面图）、徽章图案；
+- 老师制作的插画（初中 `public/atlas/**/img/`、`thumb/` 中不来自词光的部分，以及小学 980 个单词的高清绘本插画与数词卡片 `public/art-review/`）、海岛挑战地图配图（`public/quest/`）、登录页轮播与首页/关于页插画（`public/brand/hero-carousel-*.webp` 等）、原创主题皮肤配图（第三方素材除外）（`public/brand/skins/`、`public/brand/previews/` 与主题封面图）、徽章图案；
 - 用代码画的补位图、册数封面以外的图标和标志（`public/brand/mark.svg`）；
 - 例句的挑选、改编和自己写的「拓展」句，以及所有中文翻译（`scripts/examples*.json`、`src/primary/study/word-examples.json`、小学拓展例句朗读 `public/audio/primary-examples/`、课文点读译文）；
 - 考点讲解和练习题（`public/data/*-points.json`、`pipeline/points/`）；
@@ -38,6 +38,8 @@
 真题提示（`public/data/*-exams.json`）和真题阅读馆（`public/data/reading.json`、`public/reading/`）里的试题原文，来自河南省中考真题、河南各地模拟卷和部分学校考卷，版权归原作者和出题单位所有。经试题网站同意用于非营利教学，**禁止任何商业用途**。
 
 ## 6. 其他第三方素材
+
+`public/brand/frozen.webp` 为 [迪士尼电影官网《冰雪奇缘》剧照](https://lumiere-a.akamaihd.net/v1/images/g_frozen_08_18373_1bed4a52.jpeg) 的 WebP 转存版，© Disney。公开使用授权尚未核实。 该剧照及其预览图不适用项目原创内容许可。
 
 - 补位图中的表情图标：[Google Noto Emoji](https://github.com/googlefonts/noto-emoji)，Apache License 2.0。
 - 部分环境音乐：来自 [Pixabay](https://pixabay.com/)，按 Pixabay Content License 使用；其余由 `scripts/make_ambience.py` 程序合成。

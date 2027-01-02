@@ -10,11 +10,24 @@
 import json, os, re, shutil
 
 from reading_common import HERE, ROOT, TIERS, book_words, lemmas, tokens
+from validate_reading import validate_article
 
 WEB = os.path.join(ROOT, "web", "public")
 OUT = os.path.join(WEB, "data", "reading.json")
 IMG_SRC = os.path.join(HERE, "build", "reading_img")
 IMG_OUT = os.path.join(WEB, "reading")
+
+PUA_BULLET = re.compile(r"[\uf06c\uf075\uf0a7\uf0b2\uf0b7\uf0d8\uf0fc]")
+PUA_OTHER = re.compile(r"[\ue000-\uf8ff]")
+TRAIL_CN = re.compile(r"\s*(?:根据材料内容选择最佳答案[：:。]?|阅读下面[^。]*[。:：]?|请你)\s*$")
+
+
+def clean_body_line(line):
+    line = re.sub(r"^\s*[（(]\s*\d+\s*分\s*[)）]\s*", "", line)
+    line = PUA_BULLET.sub("• ", line)
+    line = PUA_OTHER.sub("", line)
+    line = TRAIL_CN.sub("", line)
+    return line.strip()
 
 # 词光里没有、文章里又常见的词
 EXTRA_ZH = {
@@ -111,25 +124,31 @@ def short_src(title, kind, year=None):
 
 def main():
     papers = json.load(open(os.path.join(HERE, "build", "papers_reading.json")))
+    # 合并从试题网站新抓取的近两月真题（若存在）
+    recent_path = os.path.join(HERE, "build", "recent_papers_reading.json")
+    if os.path.exists(recent_path):
+        papers.extend(json.load(open(recent_path)))
     answers = json.load(open(os.path.join(HERE, "build", "ai_answers.json")))
-    # 解析：{文章 id: {题号或空格号: {ev: 原文依据（必须逐字在正文里）, why: 为什么}}}，答错才在网页里显示
+    # 解析：{文章 id: {题号或空格号: {ev: 原文依据（必须逐字在正文里）, why: 为什么}}}
     expl = json.load(open(os.path.join(HERE, "build", "explanations.json")))
     bad_ev = []
+    rejected = []
     out, used, dropped = [], set(), 0
     for p in papers:
         official = p["answered"] and p["kind"] == "中考真题"
         ai = answers.get(p["id"])
         if not official and not (ai and ai.get("reviewed")):
             continue
+        local_used = set()
         qs = []
         for q in p["questions"]:
-            opts = [[k, fix_img(v, used)] for k, v in sorted(q["options"].items())]
+            opts = [[k, fix_img(v, local_used)] for k, v in sorted(q["options"].items())]
             if q["no"]:
                 a = q.get("answer") if official else ai["ans"].get(str(q["no"]))
                 if not a:
                     dropped += 1  # 扫描件里图表没拆出来的题，无法作答，不上线
                     continue
-                qs.append({"n": q["no"], "stem": fix_img(q["stem"], used), "opts": opts, "ans": a})
+                qs.append({"n": q["no"], "stem": fix_img(q["stem"], local_used), "opts": opts, "ans": a})
             else:
                 src = q.get("answers") if official else {str(n): ai["ans"].get(str(n)) for n in q["blanks"]}
                 ans = {str(k): v for k, v in (src or {}).items() if v}
@@ -139,9 +158,14 @@ def main():
                 qs.append({"six": True, "blanks": q["blanks"], "opts": opts, "ans": ans})
         if not qs:
             continue
+        # 去掉卷面上的「（10分）」、题目说明残句、私有区乱码符号与来源标注
+        lines = [clean_body_line(l) for l in p["body"]]
+        lines = [l for l in lines if l and not re.match(r"^素材改编自", l)]
+        lines = [l for l in lines if re.search(r"[A-Za-z]|_{3,}|[（(]\s*\d{1,2}\s*[)）]|^[\s•●·▲★☆◆■]*\d{1,2}\s*$", l) or "[图:" in l]
+        body = [fix_img(l, local_used) for l in lines]
         ex = expl.get(p["id"], {})
         if ex:
-            text = "\n".join(p["body"])
+            text = "\n".join(body)
             for k, e in ex.items():
                 if e.get("ev") and e["ev"] not in text:
                     bad_ev.append(f"{p['id']} 第{k}题")
@@ -150,16 +174,12 @@ def main():
                     q["ex"] = {str(b): ex[str(b)] for b in q["blanks"] if str(b) in ex}
                 elif str(q["n"]) in ex:
                     q["ex"] = ex[str(q["n"])]
-        # 去掉卷面上的「（10分）」、题目说明残句（没有英文、也没有图的行）
-        lines = [re.sub(r"^\s*[（(]\s*\d+\s*分\s*[)）]\s*", "", l) for l in p["body"]]
-        lines = [l for l in lines if re.search(r"[A-Za-z]|_{3,}|[（(]\s*\d{1,2}\s*[)）]|^[\s•●·▲★☆◆■]*\d{1,2}\s*$", l) or "[图:" in l]
-        body = [fix_img(l, used) for l in lines]
         plain = [re.sub(r"\[图:[^\]]*\]", " ", l) for l in lines]
         cand, total = candidates(plain)
         first = re.sub(r"\s+", " ", " ".join(plain)).strip()
         m = SENT_END.search(first, 20)
         title = first[: (m.end() if m and m.end() < 70 else 60)].strip()
-        out.append({
+        art = {
             "id": p["id"],
             "src": short_src(p["paper"], p["kind"], p["year"]),
             "kind": p["kind"],
@@ -170,7 +190,22 @@ def main():
             "qs": qs,
             "cand": cand,
             "ai": not official,
-        })
+        }
+        # 先把待用图片临时确保在 IMG_SRC 存在，再做严格数据校验（残篇、乱序、OCR乱码、缺解析/缺ev自动下架）
+        errs, _ = validate_article(art, public_dir=os.path.join(HERE, "build"), strict_ev=False)
+        # 图片路径是 reading/xxx，而 build 下是 reading_img/xxx，单独映射校验目录
+        errs_fixed = []
+        for e in errs:
+            if e.startswith("缺图:reading/"):
+                rel = e[len("缺图:reading/"):]
+                if os.path.exists(os.path.join(IMG_SRC, rel)) and os.path.getsize(os.path.join(IMG_SRC, rel)) >= 100:
+                    continue
+            errs_fixed.append(e)
+        if errs_fixed:
+            rejected.append((art["id"], art["src"], errs_fixed))
+            continue
+        used.update(local_used)
+        out.append(art)
     if os.path.isdir(IMG_OUT):
         shutil.rmtree(IMG_OUT)
     for rel in used:
@@ -182,6 +217,10 @@ def main():
     nz = sum(1 for a in out for c in a["cand"] if not c[1] and not c[2])
     nex = sum(1 for a in out for q in a["qs"] for _ in ([1] if not q.get("six") and q.get("ex") else (q.get("ex") or {}).keys() if q.get("six") else []))
     print(f"有解析的题 {nex} 道")
+    if rejected:
+        print(f"校验下架不合格文章 {len(rejected)} 篇：")
+        for rid, rsrc, rerrs in rejected:
+            print(f"  - {rid} | {rsrc} -> {'; '.join(rerrs)}")
     if bad_ev:
         print("原文依据在正文里找不到：", bad_ev)
     print(f"文章 {len(out)} 篇，题目 {sum(len(a['qs']) for a in out)} 组，去掉无法作答的 {dropped} 题，图片 {len(used)} 张，没中文的生词 {nz} 个")

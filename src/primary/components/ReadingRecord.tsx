@@ -1,3 +1,4 @@
+import { ProgressRail } from "../../ui/ProgressRail";
 import { pageStatus } from "../progress";
 import { pagePlayAllClips, primaryStreak, type PrimaryBook, type PrimaryProgress } from "../types";
 
@@ -46,7 +47,7 @@ export function ReadingRecord({ book, progress, today, pageId, onRead, onSticker
                 onClick={() => onRead(next.id)}>
                 <span>{name}</span>
                 <small>{started ? "学习中 · " : ""}{done} / {part.length} 页 ›</small>
-                <progress aria-label={name} value={done} max={part.length} />
+                <ProgressRail className="reading-rail" label={name} value={done} total={part.length} />
               </button>
             );
           })}

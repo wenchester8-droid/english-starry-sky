@@ -29,11 +29,12 @@ test("每款皮肤都有独立的选择页预览图", () => {
   }
 });
 
-test("小学冰雪主题有独立学习文案，不进入初中解锁存档", () => {
+test("冰雪奇缘与蜜雪冰城需解锁后才能在初中存档中使用", () => {
   for (const id of ["frozen", "mixue"]) {
     assert.equal(skinFor(id).id, id);
     const junior = sanitizeGame({ skin: id, skins: [id] });
-    assert.equal(junior.skin, "base");
-    assert.deepEqual(junior.skins, ["base"]);
+    assert.equal(sanitizeGame({ skin: id }).skin, "base");
+    assert.equal(junior.skin, id);
+    assert.deepEqual(junior.skins, ["base", id]);
   }
 });

@@ -17,6 +17,7 @@ import { Highlight, Pronounce } from "../ui/EntryView";
 import { Illustration } from "../ui/Illustration";
 import { Ring } from "../ui/Ring";
 import { StudyProgress } from "../ui/StudyPolish";
+import { JourneyWeather } from "../ui/JourneyWeather";
 import { UnitSheet } from "../ui/UnitPanel";
 
 const worlds: Record<string, { greeting: string; sub: string; title: string; start: string; resume: string; end: string; route: string }> = {
@@ -147,10 +148,11 @@ export function Today({ children }: { children?: React.ReactNode }) {
           alt=""
           fetchPriority="high"
         />
+        <JourneyWeather skin={progress.game.skin} />
         {delta && (
           <button className="delta-atlas" onClick={() => routeGo({ page: "atlas" })}>
             <img src={`${BRAND}/delta-dam.webp`} alt="" />
-            <span>单词图鉴 <ArrowRight size={16} /></span>
+            <span>{scope ? "单词" : "单词图鉴"} <ArrowRight size={16} /></span>
           </button>
         )}
         <div className="journey-body">
@@ -215,7 +217,7 @@ export function Today({ children }: { children?: React.ReactNode }) {
                   className={`teaser-${i}`}
                 />
               ))}
-              <span>今天会遇见它们</span>
+              <span>今日新词</span>
             </div>
           )}
           <div className="journey-actions">
@@ -370,7 +372,7 @@ function WordOfDay() {
   if (!pick) return null;
   return (
     <section
-      className="panel wotd"
+      className={/\S{9}/.test(pick.word) ? "panel wotd wotd-long" : "panel wotd"}
       onClick={() => open(pick.id)}
       role="button"
       tabIndex={0}

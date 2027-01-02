@@ -694,7 +694,7 @@ export function PrimaryApp({ sampleBook }: { sampleBook?: PrimaryBook }) {
               setStoredSession(null);
               changeWordStudy(s=>setWordGoal(s,bookId,u,n),true);
             }
-          }} onPage={openLearningPage}/></Today> : route==='words'?<AtlasPage route={atlasRoute}/>:<Learn/>}</Suspense>
+          }}/></Today> : route==='words'?<AtlasPage route={atlasRoute}/>:<Learn/>}</Suspense>
       </main> : route === "parent" ? (
         <main className="main" id="main">
           <Suspense fallback={<div className="boot"><span className="spinner"/></div>}>

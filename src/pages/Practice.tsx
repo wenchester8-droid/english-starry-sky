@@ -1,7 +1,7 @@
 import "../styles/practice.css";
 import { ProgressRail } from "../ui/ProgressRail";
 import { Check, Headphones, Languages, RotateCcw, Snail, Type, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { prefetch, useAtlas } from "../atlas/context";
 import { MEDIA, type Entry } from "../atlas/types";
 import { play, stopAudio } from "../lib/audio";
@@ -332,6 +332,12 @@ function MobileRound({
   const [seed] = useState(() => Date.now());
   const [results, setResults] = useState<boolean[]>([]);
   const shown = results.length > i;
+  const feedback = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (shown && window.matchMedia("(max-width: 759px)").matches) {
+      feedback.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
+    }
+  }, [shown]);
   const e = entries[i];
   const done = i >= entries.length;
   const answer = (x: Entry) => (mode === "word" ? x.w : x.ex[0].en);
@@ -519,7 +525,7 @@ function MobileRound({
             </button>
           </div>
         ) : (
-          <div className="paper-answer" role="status">
+          <div className="paper-answer" role="status" ref={feedback}>
             <strong>
               {results[i] ? (
                 <>
@@ -560,7 +566,7 @@ function MobileRound({
                 </p>
               </>
             )}
-            <button className="btn btn-primary btn-xl" onClick={advance}>
+            <button className="btn btn-primary btn-xl paper-next" onClick={advance}>
               {i === entries.length - 1 ? copy.summary : copy.next}
             </button>
           </div>

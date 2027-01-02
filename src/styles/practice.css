@@ -141,3 +141,27 @@
   .typing-done .summary-actions { align-items:center; margin-top:14px; }
   .typing-done .summary-actions .btn { padding-inline:12px; height:46px; }
 }
+
+@media (max-width: 759px) {
+  /* 页面入场动画的 transform 会让固定按钮随页面滚动。 */
+  .page.practice.paper { animation: none; }
+  .practice .paper-stage:has(.paper-answer) {
+    padding-bottom: 68px;
+    .paper-tip { display: none; }
+    .paper-cue .illo { width: 80px; }
+  }
+  .practice .paper-answer {
+    padding: 14px;
+    gap: 8px;
+    scroll-margin-block: calc(var(--top) + 8px) calc(var(--tab) + 76px);
+  }
+  .practice .paper-next {
+    position: fixed;
+    z-index: 20;
+    bottom: calc(var(--tab) + 10px);
+    left: var(--gutter);
+    right: var(--gutter);
+    height: 50px;
+    box-shadow: 0 0 0 5px var(--paper);
+  }
+}

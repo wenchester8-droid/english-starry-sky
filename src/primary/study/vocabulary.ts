@@ -1,5 +1,5 @@
 import wordMapJson from "./word-map.json";
-import { pageFindItems, pagePracticeLines, pageRoles, pagePlayAllClips, DAILY_TASKS, getDayRecord, type PlayMode, type PrimaryBook, type PrimaryClip, type PrimaryPage, type PrimaryProgress } from "../types";
+import { pageFindItems, pagePracticeLines, pageRoles, pagePlayAllClips, type PlayMode, type PrimaryBook, type PrimaryClip, type PrimaryPage, type PrimaryProgress } from "../types";
 import { DEFAULT_NEW_WORDS, dayWords, mastered, type WordStudy } from "./wordStudy";
 
 const WORD_MAP: Record<string, string[][]> = wordMapJson;
@@ -114,17 +114,4 @@ export function supportsTask(p: PrimaryPage, mode: PlayMode) {
   if (mode === "role") return pageRoles(p).length >= 2;
   if (mode === "read") return pagePlayAllClips(p).length > 0;
   return pagePracticeLines(p).length > 0;
-}
-
-export function readingTasks(book: PrimaryBook, progress: PrimaryProgress, today: string, currentPage?: string) {
-  const page = resumePage(book, progress, currentPage);
-  const record = getDayRecord(progress, today);
-  return DAILY_TASKS.map(task => {
-    const eligible = book.pages.filter(p => supportsTask(p, task.id));
-    const inUnit = eligible.filter(p => p.unitId === page?.unitId);
-    const available = inUnit.length ? inUnit : eligible;
-    const lastOfMode = (id: string) => progress.steps[book.id + ":" + id + ":" + task.id]?.at ?? 0;
-    const recent = available.filter(p => lastOfMode(p.id) > 0).sort((a, b) => lastOfMode(b.id) - lastOfMode(a.id))[0];
-    return { ...task, page: recent ?? available.find(p => p.id === page?.id) ?? available[0], done: !!record.bookTasks?.includes(book.id + ":" + task.id) };
-  });
 }

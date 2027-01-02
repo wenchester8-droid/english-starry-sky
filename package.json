@@ -1,8 +1,8 @@
 {
   "name": "english-starry-sky",
-  "version": "4.0.0",
+  "version": "4.0.2",
   "type": "module",
-  "description": "英语星空 English Galaxy 4.0.0｜人教版小学八册、初中五册英语学习网站。绘本背词、课本点读、手机听写与中译英、自动批改、错题重练、河南中考真题阅读和 12 套动态主题。",
+  "description": "英语星空 English Galaxy｜人教版小学三上至初中九上，共 13 册。绘本背词、课本点读、手机听写与中译英，支持点选或打字、自动批改、错题重练、河南中考真题阅读和 12 套动态主题。",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "tsc -b && vite build",

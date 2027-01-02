@@ -7,7 +7,7 @@ import { emptyPrimaryProgress, sanitizePrimaryProgress, type PrimaryBook } from 
 import { mergePrimary, study } from "./progress";
 import { sanitizeProgress, emptyProgress } from "../store/store";
 import { answerWord, dayWords, emptyWordStudy, EMPTY_WORD_STUDY, mastered, mergeWordStudy, sanitizeWordStudy, setWordGoal } from "./study/wordStudy";
-import { answerOptions, filterWords, primaryVocabulary, primaryWordPlan, readingTasks, wordId } from "./study/vocabulary";
+import { answerOptions, filterWords, primaryVocabulary, primaryWordPlan, wordId } from "./study/vocabulary";
 const day = "2026-12-30";
 const name = wordId("3a", "u1", "name");
 const nice = wordId("3a", "u1", "nice");
@@ -94,7 +94,6 @@ test("真实计划先复习本册到期词，按选中单元和每日目标补�
   assert.ok(filterWords(words, p, "名字", "u1", "learning", day).some(w => w.id === name));
   assert.equal(filterWords(words, p, "name", "u2", "all", day).some(w => w.id === name), false);
   assert.equal(new Set(answerOptions(words[0], words)).size, 3); assert.ok(answerOptions(words[0], words).includes(words[0].clip.zh));
-  assert.equal(readingTasks(b, emptyPrimaryProgress(), day, "u1-p04").filter(t => t.page).length, 5);
 });
 
 test("八册词卡只用独立插画，缺失时不回退到教材截图", { skip: !existsSync(resolve("local/primary/3a/full/book.json")) }, () => {
